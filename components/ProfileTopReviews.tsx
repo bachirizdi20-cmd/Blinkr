@@ -51,7 +51,7 @@ export function ProfileTopReviews({
             return (
               <Pressable key={item.id} style={styles.card} onPress={() => onOpen(item.mediaType, item.mediaId)} accessibilityRole="button">
                 <View style={styles.posterWrap}>
-                  {poster ? <Image source={{ uri: poster }} style={styles.poster} contentFit="cover" /> : <View style={[styles.poster, styles.posterFallback]}><Ionicons name={item.mediaType === 'book' ? 'book-outline' : 'film-outline'} size={26} color={colors.textFaint} /></View>}
+                  {poster ? <Image source={{ uri: poster }} style={styles.poster} contentFit="cover" transition={360} cachePolicy="memory-disk" /> : <View style={[styles.poster, styles.posterFallback]}><Ionicons name={item.mediaType === 'book' ? 'book-outline' : 'film-outline'} size={26} color={colors.textFaint} /></View>}
                   <View style={styles.rating}><Ionicons name="star" size={11} color={colors.gold} /><Text style={styles.ratingText}>{item.rating}/10</Text></View>
                 </View>
                 <Text style={styles.itemTitle} numberOfLines={2}>{item.title}</Text>
