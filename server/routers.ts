@@ -87,6 +87,39 @@ async function fetchRawgResource(path: string, params: Record<string, string | n
 }
 async function fetchRawgGames(params: Record<string, string | number>) { return fetchRawgResource("/games", params); }
 
+const BLOCKED_GAME_TERMS = /(?:hentai|porn(?:ographic)?|xxx|adult[- ]?only|sexual content|sex game|erotic|nudity|explicit sexual)/i;
+const ALLOWED_PARENT_PLATFORMS = new Set(["pc", "playstation", "xbox", "nintendo"]);
+
+function isAllowedVideoGame(game: any): boolean {
+  const esrb = String(game?.esrb_rating?.slug ?? "").toLowerCase();
+  if (esrb === "adults-only" || esrb === "adult" || esrb === "ao") return false;
+
+  const platformGroups = Array.isArray(game?.parent_platforms)
+    ? game.parent_platforms.map((item: any) => String(item?.platform?.slug ?? "").toLowerCase())
+    : [];
+  const platformSlugs = Array.isArray(game?.platforms)
+    ? game.platforms.map((item: any) => String(item?.platform?.slug ?? "").toLowerCase())
+    : [];
+  const hasSupportedPlatform = [...platformGroups, ...platformSlugs].some((slug) =>
+    ALLOWED_PARENT_PLATFORMS.has(slug) ||
+    ["windows", "mac", "linux", "playstation", "xbox", "nintendo-switch", "wii", "wii-u"].includes(slug)
+  );
+  if (!hasSupportedPlatform) return false;
+
+  const descriptors = [
+    game?.name,
+    ...(Array.isArray(game?.tags) ? game.tags.flatMap((item: any) => [item?.name, item?.slug]) : []),
+    ...(Array.isArray(game?.genres) ? game.genres.flatMap((item: any) => [item?.name, item?.slug]) : []),
+  ].filter(Boolean).join(" ");
+  return !BLOCKED_GAME_TERMS.test(descriptors);
+}
+
+async function fetchFilteredRawgGames(params: Record<string, string | number>) {
+  const response = await fetchRawgGames({ parent_platforms: "1,2,3,7", ...params }) as any;
+  const results = Array.isArray(response?.results) ? response.results.filter(isAllowedVideoGame) : [];
+  return { ...response, results, count: results.length };
+}
+
 export const appRouter = router({
   system: systemRouter,
   auth: router({
@@ -468,9 +501,13 @@ export const appRouter = router({
     }),
   }),
   games: router({
-    trending: publicProcedure.input(z.object({ page: z.number().int().min(1).max(100).default(1), limit: z.number().int().min(1).max(40).default(20) }).optional()).query(async ({ input }) => fetchRawgGames({ ordering: "-rating", page: input?.page ?? 1, page_size: input?.limit ?? 20 })),
-    search: publicProcedure.input(z.object({ query: z.string().trim().min(2).max(100), page: z.number().int().min(1).max(100).default(1), limit: z.number().int().min(1).max(40).default(20) })).query(async ({ input }) => fetchRawgGames({ search: input.query, page: input.page, page_size: input.limit })),
-    detail: publicProcedure.input(z.object({ id: z.number().int().positive() })).query(async ({ input }) => fetchRawgResource("/games/" + input.id)),
+    trending: publicProcedure.input(z.object({ page: z.number().int().min(1).max(100).default(1), limit: z.number().int().min(1).max(40).default(20) }).optional()).query(async ({ input }) => fetchFilteredRawgGames({ ordering: "-added", page: input?.page ?? 1, page_size: input?.limit ?? 20 })),
+    search: publicProcedure.input(z.object({ query: z.string().trim().min(2).max(100), page: z.number().int().min(1).max(100).default(1), limit: z.number().int().min(1).max(40).default(20) })).query(async ({ input }) => fetchFilteredRawgGames({ search: input.query, page: input.page, page_size: input.limit })),
+    detail: publicProcedure.input(z.object({ id: z.number().int().positive() })).query(async ({ input }) => {
+      const game = await fetchRawgResource("/games/" + input.id) as any;
+      if (!isAllowedVideoGame(game)) throw new TRPCError({ code: "NOT_FOUND", message: "هذه اللعبة غير متاحة في Blinkr." });
+      return game;
+    }),
     screenshots: publicProcedure.input(z.object({ id: z.number().int().positive(), page: z.number().int().min(1).max(20).default(1) })).query(async ({ input }) => fetchRawgResource("/games/" + input.id + "/screenshots", { page: input.page, page_size: 20 })),
   }),
   tmdb: router({
