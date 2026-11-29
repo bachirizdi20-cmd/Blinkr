@@ -458,7 +458,7 @@ export function FeedReviewCard({
       <View style={styles.socialCardHeader}>
         <View style={[styles.socialAvatar, { backgroundColor: colors.accent }]}>
           {resolveMediaUrl(avatarUrl) ? (
-            <Image source={{ uri: resolveMediaUrl(avatarUrl) }} style={StyleSheet.absoluteFillObject} contentFit="cover" />
+            <Image source={{ uri: resolveMediaUrl(avatarUrl) }} style={StyleSheet.absoluteFillObject} contentFit="cover" transition={360} cachePolicy="memory-disk" />
           ) : (
             <Text style={styles.socialAvatarText}>{(displayName ?? username ?? '?').slice(0, 1)}</Text>
           )}
@@ -471,7 +471,7 @@ export function FeedReviewCard({
         <Pressable onPress={openReviewMenu} accessibilityLabel="خيارات المراجعة"><Ionicons name="ellipsis-vertical" size={20} color={colors.textDim} /></Pressable>
       </View>
       <Pressable style={styles.socialMediaRow} onPress={() => onOpenDetail({ mediaType: review.mediaType, mediaId: review.mediaId, title: review.title, posterPath: review.posterPath })}>
-        {poster ? <Image source={{ uri: poster }} style={styles.socialPoster} contentFit="cover" /> : <View style={[styles.socialPoster, styles.socialPosterFallback]}><Ionicons name={review.mediaType === 'book' ? 'book-outline' : 'film-outline'} size={20} color={colors.textFaint} /></View>}
+        {poster ? <Image source={{ uri: poster }} style={styles.socialPoster} contentFit="cover" transition={360} cachePolicy="memory-disk" /> : <View style={[styles.socialPoster, styles.socialPosterFallback]}><Ionicons name={review.mediaType === 'book' ? 'book-outline' : 'film-outline'} size={20} color={colors.textFaint} /></View>}
         <View style={styles.socialMediaInfo}><Text style={styles.socialMediaTitle} numberOfLines={2}>{review.title}</Text></View>
       </Pressable>
       <Text style={styles.socialReviewText}>{review.review}</Text>
@@ -501,7 +501,7 @@ export function FeedReviewCard({
           <View key={item.comment.id} style={styles.commentThread}>
             <View style={styles.commentRow}>
               <View style={styles.commentAvatar}>
-                {resolveMediaUrl(item.avatarUrl) ? <Image source={{ uri: resolveMediaUrl(item.avatarUrl) }} style={StyleSheet.absoluteFillObject} contentFit="cover" /> : <Text style={styles.commentAvatarText}>{authorName.slice(0, 1)}</Text>}
+                {resolveMediaUrl(item.avatarUrl) ? <Image source={{ uri: resolveMediaUrl(item.avatarUrl) }} style={StyleSheet.absoluteFillObject} contentFit="cover" transition={360} cachePolicy="memory-disk" /> : <Text style={styles.commentAvatarText}>{authorName.slice(0, 1)}</Text>}
               </View>
               <View style={styles.commentContent}>
                 <View style={styles.commentHeaderLine}>
@@ -517,7 +517,7 @@ export function FeedReviewCard({
               return (
                 <View key={reply.comment.id} style={styles.replyRow}>
                   <View style={styles.commentAvatarSmall}>
-                    {resolveMediaUrl(reply.avatarUrl) ? <Image source={{ uri: resolveMediaUrl(reply.avatarUrl) }} style={StyleSheet.absoluteFillObject} contentFit="cover" /> : <Text style={styles.commentAvatarText}>{replyName.slice(0, 1)}</Text>}
+                    {resolveMediaUrl(reply.avatarUrl) ? <Image source={{ uri: resolveMediaUrl(reply.avatarUrl) }} style={StyleSheet.absoluteFillObject} contentFit="cover" transition={360} cachePolicy="memory-disk" /> : <Text style={styles.commentAvatarText}>{replyName.slice(0, 1)}</Text>}
                   </View>
                   <View style={styles.commentContent}>
                     <View style={styles.commentHeaderLine}>
