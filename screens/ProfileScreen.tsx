@@ -210,7 +210,7 @@ export default function ProfileScreen() {
         <View style={styles.tabBody}>
           {activeTab === 'reviews' ? (
             <View style={styles.publishedReviewsSection}>
-              {remoteReviewsQuery.isLoading ? <View style={styles.publishedReviewsState}><ActivityIndicator color={colors.accent} /><Text style={styles.publishedReviewsHint}>جارٍ تحميل المراجعات…</Text></View> : remoteReviewsQuery.isError ? (
+              {remoteReviewsQuery.isLoading ? <ReviewsSkeleton /> : remoteReviewsQuery.isError ? (
                 <View style={styles.publishedReviewsEmpty}><Text style={styles.publishedReviewsHint}>تعذر تحميل المراجعات.</Text><Pressable onPress={() => void remoteReviewsQuery.refetch()}><Text style={styles.verifyText}>إعادة المحاولة</Text></Pressable></View>
               ) : publishedReviews.length === 0 ? (
                 <EmptyState icon="chatbox-ellipses-outline" title="لا توجد مراجعات منشورة بعد" message="ستظهر هنا المراجعات التي تنشرها." />
