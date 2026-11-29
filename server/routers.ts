@@ -508,7 +508,11 @@ export const appRouter = router({
       if (!isAllowedVideoGame(game)) throw new TRPCError({ code: "NOT_FOUND", message: "هذه اللعبة غير متاحة في Blinkr." });
       return game;
     }),
-    screenshots: publicProcedure.input(z.object({ id: z.number().int().positive(), page: z.number().int().min(1).max(20).default(1) })).query(async ({ input }) => fetchRawgResource("/games/" + input.id + "/screenshots", { page: input.page, page_size: 20 })),
+    screenshots: publicProcedure.input(z.object({ id: z.number().int().positive(), page: z.number().int().min(1).max(20).default(1) })).query(async ({ input }) => {
+      const game = await fetchRawgResource("/games/" + input.id) as any;
+      if (!isAllowedVideoGame(game)) throw new TRPCError({ code: "NOT_FOUND", message: "هذه اللعبة غير متاحة في Blinkr." });
+      return fetchRawgResource("/games/" + input.id + "/screenshots", { page: input.page, page_size: 20 });
+    }),
   }),
   tmdb: router({
     get: publicProcedure
