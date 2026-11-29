@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
-  ActivityIndicator,
   StyleSheet,
   ScrollView,
   FlatList,
@@ -42,6 +41,7 @@ import { ComicSummary } from '../types/comics';
 import { BookSummary } from '../types/books';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
 import { readPersistentCache, writePersistentCache } from '../lib/persistent-cache';
+import { PosterRailSkeleton, ReviewRailSkeleton, Skeleton } from '../components/Skeleton';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 
@@ -263,7 +263,7 @@ export default function HomeScreen() {
 
         <View style={styles.heroSection}>
           {visibleTrending.length === 0 && loading ? (
-            <View style={styles.heroLoading}><ActivityIndicator color={colors.accent} size="large" /></View>
+            <View style={styles.heroLoading}><Skeleton width="100%" height={220} radiusValue={radius.lg} /></View>
           ) : hero ? (
             <Pressable style={styles.hero} onPress={() => openDetail(hero)} accessibilityRole="button" accessibilityLabel={`فتح ${hero.title}`}>
               <Image source={{ uri: backdropUrl(hero.backdropPath, 'w1280') ?? catalogPosterUrl(hero.mediaType, hero.posterPath, 'w500') ?? undefined }} style={StyleSheet.absoluteFill} contentFit="cover" />
@@ -284,7 +284,7 @@ export default function HomeScreen() {
             <View><Text style={styles.bookSectionTitle}>الكتب الرائجة</Text><Text style={styles.bookSectionSubtitle}>{bookItems.length.toLocaleString('ar')} كتاب</Text></View>
             <Pressable onPress={() => navigation.navigate('Search', { booksTrending: true })}><Text style={styles.bookSectionMore}>عرض الكل</Text></Pressable>
           </View>
-          {bookTrendingQuery.isLoading && bookItems.length === 0 ? <View style={styles.bookLoading}><ActivityIndicator color={colors.accent} size="large" /></View>
+          {bookTrendingQuery.isLoading && bookItems.length === 0 ? <PosterRailSkeleton count={4} width={112} height={168} />
             : bookTrendingQuery.isError && bookItems.length === 0 ? <Pressable onPress={() => bookTrendingQuery.refetch()} style={styles.bookError}><Text style={styles.bookErrorText}>تعذر تحميل الكتب — اضغط لإعادة المحاولة.</Text></Pressable>
             : <FlatList data={bookItems} horizontal showsHorizontalScrollIndicator={false} keyExtractor={(book) => `book-${book.workId}`} contentContainerStyle={styles.bookList} ListEmptyComponent={<View style={styles.bookLoading}><Text style={styles.bookLoadingText}>لا توجد كتب بأغلفة متاحة حاليًا.</Text></View>} renderItem={({ item }) => <BookCard book={item} width={112} onPress={() => navigation.navigate('BookDetail', { workId: item.workId, book: item })} />} />}
         </View>
@@ -298,7 +298,7 @@ export default function HomeScreen() {
 
         <View style={styles.bookSection}>
           <View style={styles.bookSectionHeader}><View><Text style={styles.bookSectionTitle}>الكوميك الرائجة</Text><Text style={styles.bookSectionSubtitle}>{comicItems.length.toLocaleString('ar')} كوميك</Text></View><Pressable onPress={() => navigation.navigate('Search', { comicsTrending: true })}><Text style={styles.bookSectionMore}>عرض الكل</Text></Pressable></View>
-          {comicTrendingQuery.isLoading && comicItems.length === 0 ? <View style={styles.bookLoading}><ActivityIndicator color={colors.accent} size="large" /></View> : comicTrendingQuery.isError && comicItems.length === 0 ? <Pressable onPress={() => comicTrendingQuery.refetch()} style={styles.bookError}><Text style={styles.bookErrorText}>تعذر تحميل الكوميك — اضغط لإعادة المحاولة.</Text></Pressable> : <FlatList data={comicItems} horizontal showsHorizontalScrollIndicator={false} keyExtractor={(comic) => `comic-${comic.id}`} contentContainerStyle={styles.bookList} ListEmptyComponent={<View style={styles.bookLoading}><Text style={styles.bookLoadingText}>لا توجد كوميك بأغلفة متاحة حاليًا.</Text></View>} renderItem={({ item }) => <ComicCard comic={item} width={112} onPress={() => navigation.navigate('ComicDetail', { id: item.id, comic: item })} />} />}
+          {comicTrendingQuery.isLoading && comicItems.length === 0 ? <PosterRailSkeleton count={4} width={112} height={168} /> : comicTrendingQuery.isError && comicItems.length === 0 ? <Pressable onPress={() => comicTrendingQuery.refetch()} style={styles.bookError}><Text style={styles.bookErrorText}>تعذر تحميل الكوميك — اضغط لإعادة المحاولة.</Text></Pressable> : <FlatList data={comicItems} horizontal showsHorizontalScrollIndicator={false} keyExtractor={(comic) => `comic-${comic.id}`} contentContainerStyle={styles.bookList} ListEmptyComponent={<View style={styles.bookLoading}><Text style={styles.bookLoadingText}>لا توجد كوميك بأغلفة متاحة حاليًا.</Text></View>} renderItem={({ item }) => <ComicCard comic={item} width={112} onPress={() => navigation.navigate('ComicDetail', { id: item.id, comic: item })} />} />}
         </View>
 
         {visibleSections.filter((section) => section.key !== 'movie_popular' && section.key !== 'tv_popular').map((s) => (
@@ -311,9 +311,9 @@ export default function HomeScreen() {
             <View><Text style={styles.bookSectionTitle}>الألعاب الرائجة</Text><Text style={styles.bookSectionSubtitle}>اكتشف ألعابًا جديدة</Text></View>
             <Pressable onPress={() => navigation.navigate('Search', { gamesTrending: true })}><Text style={styles.bookSectionMore}>عرض الكل</Text></Pressable>
           </View>
-          {gameTrendingQuery.isLoading && gameItems.length === 0 ? <View style={styles.bookLoading}><ActivityIndicator color={colors.accent} size="large" /></View>
+          {gameTrendingQuery.isLoading && gameItems.length === 0 ? <PosterRailSkeleton count={4} width={112} height={168} />
             : gameTrendingQuery.isError && gameItems.length === 0 ? <Pressable onPress={() => gameTrendingQuery.refetch()} style={styles.bookError}><Text style={styles.bookErrorText}>تعذر تحميل الألعاب — اضغط لإعادة المحاولة.</Text></Pressable>
-            : <FlatList data={gameItems} horizontal showsHorizontalScrollIndicator={false} keyExtractor={(game: any) => `game-${game.id}`} contentContainerStyle={styles.bookList} renderItem={({ item }: any) => <Pressable onPress={() => navigation.navigate('GameDetail', { id: item.id, game: item })} style={{ width: 112, marginRight: 12 }}><Image source={{ uri: item.background_image }} style={{ width: 112, height: 158, borderRadius: radius.md, backgroundColor: colors.surface }} contentFit="cover" /><Text style={{ color: colors.text, fontSize: 12, fontWeight: '700', marginTop: 7 }} numberOfLines={2}>{item.name}</Text><Text style={{ color: colors.textDim, fontSize: 11, marginTop: 3 }}>★ {Number(item.rating ?? 0).toFixed(1)}</Text></Pressable>} />}
+            : <FlatList data={gameItems} horizontal showsHorizontalScrollIndicator={false} keyExtractor={(game: any) => `game-${game.id}`} contentContainerStyle={styles.bookList} renderItem={({ item }: any) => <Pressable onPress={() => navigation.navigate('GameDetail', { id: item.id, game: item })} style={{ width: 112, marginRight: 12 }}><Image source={{ uri: item.background_image }} style={{ width: 112, height: 158, borderRadius: radius.md, backgroundColor: colors.surface }} contentFit="cover" transition={360} cachePolicy="memory-disk" /><Text style={{ color: colors.text, fontSize: 12, fontWeight: '700', marginTop: 7 }} numberOfLines={2}>{item.name}</Text><Text style={{ color: colors.textDim, fontSize: 11, marginTop: 3 }}>★ {Number(item.rating ?? 0).toFixed(1)}</Text></Pressable>} />}
         </View>
 
       </ScrollView>
@@ -343,7 +343,7 @@ function SocialReviewFeed({ onOpenDetail, enabled, refreshToken }: { onOpenDetai
       {!enabled ? (
         <View style={styles.socialEmpty}><Ionicons name="people-outline" size={24} color={colors.textFaint} /><Text style={styles.socialEmptyTitle}>سجّل الدخول لمتابعة المراجعات</Text><Text style={styles.socialEmptyText}>ستظهر هنا مراجعات الأشخاص الذين تتابعهم.</Text></View>
       ) : feedQuery.isLoading ? (
-        <View style={styles.socialEmpty}><Text style={styles.socialEmptyText}>جارٍ تحميل المراجعات…</Text></View>
+        <ReviewRailSkeleton />
       ) : feedQuery.isError ? (
         <ApiErrorState message="تعذر تحميل مراجعات المتابعين." onRetry={() => feedQuery.refetch()} />
       ) : rows.length === 0 ? (
