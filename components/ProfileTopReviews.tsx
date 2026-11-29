@@ -1,5 +1,6 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PosterRailSkeleton } from './Skeleton';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
@@ -40,7 +41,7 @@ export function ProfileTopReviews({
         <Ionicons name="sparkles-outline" size={21} color={colors.gold} />
       </View>
       {loading ? (
-        <View style={styles.state}><ActivityIndicator color={colors.accent} /><Text style={styles.stateText}>جارٍ تحميل الاختيارات…</Text></View>
+        <PosterRailSkeleton count={3} width={115} height={172} />
       ) : error ? (
         <View style={[styles.state, styles.empty]}><Text style={styles.stateText}>تعذر تحميل الاختيارات.</Text>{onRetry ? <Pressable onPress={onRetry}><Text style={styles.retry}>إعادة المحاولة</Text></Pressable> : null}</View>
       ) : items.length ? (
