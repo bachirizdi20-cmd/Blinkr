@@ -134,7 +134,8 @@ export default function CreateScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      {!searchOpen ? <ScrollView refreshControl={<AppRefreshControl />} contentContainerStyle={styles.editor} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      {!searchOpen ? <ScrollView style={styles.editorScroll} refreshControl={<AppRefreshControl />} contentContainerStyle={styles.editor} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <View style={styles.pageHeader}><Text style={styles.pageEyebrow}>BLINKR</Text><Text style={styles.pageTitle}>إنشاء مراجعة</Text><Text style={styles.pageSubtitle}>اختر عملاً وشارك رأيك مع الآخرين</Text></View>
         {selectedItem && selection ? <View style={styles.selectedCard}>
           <Pressable style={{ flex: 1, flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.md }} onPress={() => setSearchOpen(true)}>
             <Image source={{ uri: selection.posterPath ? (selection.mediaType === 'book' || selection.mediaType === 'comic' ? selection.posterPath : `https://image.tmdb.org/t/p/w342${selection.posterPath}`) : undefined }} style={styles.selectedPoster} resizeMode="cover" />
@@ -160,11 +161,11 @@ export default function CreateScreen() {
       ) : failed && (bookMode ? books.length === 0 : comicMode ? comics.length === 0 : items.length === 0) ? (
         <GeneralErrorState title={bookMode ? 'تعذر البحث عن الكتب' : comicMode ? 'تعذر البحث عن الكوميكس' : 'تعذر تحميل العناوين'} message="تحقق من اتصال الإنترنت ثم أعد المحاولة." onRetry={refetch} />
       ) : bookMode ? (
-        <FlatList refreshControl={<AppRefreshControl />} data={books} numColumns={3} keyExtractor={(book) => String(book.workId)} contentContainerStyle={styles.grid} columnWrapperStyle={styles.gridRow} keyboardShouldPersistTaps="handled" onEndReached={loadMore} onEndReachedThreshold={0.65} ListEmptyComponent={!bookQuery.isFetching ? <EmptyState icon="search-outline" title="لم نعثر على كتب" message="جرّب عنوانًا أو اسم مؤلف مختلفًا." /> : null} renderItem={({ item }) => <BookCard book={item} width={CARD_WIDTH} onPress={() => { setSelectedItem(item); setSearchOpen(false); }} />} />
+        <FlatList style={styles.resultsList} refreshControl={<AppRefreshControl />} data={books} numColumns={3} keyExtractor={(book) => String(book.workId)} contentContainerStyle={styles.grid} columnWrapperStyle={styles.gridRow} keyboardShouldPersistTaps="handled" onEndReached={loadMore} onEndReachedThreshold={0.65} ListEmptyComponent={!bookQuery.isFetching ? <EmptyState icon="search-outline" title="لم نعثر على كتب" message="جرّب عنوانًا أو اسم مؤلف مختلفًا." /> : null} renderItem={({ item }) => <BookCard book={item} width={CARD_WIDTH} onPress={() => { setSelectedItem(item); setSearchOpen(false); }} />} />
       ) : comicMode ? (
-        <FlatList refreshControl={<AppRefreshControl />} data={comics} numColumns={3} keyExtractor={(comic) => String(comic.id)} contentContainerStyle={styles.grid} columnWrapperStyle={styles.gridRow} keyboardShouldPersistTaps="handled" onEndReached={loadMore} onEndReachedThreshold={0.65} ListEmptyComponent={!comicQuery.isFetching ? <EmptyState icon="search-outline" title="لم نعثر على كوميكس" message="جرّب عنوانًا أو اسم مؤلف مختلفًا." /> : null} renderItem={({ item }) => <ComicCard comic={item} width={CARD_WIDTH} onPress={() => { setSelectedItem(item); setSearchOpen(false); }} />} />
+        <FlatList style={styles.resultsList} refreshControl={<AppRefreshControl />} data={comics} numColumns={3} keyExtractor={(comic) => String(comic.id)} contentContainerStyle={styles.grid} columnWrapperStyle={styles.gridRow} keyboardShouldPersistTaps="handled" onEndReached={loadMore} onEndReachedThreshold={0.65} ListEmptyComponent={!comicQuery.isFetching ? <EmptyState icon="search-outline" title="لم نعثر على كوميكس" message="جرّب عنوانًا أو اسم مؤلف مختلفًا." /> : null} renderItem={({ item }) => <ComicCard comic={item} width={CARD_WIDTH} onPress={() => { setSelectedItem(item); setSearchOpen(false); }} />} />
       ) : (
-        <FlatList refreshControl={<AppRefreshControl />} data={results} numColumns={3} keyExtractor={(item, index) => `${item.media_type ?? (item.title ? 'movie' : 'tv')}-${item.id}-${index}`} contentContainerStyle={styles.grid} columnWrapperStyle={styles.gridRow} keyboardShouldPersistTaps="handled" onEndReached={loadMore} onEndReachedThreshold={0.65} ListEmptyComponent={!tmdbQuery.isFetching ? <EmptyState icon="search-outline" title={searching ? 'لم نعثر على عناوين' : 'لا توجد عناوين متاحة'} message={searching ? 'جرّب عنوانًا أو تصنيفًا آخر.' : 'ستظهر هنا العناوين الرائجة.'} /> : null} ListFooterComponent={tmdbQuery.isFetching && items.length > 0 ? <ActivityIndicator color={colors.accent} style={styles.loader} /> : tmdbQuery.isError && items.length > 0 ? <Pressable style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.md, marginTop: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surface }} onPress={() => void tmdbQuery.refetch()} accessibilityRole="button"><Text style={{ color: colors.accent, fontSize: 11, fontWeight: '800', textAlign: 'center' }}>تعذر تحميل المزيد — اضغط لإعادة المحاولة</Text></Pressable> : null} renderItem={({ item }) => <CreateCard item={item} onPress={() => openReview(item)} />} />
+        <FlatList style={styles.resultsList} refreshControl={<AppRefreshControl />} data={results} numColumns={3} keyExtractor={(item, index) => `${item.media_type ?? (item.title ? 'movie' : 'tv')}-${item.id}-${index}`} contentContainerStyle={styles.grid} columnWrapperStyle={styles.gridRow} keyboardShouldPersistTaps="handled" onEndReached={loadMore} onEndReachedThreshold={0.65} ListEmptyComponent={!tmdbQuery.isFetching ? <EmptyState icon="search-outline" title={searching ? 'لم نعثر على عناوين' : 'لا توجد عناوين متاحة'} message={searching ? 'جرّب عنوانًا أو تصنيفًا آخر.' : 'ستظهر هنا العناوين الرائجة.'} /> : null} ListFooterComponent={tmdbQuery.isFetching && items.length > 0 ? <ActivityIndicator color={colors.accent} style={styles.loader} /> : tmdbQuery.isError && items.length > 0 ? <Pressable style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.md, marginTop: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surface }} onPress={() => void tmdbQuery.refetch()} accessibilityRole="button"><Text style={{ color: colors.accent, fontSize: 11, fontWeight: '800', textAlign: 'center' }}>تعذر تحميل المزيد — اضغط لإعادة المحاولة</Text></Pressable> : null} renderItem={({ item }) => <CreateCard item={item} onPress={() => openReview(item)} />} />
       )}
       </> : null}
     </SafeAreaView>
@@ -183,7 +184,13 @@ function CreateCard({ item, onPress }: { item: TmdbItem; onPress: () => void }) 
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1, minHeight: 0, backgroundColor: colors.bg },
+  editorScroll: { flex: 1, minHeight: 0, width: '100%' },
+  resultsList: { flex: 1, minHeight: 0, width: '100%' },
+  pageHeader: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.sm, alignItems: 'flex-end' },
+  pageEyebrow: { color: colors.accent, fontSize: fontSizes.xs, fontWeight: '900', letterSpacing: 1.2 },
+  pageTitle: { color: colors.text, fontSize: 26, fontWeight: '900', marginTop: 4, textAlign: 'right' },
+  pageSubtitle: { color: colors.textDim, fontSize: fontSizes.sm, marginTop: 5, textAlign: 'right' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm },
   eyebrow: { color: colors.accent, fontSize: fontSizes.xs, fontWeight: '900', letterSpacing: 1.1 },
   title: { color: colors.text, fontSize: 28, fontWeight: '900', marginTop: 3 },
