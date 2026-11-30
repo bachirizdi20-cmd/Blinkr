@@ -69,9 +69,6 @@ export default function HomeScreen() {
   const [cachedComics, setCachedComics] = useState<ComicSummary[]>([]);
   const [trending, setTrending] = useState<NormalizedItem[]>([]);
   const [moviePopular, setMoviePopular] = useState<NormalizedItem[]>([]);
-  const [movieTop, setMovieTop] = useState<NormalizedItem[]>([]);
-  const [movieUpcoming, setMovieUpcoming] = useState<NormalizedItem[]>([]);
-  const [movieNowPlaying, setMovieNowPlaying] = useState<NormalizedItem[]>([]);
   const [tvPopular, setTvPopular] = useState<NormalizedItem[]>([]);
   const [tvTop, setTvTop] = useState<NormalizedItem[]>([]);
   const [tvAiring, setTvAiring] = useState<NormalizedItem[]>([]);
@@ -127,20 +124,17 @@ export default function HomeScreen() {
       // Load secondary collections after the primary rows are ready, avoiding a
       // ten-request burst that delays the first useful content on slower phones.
       const secondary = await Promise.allSettled([
-        fetchMovieList('top_rated', 1),
-        fetchMovieList('upcoming', 1),
-        fetchMovieList('now_playing', 1),
         fetchTVList('top_rated', 1),
         fetchTVList('airing_today', 1),
         fetchAnime('tv', 1),
         fetchAnime('movie', 1),
       ]);
       const secondaryFailures = applyBatch(secondary, [
-        setMovieTop, setMovieUpcoming, setMovieNowPlaying, setTvTop, setTvAiring, setAnimeTv, setAnimeMovie,
+        setTvTop, setTvAiring, setAnimeTv, setAnimeMovie,
       ]);
       setLoading(false);
       setRefreshing(false);
-      if (primaryFailures + secondaryFailures === 10) setError('تعذر تحميل العناوين الآن. اسحب الشاشة لإعادة المحاولة.');
+      if (primaryFailures + secondaryFailures === primary.length + secondary.length) setError('تعذر تحميل العناوين الآن. اسحب الشاشة لإعادة المحاولة.');
       else if (primaryFailures + secondaryFailures > 0) setError('تعذر تحميل بعض الأقسام؛ ستبقى الأقسام المتاحة ظاهرة. اسحب الشاشة لإعادة المحاولة.');
     } catch {
       setError('تعذر الاتصال بخدمة العناوين الآن.');
@@ -177,9 +171,9 @@ export default function HomeScreen() {
       {
         key: 'movie_popular',
         title: 'الأفلام الرائجة',
-        data: moviePopular,
+        data: [...moviePopular, ...animeMovie.filter((anime) => !moviePopular.some((movie) => movie.id === anime.id))],
         loading,
-        seeAll: () => navigation.navigate('CategoryList', { title: 'الأفلام الرائجة', feed: { kind: 'movieList', list: 'popular' } }),
+        seeAll: () => navigation.navigate('CategoryList', { title: 'الأفلام الرائجة', feed: { kind: 'moviesAndAnime' } }),
       },
       {
         key: 'tv_popular',
@@ -196,27 +190,6 @@ export default function HomeScreen() {
         seeAll: () => navigation.navigate('CategoryList', { title: 'مسلسلات الأنمي الرائجة', feed: { kind: 'anime', media: 'tv' } }),
       },
       {
-        key: 'now_playing',
-        title: 'في دور العرض',
-        data: movieNowPlaying,
-        loading,
-        seeAll: () => navigation.navigate('CategoryList', { title: 'في دور العرض', feed: { kind: 'movieList', list: 'now_playing' } }),
-      },
-      {
-        key: 'anime_movie',
-        title: 'أفلام أنمي',
-        data: animeMovie,
-        loading,
-        seeAll: () => navigation.navigate('CategoryList', { title: 'أفلام أنمي', feed: { kind: 'anime', media: 'movie' } }),
-      },
-      {
-        key: 'movie_top',
-        title: 'الأفلام الأعلى تقييمًا',
-        data: movieTop,
-        loading,
-        seeAll: () => navigation.navigate('CategoryList', { title: 'الأفلام الأعلى تقييمًا', feed: { kind: 'movieList', list: 'top_rated' } }),
-      },
-      {
         key: 'tv_top',
         title: 'المسلسلات الأعلى تقييمًا',
         data: tvTop,
@@ -230,15 +203,8 @@ export default function HomeScreen() {
         loading,
         seeAll: () => navigation.navigate('CategoryList', { title: 'يُعرض اليوم', feed: { kind: 'tvList', list: 'airing_today' } }),
       },
-      {
-        key: 'upcoming',
-        title: 'أفلام قادمة',
-        data: movieUpcoming,
-        loading,
-        seeAll: () => navigation.navigate('CategoryList', { title: 'أفلام قادمة', feed: { kind: 'movieList', list: 'upcoming' } }),
-      },
     ],
-    [moviePopular, tvPopular, animeTv, movieNowPlaying, animeMovie, movieTop, tvTop, tvAiring, movieUpcoming, loading]
+    [moviePopular, animeMovie, tvPopular, animeTv, tvTop, tvAiring, loading]
   );
 
   const visibleSections = sections;
