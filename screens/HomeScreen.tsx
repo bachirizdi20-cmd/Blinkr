@@ -70,8 +70,6 @@ export default function HomeScreen() {
   const [trending, setTrending] = useState<NormalizedItem[]>([]);
   const [moviePopular, setMoviePopular] = useState<NormalizedItem[]>([]);
   const [tvPopular, setTvPopular] = useState<NormalizedItem[]>([]);
-  const [tvTop, setTvTop] = useState<NormalizedItem[]>([]);
-  const [tvAiring, setTvAiring] = useState<NormalizedItem[]>([]);
   const [animeTv, setAnimeTv] = useState<NormalizedItem[]>([]);
   const [animeMovie, setAnimeMovie] = useState<NormalizedItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -124,13 +122,11 @@ export default function HomeScreen() {
       // Load secondary collections after the primary rows are ready, avoiding a
       // ten-request burst that delays the first useful content on slower phones.
       const secondary = await Promise.allSettled([
-        fetchTVList('top_rated', 1),
-        fetchTVList('airing_today', 1),
         fetchAnime('tv', 1),
         fetchAnime('movie', 1),
       ]);
       const secondaryFailures = applyBatch(secondary, [
-        setTvTop, setTvAiring, setAnimeTv, setAnimeMovie,
+        setAnimeTv, setAnimeMovie,
       ]);
       setLoading(false);
       setRefreshing(false);
@@ -189,22 +185,8 @@ export default function HomeScreen() {
         loading,
         seeAll: () => navigation.navigate('CategoryList', { title: 'مسلسلات الأنمي الرائجة', feed: { kind: 'anime', media: 'tv' } }),
       },
-      {
-        key: 'tv_top',
-        title: 'المسلسلات الأعلى تقييمًا',
-        data: tvTop,
-        loading,
-        seeAll: () => navigation.navigate('CategoryList', { title: 'المسلسلات الأعلى تقييمًا', feed: { kind: 'tvList', list: 'top_rated' } }),
-      },
-      {
-        key: 'tv_airing',
-        title: 'يُعرض اليوم',
-        data: tvAiring,
-        loading,
-        seeAll: () => navigation.navigate('CategoryList', { title: 'يُعرض اليوم', feed: { kind: 'tvList', list: 'airing_today' } }),
-      },
     ],
-    [moviePopular, animeMovie, tvPopular, animeTv, tvTop, tvAiring, loading]
+    [moviePopular, animeMovie, tvPopular, animeTv, loading]
   );
 
   const visibleSections = sections;
