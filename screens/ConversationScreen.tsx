@@ -58,9 +58,13 @@ export default function ConversationScreen() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteT>();
   const { userId } = route.params;
-  const parsedOtherUserId = Number(String(userId).replace(/^remote-/, ''));
+  const rawOtherUserId = String(userId ?? '');
+  const parsedOtherUserId = Number(rawOtherUserId.replace(/^remote-/, ''));
   const numericOtherUserId = Number.isInteger(parsedOtherUserId) && parsedOtherUserId > 0 ? parsedOtherUserId : 0;
-  const isRemoteConversation = numericOtherUserId > 0 && String(userId).startsWith('remote-');
+  // Conversations opened from notifications/profile links may carry a numeric
+  // id, while the Chats tab uses the `remote-<id>` form. Treat both forms as
+  // the same remote conversation so the message query is never disabled.
+  const isRemoteConversation = numericOtherUserId > 0;
   const { user: authUser } = useAuth();
   const remoteProfileQuery = trpc.social.profile.useQuery({ userId: numericOtherUserId }, { enabled: Boolean(authUser && isRemoteConversation), retry: 1 });
   const messagesQuery = trpc.social.messages.useQuery({ otherUserId: numericOtherUserId }, { enabled: Boolean(authUser && isRemoteConversation), retry: 1, refetchInterval: 3000 });
@@ -370,18 +374,11 @@ export default function ConversationScreen() {
       {messageSearchOpen ? <View style={styles.messageSearchBar}><Ionicons name="search-outline" size={17} color={colors.textFaint} /><TextInput autoFocus value={messageSearch} onChangeText={setMessageSearch} placeholder="ابحث في هذه المحادثة" placeholderTextColor={colors.textFaint} style={styles.messageSearchInput} returnKeyType="search" /><Pressable onPress={() => { setMessageSearch(''); setMessageSearchOpen(false); }} hitSlop={8}><Ionicons name="close" size={18} color={colors.textDim} /></Pressable></View> : null}
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, minHeight: 0, width: '100%' }} keyboardVerticalOffset={90}>
+        <View style={styles.messagesArea}>
         {messagesQuery.isLoading ? (
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm }}><ActivityIndicator color={colors.accent} /><Text style={{ color: colors.textDim, fontSize: fontSizes.sm }}>جارٍ تحميل الرسائل…</Text></View>
+          <View style={styles.center}><ActivityIndicator color={colors.accent} /><Text style={styles.loadingText}>جارٍ تحميل الرسائل…</Text></View>
         ) : messagesQuery.isError && !messagesQuery.data ? (
           <ApiErrorState message="تعذر تحميل الرسائل." onRetry={() => void messagesQuery.refetch()} />
-        ) : data.length === 0 ? (
-          <View style={styles.emptyMessages}>
-            <EmptyState
-              icon={messageSearch.trim() ? 'search-outline' : 'chatbubble-ellipses-outline'}
-              title={messageSearch.trim() ? 'لا توجد رسائل مطابقة' : `ابدأ المحادثة مع ${user.displayName}`}
-              message={messageSearch.trim() ? 'جرّب كلمات بحث مختلفة.' : user.bio || 'أرسل أول رسالة لبدء الحديث.'}
-            />
-          </View>
         ) : (
           <FlatList
             style={styles.messagesList}
@@ -392,6 +389,15 @@ export default function ConversationScreen() {
             onContentSizeChange={() => { if (Platform.OS === 'web') listRef.current?.scrollToEnd({ animated: false }); }}
             keyExtractor={(item) => item.id}
             contentContainerStyle={styles.messagesContent}
+            ListEmptyComponent={
+              <View style={styles.emptyMessages}>
+                <EmptyState
+                  icon={messageSearch.trim() ? 'search-outline' : 'chatbubble-ellipses-outline'}
+                  title={messageSearch.trim() ? 'لا توجد رسائل مطابقة' : `ابدأ المحادثة مع ${user.displayName}`}
+                  message={messageSearch.trim() ? 'جرّب كلمات بحث مختلفة.' : user.bio || 'أرسل أول رسالة لبدء الحديث.'}
+                />
+              </View>
+            }
             renderItem={({ item }: { item: ChatMessage }) => {
               const mine = item.sender === 'me';
               return (
@@ -428,6 +434,7 @@ export default function ConversationScreen() {
             }
           />
         )}
+        </View>
 
         {attachmentError ? <View style={styles.attachmentError}><Ionicons name="warning-outline" size={16} color="#FF8A4C" /><Text style={styles.attachmentErrorText}>{attachmentError}</Text><Pressable onPress={() => failedAudio ? handleRetryAudio() : pendingImage ? handleSendImage() : failedGif ? handleSelectGiphy(failedGif) : undefined} disabled={sendImageMutation.isPending || sendAttachmentMutation.isPending}><Text style={styles.retryAction}>إعادة المحاولة</Text></Pressable></View> : null}
         {pendingImage ? <View style={styles.previewBar}><Image source={{ uri: pendingImage.uri }} style={styles.previewImage} /><View style={styles.previewCopy}><Text style={styles.previewTitle}>جاهزة للإرسال</Text><Text style={styles.previewMeta}>{pendingImage.width} × {pendingImage.height}</Text></View><Pressable onPress={() => { setPendingImage(null); setAttachmentError(null); }} style={styles.previewCancel}><Ionicons name="close" size={19} color={colors.textDim} /></Pressable><Pressable onPress={handleSendImage} style={styles.previewSend} disabled={sendImageMutation.isPending}><Ionicons name="send" size={16} color="#04120C" /></Pressable></View> : null}
@@ -508,7 +515,8 @@ const styles = StyleSheet.create({
   messageSearchBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginHorizontal: spacing.lg, marginTop: spacing.sm, paddingHorizontal: spacing.md, height: 42, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   messageSearchInput: { flex: 1, color: colors.text, fontSize: fontSizes.sm, paddingVertical: 0 },
   messagesList: { flex: 1, flexGrow: 1, minHeight: 0, width: '100%' },
-  messagesContent: { flexGrow: 1, padding: spacing.lg, gap: spacing.sm },
+  messagesArea: { flex: 1, minHeight: 0, width: '100%' },
+  messagesContent: { flexGrow: 1, minHeight: '100%', padding: spacing.lg, gap: spacing.sm },
   emptyMessages: { flex: 1, minHeight: 180, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
   loadingText: { color: colors.textDim, fontSize: fontSizes.sm },
