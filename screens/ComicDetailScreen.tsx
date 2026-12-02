@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import AppRefreshControl from '../components/AppRefreshControl';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -13,6 +12,7 @@ import ApiErrorState from '../components/ApiErrorState';
 import DetailActionBar from '../components/DetailActionBar';
 import FiveStarRating from '../components/FiveStarRating';
 import ContentDetailHero from '../components/ContentDetailHero';
+import { DetailPageHeader, DetailPageScroll } from '../components/DetailPageLayout';
 import { useAuth } from '../hooks/use-auth';
 import { useLibrary } from '../context/LibraryContext';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
@@ -97,7 +97,8 @@ export default function ComicDetailScreen() {
     }
   };
 
-  return <View style={styles.safe}><View style={styles.topBar}><Pressable onPress={() => navigation.goBack()} style={styles.iconButton}><Ionicons name="chevron-back" size={22} color={colors.text} /></Pressable><Text style={styles.topTitle}>تفاصيل الكوميك</Text><View style={styles.iconButton} /></View><ScrollView style={styles.scroll} refreshControl={<AppRefreshControl />} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+  return <View style={styles.safe}><DetailPageHeader title="تفاصيل الكوميك" onBack={() => navigation.goBack()} />
+  <DetailPageScroll style={styles.scroll} contentContainerStyle={styles.content}>
     <ContentDetailHero title={comic.title} imageUri={comic.coverUrl} fallbackIcon="book-outline" metadata={info} scoreText={comic.rating != null ? comic.rating.toFixed(1) : null} scoreLabel={comic.rating != null ? 'Comic Vine' : undefined}>
       {comic.volumeName ? <Text style={styles.volume}>{comic.volumeName}</Text> : null}
       {comic.creators.length ? <View style={styles.creatorRow}>{comic.creators.map((creator) => <Pressable key={creator} onPress={() => navigation.navigate('ComicCreator', { creatorName: creator, excludeId: id })}><Text style={styles.creators}>{creator}</Text></Pressable>)}</View> : null}
@@ -108,7 +109,7 @@ export default function ComicDetailScreen() {
     {comic.description || comic.deck ? <View style={styles.section}><Text style={styles.sectionTitle}>نبذة</Text><Text style={styles.description}>{comic.description ?? comic.deck}</Text></View> : null}
     {comic.sourceUrl ? <Pressable onPress={() => Linking.openURL(comic.sourceUrl)} style={styles.source}><Text style={styles.sourceText}>عرض المصدر على Comic Vine</Text><Ionicons name="open-outline" size={15} color={colors.accent} /></Pressable> : null}
     <View style={styles.section}><Text style={styles.sectionTitle}>كوميك مشابهة</Text>{similarQuery.isLoading ? <ActivityIndicator color={colors.accent} /> : similarQuery.isError ? <Text style={styles.muted}>تعذر تحميل الكوميك المشابهة.</Text> : (similarQuery.data ?? []).length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.similarList}>{(similarQuery.data ?? []).filter((item) => Boolean(item.coverUrl)).map((item) => <ComicCard key={item.id} comic={item} width={112} onPress={() => navigation.push('ComicDetail', { id: item.id, comic: item })} />)}</ScrollView> : <Text style={styles.muted}>لا توجد كوميك مشابهة بأغلفة متاحة حاليًا.</Text>}</View>
-  </ScrollView></View>;
+  </DetailPageScroll></View>;
 }
 
 const styles = StyleSheet.create({ safe: { flex: 1, backgroundColor: colors.bg }, topBar: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border }, topTitle: { flex: 1, textAlign: 'center', color: colors.text, fontSize: fontSizes.md, fontWeight: '800' }, iconButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }, scroll: { flex: 1, minHeight: 0, width: '100%' }, content: { flexGrow: 1, padding: spacing.lg, paddingBottom: spacing.xl * 2 }, hero: { flexDirection: 'row-reverse', gap: spacing.md }, coverFrame: { width: 132, height: 194, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.surface }, cover: { width: '100%', height: '100%' }, fallback: { alignItems: 'center', justifyContent: 'center' }, heroCopy: { flex: 1, gap: spacing.sm, alignItems: 'flex-end' }, title: { color: colors.text, fontSize: fontSizes.xl, lineHeight: 28, fontWeight: '900', textAlign: 'right', writingDirection: 'rtl' }, volume: { color: colors.accent, fontSize: fontSizes.md, fontWeight: '700', textAlign: 'right', writingDirection: 'rtl' }, creatorRow: { gap: 4 }, creators: { color: colors.accent, fontSize: fontSizes.sm, fontWeight: '700' }, meta: { color: colors.textDim, fontSize: fontSizes.sm, textAlign: 'right', writingDirection: 'rtl' }, rating: { color: colors.gold, fontSize: fontSizes.sm, fontWeight: '800' }, ownReviewCard: { marginTop: spacing.lg, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border }, ownReviewHeader: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, marginBottom: spacing.sm }, section: { marginTop: spacing.xl }, sectionTitle: { color: colors.text, fontSize: fontSizes.lg, fontWeight: '900', marginBottom: spacing.sm }, description: { color: colors.textDim, fontSize: fontSizes.md, lineHeight: 24 }, source: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: spacing.xl }, sourceText: { color: colors.accent, fontSize: fontSizes.sm, fontWeight: '800' }, similarList: { gap: spacing.md, paddingLeft: spacing.sm }, muted: { color: colors.textFaint, fontSize: fontSizes.sm }, center: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', gap: spacing.sm } });
