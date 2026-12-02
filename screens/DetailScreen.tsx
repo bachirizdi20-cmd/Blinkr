@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import AppRefreshControl from '../components/AppRefreshControl';
 import {
   View,
   Text,
@@ -20,6 +19,7 @@ import SectionRow from '../components/SectionRow';
 import GenreChips from '../components/GenreChips';
 import FiveStarRating from '../components/FiveStarRating';
 import ContentDetailHero from '../components/ContentDetailHero';
+import { DetailPageScroll } from '../components/DetailPageLayout';
 import DetailActionBar from '../components/DetailActionBar';
 import LoadingView from '../components/LoadingView';
 import EmptyState from '../components/EmptyState';
@@ -249,7 +249,7 @@ export default function DetailScreen() {
 
   return (
     <View style={styles.container}>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} refreshControl={<AppRefreshControl />} showsVerticalScrollIndicator={false} bounces={false}>
+      <DetailPageScroll style={styles.scroll} contentContainerStyle={styles.scrollContent} bounces={false}>
         <View style={{ height: BACKDROP_HEIGHT, backgroundColor: colors.surface }}>
           {backdrop && <Image source={{ uri: backdrop }} style={StyleSheet.absoluteFill} contentFit="cover" />}
           <LinearGradient colors={['rgba(6,8,11,0.3)', 'transparent', colors.bg]} style={StyleSheet.absoluteFill} />
@@ -482,7 +482,7 @@ export default function DetailScreen() {
         )}
 
         <View style={{ height: spacing.xxl }} />
-      </ScrollView>
+      </DetailPageScroll>
     </View>
   );
 }
