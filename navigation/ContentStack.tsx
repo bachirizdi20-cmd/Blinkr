@@ -2,6 +2,7 @@ import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ContentStackParamList } from './types';
 import DetailScreen from '../screens/DetailScreen';
+import DetailPageBoundary from '../components/DetailPageBoundary';
 import GameDetailScreen from '../screens/GameDetailScreen';
 import BookDetailScreen from '../screens/BookDetailScreen';
 import AuthorBooksScreen from '../screens/AuthorBooksScreen';
@@ -30,6 +31,21 @@ import { colors } from '../lib/theme';
 
 const Stack = createNativeStackNavigator<ContentStackParamList>();
 
+function withDetailBoundary(Screen: React.ComponentType<any>) {
+  return function GuardedDetailScreen(props: any) {
+    return (
+      <DetailPageBoundary onBack={() => props.navigation.goBack()}>
+        <Screen {...props} />
+      </DetailPageBoundary>
+    );
+  };
+}
+
+const GuardedDetail = withDetailBoundary(DetailScreen);
+const GuardedGameDetail = withDetailBoundary(GameDetailScreen);
+const GuardedBookDetail = withDetailBoundary(BookDetailScreen);
+const GuardedComicDetail = withDetailBoundary(ComicDetailScreen);
+
 const headerOptions = {
   headerStyle: { backgroundColor: colors.bg },
   headerTintColor: colors.text,
@@ -52,11 +68,11 @@ export default function ContentStackNavigator({ initialRouteName, HomeComponent 
       <Stack.Screen name="ChatsMain" component={HomeComponent} options={{ headerShown: false }} />
       <Stack.Screen name="WatchlistMain" component={HomeComponent} options={{ headerShown: false }} />
       <Stack.Screen name="ProfileMain" component={HomeComponent} options={{ headerShown: false }} />
-      <Stack.Screen name="Detail" component={DetailScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="GameDetail" component={GameDetailScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="BookDetail" component={BookDetailScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="Detail" component={GuardedDetail} options={{ headerShown: false }} />
+      <Stack.Screen name="GameDetail" component={GuardedGameDetail} options={{ headerShown: false }} />
+      <Stack.Screen name="BookDetail" component={GuardedBookDetail} options={{ headerShown: false }} />
       <Stack.Screen name="AuthorBooks" component={AuthorBooksScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="ComicDetail" component={ComicDetailScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="ComicDetail" component={GuardedComicDetail} options={{ headerShown: false }} />
       <Stack.Screen name="ComicCreator" component={ComicCreatorScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Season" component={SeasonScreen} options={{ title: '' }} />
       <Stack.Screen name="Person" component={PersonScreen} options={{ title: '' }} />
