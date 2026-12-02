@@ -5,10 +5,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import AppRefreshControl from '../components/AppRefreshControl';
 import ApiErrorState from '../components/ApiErrorState';
 import LoadingView from '../components/LoadingView';
 import ContentDetailHero from '../components/ContentDetailHero';
+import { DetailPageHeader, DetailPageScroll } from '../components/DetailPageLayout';
 import DetailActionBar from '../components/DetailActionBar';
 import FiveStarRating from '../components/FiveStarRating';
 import { ContentStackParamList } from '../navigation/types';
@@ -91,12 +91,8 @@ export default function GameDetailScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <View style={styles.top}>
-        <Pressable onPress={() => navigation.goBack()} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="رجوع"><Ionicons name="chevron-back" size={22} color={colors.text} /></Pressable>
-        <Text style={styles.topTitle}>تفاصيل اللعبة</Text>
-        <View style={styles.iconButton} />
-      </View>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} refreshControl={<AppRefreshControl />} showsVerticalScrollIndicator={false}>
+      <DetailPageHeader title="تفاصيل اللعبة" onBack={() => navigation.goBack()} />
+      <DetailPageScroll style={styles.scroll} contentContainerStyle={styles.content}>
         <ContentDetailHero
           title={title}
           imageUri={poster}
@@ -141,7 +137,7 @@ export default function GameDetailScreen() {
             {screenshots.map((shot: any) => <Image key={String(shot.id ?? shot.image)} source={{ uri: shot.image }} style={styles.shot} contentFit="cover" />)}
           </ScrollView>
         </View> : shots.isError ? <Text style={styles.muted}>تعذر تحميل صور اللعبة الإضافية.</Text> : null}
-      </ScrollView>
+      </DetailPageScroll>
     </SafeAreaView>
   );
 }
