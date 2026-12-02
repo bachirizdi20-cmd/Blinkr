@@ -88,6 +88,7 @@ export default function GameDetailScreen() {
   const platforms = Array.isArray(game.platforms) ? game.platforms.map((item: any) => item?.platform?.name).filter((name: unknown): name is string => typeof name === 'string' && name.length > 0).slice(0, 8) : [];
   const screenshots = Array.isArray(shots.data?.results) ? shots.data.results.filter((item: any) => typeof item?.image === 'string') : [];
   const description = typeof game.description_raw === 'string' ? game.description_raw.trim() : '';
+  const developers = Array.isArray(game.developers) ? game.developers.map((item: any) => item?.name).filter((name: unknown): name is string => typeof name === 'string' && name.length > 0).slice(0, 2).join('، ') : '';
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
@@ -97,7 +98,7 @@ export default function GameDetailScreen() {
           title={title}
           imageUri={poster}
           fallbackIcon="game-controller-outline"
-          metadata={[game.released ? `تاريخ الإصدار ${game.released}` : 'تاريخ الإصدار غير متاح', game.developers?.map((item: any) => item?.name).filter(Boolean).slice(0, 2).join('، ')]}
+          metadata={[game.released ? `تاريخ الإصدار ${game.released}` : 'تاريخ الإصدار غير متاح', developers]}
           scoreText={Number.isFinite(Number(game.rating)) ? `${Number(game.rating).toFixed(1)} / 5` : null}
           scoreLabel={game.ratings_count ? `RAWG · ${Number(game.ratings_count).toLocaleString('ar')} تقييم` : 'RAWG'}
         />
