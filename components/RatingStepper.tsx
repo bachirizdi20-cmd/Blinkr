@@ -13,7 +13,7 @@ export default function RatingStepper({ rating, onChange }: Props) {
   // Review values remain stored on the legacy 0-10 scale; the interface is 0-5 stars.
   const value = Math.max(0, Math.min(5, (Number.isFinite(rating) ? rating : 0) / 2));
   const selected = Math.round(value);
-  const valueLabel = value.toFixed(1).replace(/\\.0$/, '');
+  const valueLabel = value.toFixed(1).replace(/\.0$/, '');
 
   return (
     <View style={styles.wrap}>
