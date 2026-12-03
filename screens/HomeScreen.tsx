@@ -16,7 +16,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Svg, { Path } from 'react-native-svg';
-import Animated, { FadeInDown, FadeOutUp } from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import SectionRow from '../components/SectionRow';
@@ -404,11 +403,7 @@ export function FeedReviewCard({
   };
 
   return (
-    <Animated.View
-      style={styles.socialCard}
-      entering={index >= 3 ? FadeInDown.duration(240).withInitialValues({ opacity: 0, transform: [{ translateY: 14 }] }) : undefined}
-      exiting={index >= 3 ? FadeOutUp.duration(180) : undefined}
-    >
+    <View style={styles.socialCard}>
       <View style={styles.socialCardHeader}>
         <View style={[styles.socialAvatar, { backgroundColor: colors.accent }]}>
           {resolveMediaUrl(avatarUrl) ? (
@@ -506,7 +501,7 @@ export function FeedReviewCard({
           </Pressable>
         </View>
       )}
-    </Animated.View>
+    </View>
   );
 }
 
