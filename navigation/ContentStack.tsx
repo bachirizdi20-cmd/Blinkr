@@ -1,6 +1,5 @@
 import React from 'react';
-import { View } from 'react-native';
-import { createStackNavigator } from '@react-navigation/stack';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ContentStackParamList } from './types';
 import DetailScreen from '../screens/DetailScreen';
 import GameDetailScreen from '../screens/GameDetailScreen';
@@ -29,7 +28,7 @@ import UserProfileScreen from '../screens/UserProfileScreen';
 import NotificationsScreen from '../screens/NotificationsScreen';
 import { colors } from '../lib/theme';
 
-const Stack = createStackNavigator<ContentStackParamList>();
+const Stack = createNativeStackNavigator<ContentStackParamList>();
 
 const headerOptions = {
   headerStyle: { backgroundColor: colors.bg },
@@ -45,12 +44,10 @@ interface Props {
 
 export default function ContentStackNavigator({ initialRouteName, HomeComponent }: Props) {
   return (
-    <View style={{ flex: 1, minHeight: 0 }}>
-      <Stack.Navigator
-        id={`${String(initialRouteName)}Stack`}
-        initialRouteName={initialRouteName}
-        screenOptions={{ ...headerOptions, gestureEnabled: true, animation: 'none' }}
-      >
+    <Stack.Navigator
+      initialRouteName={initialRouteName}
+      screenOptions={{ ...headerOptions, gestureEnabled: true, contentStyle: { flex: 1, minHeight: 0 } }}
+    >
       <Stack.Screen name="HomeMain" component={HomeComponent} options={{ headerShown: false }} />
       <Stack.Screen name="ChatsMain" component={HomeComponent} options={{ headerShown: false }} />
       <Stack.Screen name="WatchlistMain" component={HomeComponent} options={{ headerShown: false }} />
@@ -92,7 +89,6 @@ export default function ContentStackNavigator({ initialRouteName, HomeComponent 
         component={AddToListScreen}
         options={{ headerShown: false, presentation: 'modal' }}
       />
-      </Stack.Navigator>
-    </View>
+    </Stack.Navigator>
   );
 }
