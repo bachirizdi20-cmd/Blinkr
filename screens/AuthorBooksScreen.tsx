@@ -35,7 +35,7 @@ export default function AuthorBooksScreen() {
         keyExtractor={(book) => String(book.workId)}
         contentContainerStyle={styles.grid}
         columnWrapperStyle={styles.row}
-        renderItem={({ item }) => <BookCard book={item} width={106} onPress={() => navigation.push('BookDetail', { workId: item.workId, book: item })} />}
+        renderItem={({ item }) => <BookCard book={item} width={106} onPress={() => navigation.push('BookDetail', { workId: item.workId })} />}
         showsVerticalScrollIndicator={false}
       />}
     </SafeAreaView>

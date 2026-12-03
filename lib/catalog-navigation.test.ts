@@ -17,27 +17,10 @@ describe('Hardcover book images and navigation', () => {
     const navigate = vi.fn();
     const nav = { navigate } as unknown as NativeStackNavigationProp<ContentStackParamList>;
     openCatalogItem(nav, { mediaType: 'book', mediaId: 123, title: 'Hardcover book', posterPath: 'https://assets.hardcover.app/cover.jpg' });
-    expect(navigate).toHaveBeenLastCalledWith('BookDetail', { workId: 123, book: { workId: 123, title: 'Hardcover book', coverUrl: 'https://assets.hardcover.app/cover.jpg' } });
+    expect(navigate).toHaveBeenLastCalledWith('BookDetail', { workId: 123 });
     openCatalogItem(nav, { mediaType: 'book', mediaId: 123 });
-    expect(navigate).toHaveBeenLastCalledWith('BookDetail', { workId: 123, book: undefined });
+    expect(navigate).toHaveBeenLastCalledWith('BookDetail', { workId: 123 });
     openCatalogItem(nav, { mediaType: 'movie', mediaId: 42 });
-    expect(navigate).toHaveBeenLastCalledWith('Detail', {
-      mediaType: 'movie',
-      id: 42,
-      fallback: {
-        id: 42,
-        mediaType: 'movie',
-        title: 'عنوان',
-        overview: '',
-        posterPath: null,
-        backdropPath: null,
-        date: '',
-        voteAverage: 0,
-        voteCount: 0,
-        genreIds: [],
-        originalLanguage: '',
-        isAnime: false,
-      },
-    });
+    expect(navigate).toHaveBeenLastCalledWith('Detail', { mediaType: 'movie', id: 42 });
   });
 });
