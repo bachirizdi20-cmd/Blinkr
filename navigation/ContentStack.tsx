@@ -47,7 +47,7 @@ export default function ContentStackNavigator({ initialRouteName, HomeComponent 
     <Stack.Navigator
       id={`${String(initialRouteName)}Stack`}
       initialRouteName={initialRouteName}
-      screenOptions={{ ...headerOptions, gestureEnabled: true, contentStyle: { flex: 1, minHeight: 0 } }}
+      screenOptions={{ ...headerOptions, gestureEnabled: true, animation: 'none', contentStyle: { flex: 1, minHeight: 0 } }}
     >
       <Stack.Screen name="HomeMain" component={HomeComponent} options={{ headerShown: false }} />
       <Stack.Screen name="ChatsMain" component={HomeComponent} options={{ headerShown: false }} />
