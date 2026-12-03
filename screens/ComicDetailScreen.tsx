@@ -97,7 +97,7 @@ export default function ComicDetailScreen() {
     }
   };
 
-  return <View style={styles.safe}><View style={styles.topBar}><Pressable onPress={() => navigation.goBack()} style={styles.iconButton}><Ionicons name="chevron-back" size={22} color={colors.text} /></Pressable><Text style={styles.topTitle}>تفاصيل الكوميك</Text><View style={styles.iconButton} /></View><ScrollView style={styles.scroll} refreshControl={<AppRefreshControl />} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+  return <View style={styles.safe}><View style={styles.topBar}><Pressable onPress={() => navigation.goBack()} style={styles.iconButton} accessibilityLabel="رجوع"><Ionicons name="chevron-back" size={22} color={colors.text} /></Pressable><View style={styles.iconButton} /></View><ScrollView style={styles.scroll} refreshControl={<AppRefreshControl />} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
     <ContentDetailHero title={comic.title} imageUri={comic.coverUrl} fallbackIcon="book-outline" metadata={info} scoreText={comic.rating != null ? comic.rating.toFixed(1) : null} scoreLabel={comic.rating != null ? 'Comic Vine' : undefined}>
       {comic.volumeName ? <Text style={styles.volume}>{comic.volumeName}</Text> : null}
       {comic.creators.length ? <View style={styles.creatorRow}>{comic.creators.map((creator) => <Pressable key={creator} onPress={() => navigation.navigate('ComicCreator', { creatorName: creator, excludeId: id })}><Text style={styles.creators}>{creator}</Text></Pressable>)}</View> : null}

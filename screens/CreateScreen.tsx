@@ -246,8 +246,8 @@ export default function CreateScreen() {
         <View style={styles.section}>
           <SectionHeading title="تقييمك" subtitle="يمكنك ترك التقييم فارغًا إذا أردت كتابة مراجعة فقط" />
           <View style={styles.ratingPanel}>
-            <RatingStepper rating={rating} onChange={setRating} label="التقييم من 10" />
-            <Text style={styles.ratingNote}>استخدم + و− لتحديد تقييمك</Text>
+            <RatingStepper rating={rating} onChange={setRating} />
+            
           </View>
         </View>
 
