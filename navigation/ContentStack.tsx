@@ -45,6 +45,7 @@ interface Props {
 export default function ContentStackNavigator({ initialRouteName, HomeComponent }: Props) {
   return (
     <Stack.Navigator
+      id={`${String(initialRouteName)}Stack`}
       initialRouteName={initialRouteName}
       screenOptions={{ ...headerOptions, gestureEnabled: true, contentStyle: { flex: 1, minHeight: 0 } }}
     >
