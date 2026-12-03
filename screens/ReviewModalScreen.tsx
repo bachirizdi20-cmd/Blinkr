@@ -46,7 +46,7 @@ export default function ReviewModalScreen() {
   const spoiler = false;
   const [saving, setSaving] = useState(false);
   const [edited, setEdited] = useState(false);
-  const mediaLabel = mediaType === 'book' ? 'كتاب' : mediaType === 'comic' ? 'كوميك' : mediaType === 'tv' ? 'مسلسل' : 'فيلم';
+  const mediaLabel = mediaType === 'book' ? 'كتاب' : mediaType === 'comic' ? 'كوميك' : mediaType === 'game' ? 'لعبة' : mediaType === 'tv' ? 'مسلسل' : 'فيلم';
   const imageUri = catalogPosterUrl(mediaType, posterPath, 'w342');
   const isEditing = Boolean(existing || savedReviewQuery.data);
 
