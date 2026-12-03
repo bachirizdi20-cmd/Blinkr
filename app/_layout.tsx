@@ -17,23 +17,30 @@ import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { AuthPanel } from "@/components/AuthPanel";
 import { colors, fontSizes, spacing } from "@/lib/theme";
 
-type ErrorBoundaryState = { error: Error | null };
+type ErrorBoundaryState = { error: Error | null; resetKey: number };
 
 class AppErrorBoundary extends React.Component<React.PropsWithChildren, ErrorBoundaryState> {
-  state: ErrorBoundaryState = { error: null };
+  state: ErrorBoundaryState = { error: null, resetKey: 0 };
 
-  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+  static getDerivedStateFromError(error: Error): Partial<ErrorBoundaryState> {
     return { error };
   }
 
+  componentDidCatch(error: Error, info: React.ErrorInfo) {
+    // Keep the production failure diagnosable without exposing tokens or user data.
+    console.error("[Blinkr] Screen render failed:", error.message, info.componentStack);
+  }
+
   render() {
-    if (!this.state.error) return this.props.children;
+    if (!this.state.error) {
+      return <React.Fragment key={this.state.resetKey}>{this.props.children}</React.Fragment>;
+    }
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", padding: spacing.lg }}>
         <Text style={{ color: colors.text, fontSize: fontSizes.lg, fontWeight: "800", textAlign: "center", writingDirection: "rtl" }}>حدث خطأ في عرض الصفحة</Text>
-        <Text style={{ color: colors.textDim, fontSize: fontSizes.sm, textAlign: "center", marginTop: spacing.sm, writingDirection: "rtl" }}>لم نفقد بياناتك. اضغط لإعادة فتح الصفحة.</Text>
-        {__DEV__ ? <Text selectable style={{ color: colors.danger, fontSize: 11, textAlign: "center", marginTop: spacing.sm }}>{this.state.error.message}</Text> : null}
-        <Pressable onPress={() => this.setState({ error: null })} style={{ marginTop: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: 10, backgroundColor: colors.accent }} accessibilityRole="button">
+        <Text style={{ color: colors.textDim, fontSize: fontSizes.sm, textAlign: "center", marginTop: spacing.sm, writingDirection: "rtl" }}>لم نفقد بياناتك. أرسل رمز الخطأ الظاهر أدناه للدعم حتى نحدد السبب بدقة.</Text>
+        <Text selectable style={{ color: colors.danger, fontSize: 12, textAlign: "center", marginTop: spacing.md, writingDirection: "ltr" }}>{this.state.error.message || "Unknown render error"}</Text>
+        <Pressable onPress={() => this.setState((state) => ({ error: null, resetKey: state.resetKey + 1 }))} style={{ marginTop: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: 10, backgroundColor: colors.accent }} accessibilityRole="button">
           <Text style={{ color: colors.bg, fontWeight: "800" }}>إعادة المحاولة</Text>
         </Pressable>
       </View>
