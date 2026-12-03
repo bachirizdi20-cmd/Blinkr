@@ -1,5 +1,5 @@
 import React from 'react';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { createStackNavigator } from '@react-navigation/stack';
 import { ContentStackParamList } from './types';
 import DetailScreen from '../screens/DetailScreen';
 import GameDetailScreen from '../screens/GameDetailScreen';
@@ -28,7 +28,7 @@ import UserProfileScreen from '../screens/UserProfileScreen';
 import NotificationsScreen from '../screens/NotificationsScreen';
 import { colors } from '../lib/theme';
 
-const Stack = createNativeStackNavigator<ContentStackParamList>();
+const Stack = createStackNavigator<ContentStackParamList>();
 
 const headerOptions = {
   headerStyle: { backgroundColor: colors.bg },
@@ -47,7 +47,7 @@ export default function ContentStackNavigator({ initialRouteName, HomeComponent 
     <Stack.Navigator
       id={`${String(initialRouteName)}Stack`}
       initialRouteName={initialRouteName}
-      screenOptions={{ ...headerOptions, gestureEnabled: true, animation: 'none', contentStyle: { flex: 1, minHeight: 0 } }}
+      screenOptions={{ ...headerOptions, gestureEnabled: true, animation: 'none' }}
     >
       <Stack.Screen name="HomeMain" component={HomeComponent} options={{ headerShown: false }} />
       <Stack.Screen name="ChatsMain" component={HomeComponent} options={{ headerShown: false }} />
