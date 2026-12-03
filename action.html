@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0a0d12">
+  <title>Blinkr — تأكيد الحساب</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#0a0d12;color:#f7f9fb;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;place-items:center;padding:22px}
+    main{width:min(100%,440px);background:#121821;border:1px solid #26303b;border-radius:22px;padding:28px;box-shadow:0 18px 55px #0006}
+    .brand{color:#33d6a6;font-size:25px;font-weight:800;letter-spacing:.4px;margin-bottom:22px}
+    h1{font-size:22px;margin:0 0 12px}p{color:#aab6c4;line-height:1.8;margin:0 0 20px}
+    label{display:block;color:#dce4eb;margin:14px 0 8px;font-size:14px}
+    input{width:100%;background:#0a0d12;border:1px solid #344252;border-radius:12px;padding:14px;color:#fff;font:inherit;outline:none}
+    input:focus{border-color:#33d6a6}
+    button,.link{display:block;width:100%;border:0;border-radius:12px;padding:14px;margin-top:16px;background:#33d6a6;color:#06130f;font:700 15px system-ui;text-align:center;text-decoration:none;cursor:pointer}
+    button:disabled{opacity:.55;cursor:wait}.status{margin-top:18px;padding:12px;border-radius:10px;background:#1b2732;color:#dce4eb;line-height:1.7;display:none}.status.error{background:#351d25;color:#ffb4c0}.status.success{background:#123128;color:#9af0cf}
+    .muted{font-size:12px;color:#8291a1;margin-top:18px;text-align:center}
+  </style>
+</head>
+<body>
+<main>
+  <div class="brand">Blinkr</div>
+  <h1 id="title">جارٍ التحقق من الرابط</h1>
+  <p id="description">يرجى الانتظار قليلاً بينما نتحقق من طلبك.</p>
+  <form id="resetForm" hidden>
+    <label for="password">كلمة المرور الجديدة</label>
+    <input id="password" type="password" minlength="6" autocomplete="new-password" required placeholder="6 أحرف على الأقل">
+    <label for="confirm">تأكيد كلمة المرور</label>
+    <input id="confirm" type="password" minlength="6" autocomplete="new-password" required placeholder="أعد كتابة كلمة المرور">
+    <button id="submit" type="submit">حفظ كلمة المرور</button>
+  </form>
+  <button id="actionButton" type="button" hidden>تأكيد البريد الإلكتروني</button>
+  <a id="continue" class="link" href="https://bachirizdi20-cmd.github.io/Blinkr/" hidden>العودة إلى Blinkr</a>
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+  <div class="muted">Blinkr · مساحة واحدة لآرائك ومراجعاتك</div>
+</main>
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  const mode = params.get('mode');
+  const oobCode = params.get('oobCode');
+  const apiKey = params.get('apiKey');
+  const title = document.getElementById('title');
+  const description = document.getElementById('description');
+  const statusBox = document.getElementById('status');
+  const resetForm = document.getElementById('resetForm');
+  const actionButton = document.getElementById('actionButton');
+  const continueLink = document.getElementById('continue');
+  const submit = document.getElementById('submit');
+
+  function showStatus(message, type) {
+    statusBox.textContent = message;
+    statusBox.className = 'status ' + (type || '');
+    statusBox.style.display = 'block';
+  }
+  function firebaseMessage(code) {
+    const messages = {
+      EXPIRED_OOB_CODE: 'انتهت صلاحية هذا الرابط. اطلب رابطاً جديداً من Blinkr.',
+      INVALID_OOB_CODE: 'هذا الرابط غير صالح أو تم استخدامه من قبل.',
+      USER_DISABLED: 'هذا الحساب موقوف حالياً.',
+      WEAK_PASSWORD: 'كلمة المرور ضعيفة. اختر كلمة مرور أقوى.',
+      EXPIRED_OOB_CODE: 'انتهت صلاحية هذا الرابط. اطلب رابطاً جديداً.',
+      INVALID_EMAIL: 'عنوان البريد الإلكتروني غير صالح.'
+    };
+    return messages[code] || 'تعذر إكمال العملية. تأكد من الرابط وحاول مجدداً.';
+  }
+  async function request(endpoint, body) {
+    const response = await fetch('https://identitytoolkit.googleapis.com/v1/' + endpoint + '?key=' + encodeURIComponent(apiKey), {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      const code = data && data.error && data.error.message ? data.error.message.split(':')[0] : '';
+      throw new Error(firebaseMessage(code));
+    }
+    return data;
+  }
+
+  if (!apiKey || !oobCode || !mode) {
+    title.textContent = 'الرابط غير مكتمل';
+    description.textContent = 'افتح الرابط كاملاً من رسالة Firebase التي وصلتك على بريدك الإلكتروني.';
+    showStatus('تأكد من أنك لم تقطع جزءاً من الرابط عند فتحه.', 'error');
+    return;
+  }
+
+  if (mode === 'resetPassword') {
+    title.textContent = 'إعادة تعيين كلمة المرور';
+    description.textContent = 'أدخل كلمة مرور جديدة لحساب Blinkr ثم أكدها.';
+    resetForm.hidden = false;
+    request('accounts:resetPassword', {oobCode})
+      .then(data => { if (data.email) description.textContent = 'إنشاء كلمة مرور جديدة للحساب: ' + data.email; })
+      .catch(error => { resetForm.hidden = true; showStatus(error.message, 'error'); });
+    resetForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      const password = document.getElementById('password').value;
+      const confirm = document.getElementById('confirm').value;
+      if (password !== confirm) return showStatus('كلمتا المرور غير متطابقتين.', 'error');
+      submit.disabled = true;
+      try {
+        await request('accounts:resetPassword', {oobCode, newPassword: password});
+        resetForm.hidden = true;
+        title.textContent = 'تم تحديث كلمة المرور';
+        description.textContent = 'يمكنك الآن العودة إلى Blinkr وتسجيل الدخول بكلمة المرور الجديدة.';
+        showStatus('تم تغيير كلمة المرور بنجاح.', 'success');
+        continueLink.hidden = false;
+      } catch (error) {
+        showStatus(error.message, 'error');
+        submit.disabled = false;
+      }
+    });
+  } else if (mode === 'verifyEmail' || mode === 'verifyAndChangeEmail') {
+    title.textContent = mode === 'verifyEmail' ? 'تأكيد البريد الإلكتروني' : 'تأكيد تغيير البريد الإلكتروني';
+    description.textContent = 'اضغط على الزر لتأكيد العملية المرتبطة بحسابك.';
+    actionButton.hidden = false;
+    actionButton.textContent = mode === 'verifyEmail' ? 'تأكيد البريد الإلكتروني' : 'تأكيد البريد الجديد';
+    actionButton.addEventListener('click', async () => {
+      actionButton.disabled = true;
+      try {
+        await request('accounts:update', {oobCode});
+        title.textContent = 'تم التأكيد بنجاح';
+        description.textContent = 'تم تحديث حالة بريدك الإلكتروني. يمكنك العودة إلى Blinkr.';
+        showStatus('اكتملت العملية بنجاح.', 'success');
+        actionButton.hidden = true;
+        continueLink.hidden = false;
+      } catch (error) {
+        showStatus(error.message, 'error');
+        actionButton.disabled = false;
+      }
+    });
+  } else {
+    title.textContent = 'نوع الرابط غير مدعوم';
+    description.textContent = 'هذا النوع من روابط Firebase غير مهيأ في هذه الصفحة.';
+    showStatus('اطلب رابطاً جديداً من داخل Blinkr.', 'error');
+  }
+})();
+</script>
+</body>
+</html>
