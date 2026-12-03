@@ -1026,19 +1026,21 @@ export async function listConversations(userId: number) {
   const rows = await db.select().from(conversations)
     .where(or(eq(conversations.participantAId, userId), eq(conversations.participantBId, userId)))
     .orderBy(desc(conversations.updatedAt));
-  const result = [];
-  for (const conversation of rows) {
+
+  // Resolve each conversation concurrently instead of serially. A slow query
+  // for one contact must not hold up the entire chat list.
+  const results = await Promise.all(rows.map(async (conversation) => {
     const otherUserId = conversation.participantAId === userId ? conversation.participantBId : conversation.participantAId;
-    if (await isBlockedEitherWay(db, userId, otherUserId)) continue;
+    if (await isBlockedEitherWay(db, userId, otherUserId)) return null;
     const [person, lastRows, unreadRows] = await Promise.all([
       db.select({ id: users.id, name: users.name, username: userData.username, bio: userData.bio, avatarUrl: userData.avatarUrl }).from(users).leftJoin(userData, eq(userData.userId, users.id)).where(eq(users.id, otherUserId)).limit(1),
       db.select().from(chatMessages).where(and(eq(chatMessages.conversationId, conversation.id), isNull(chatMessages.deletedAt))).orderBy(desc(chatMessages.createdAt)).limit(1),
       db.select({ id: chatMessages.id }).from(chatMessages).where(and(eq(chatMessages.conversationId, conversation.id), eq(chatMessages.senderId, otherUserId), isNull(chatMessages.readAt), isNull(chatMessages.deletedAt))),
     ]);
-    if (!person[0]) continue;
-    result.push({ conversationId: conversation.id, otherUserId, otherUser: person[0], lastMessage: lastRows[0] ?? null, unreadCount: unreadRows.length, updatedAt: conversation.updatedAt });
-  }
-  return result;
+    if (!person[0]) return null;
+    return { conversationId: conversation.id, otherUserId, otherUser: person[0], lastMessage: lastRows[0] ?? null, unreadCount: unreadRows.length, updatedAt: conversation.updatedAt };
+  }));
+  return results.filter((item): item is NonNullable<typeof item> => item !== null);
 }
 
 export async function createChatMessage(input: Omit<InsertChatMessage, "id" | "createdAt">, _recipientId: number) {
