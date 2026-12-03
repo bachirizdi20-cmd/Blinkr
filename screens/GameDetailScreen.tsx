@@ -39,11 +39,11 @@ export default function GameDetailScreen() {
   const userRating = mine.data?.rating ?? 0;
 
   const requireSignIn = () => Alert.alert('يلزم تسجيل الدخول', 'سجّل الدخول لحفظ اللعبة وتقييمها.');
-  const toggle = async (next: 'watchlist' | 'watched' | 'watching') => {
+  const toggle = async (next: 'watchlist' | 'watched' | 'watching' | null) => {
     if (!user) { requireSignIn(); return; }
-    const active = next === 'watchlist' ? saved : next === 'watched' ? completed : playing;
+    const active = next === 'watchlist' ? saved : next === 'watched' ? completed : next === 'watching' ? playing : false;
     try {
-      if (active) await removeStatus.mutateAsync({ mediaType: 'game', mediaId: id });
+      if (active || next === null) await removeStatus.mutateAsync({ mediaType: 'game', mediaId: id });
       else await setStatus.mutateAsync({ mediaType: 'game', mediaId: id, title, posterPath: poster, status: next });
       await status.refetch();
     } catch {
@@ -90,7 +90,7 @@ export default function GameDetailScreen() {
           inProgress={playing}
           inProgressLabel="ألعب الآن"
           startProgressLabel="بدء اللعب"
-          onToggleInProgress={() => void toggle(playing ? 'watchlist' : 'watching')}
+          onToggleInProgress={() => void toggle(playing ? null : 'watching')}
           rating={userRating}
           onRatingChange={(value) => void handleRate(value)}
         />
