@@ -39,15 +39,15 @@ export function openCatalogItem(
   navigation: NativeStackNavigationProp<ContentStackParamList>,
   item: CatalogItemLink,
 ) {
-  if (item.mediaType === "game") { navigation.navigate("GameDetail", { id: item.mediaId }); return; }
+  if (item.mediaType === "game") { navigation.push("GameDetail", { id: item.mediaId }); return; }
   if (item.mediaType === "comic") {
-    navigation.navigate("ComicDetail", { id: item.mediaId });
+    navigation.push("ComicDetail", { id: item.mediaId });
     return;
   }
   if (item.mediaType === "book") {
-    navigation.navigate("BookDetail", { workId: item.mediaId });
+    navigation.push("BookDetail", { workId: item.mediaId });
     return;
   }
 
-  navigation.navigate("Detail", { mediaType: item.mediaType, id: item.mediaId });
+  navigation.push("Detail", { mediaType: item.mediaType, id: item.mediaId });
 }
