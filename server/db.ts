@@ -1061,14 +1061,31 @@ export async function createChatMessage(input: Omit<InsertChatMessage, "id" | "c
 export async function updateChatMessage(userId: number, messageId: number, text: string) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  const result = await db.update(chatMessages).set({ text: text.trim() }).where(and(eq(chatMessages.id, messageId), eq(chatMessages.senderId, userId), isNull(chatMessages.deletedAt), isNull(chatMessages.mediaType)));
+  const existing = (await db.select({ id: chatMessages.id, conversationId: chatMessages.conversationId })
+    .from(chatMessages)
+    .where(and(eq(chatMessages.id, messageId), eq(chatMessages.senderId, userId), isNull(chatMessages.deletedAt), isNull(chatMessages.mediaType)))
+    .limit(1))[0];
+  if (!existing) throw new Error("Message not found or cannot be edited");
+  await db.update(chatMessages).set({ text: text.trim() })
+    .where(and(eq(chatMessages.id, messageId), eq(chatMessages.senderId, userId), isNull(chatMessages.deletedAt), isNull(chatMessages.mediaType)));
+  await db.update(conversations).set({ updatedAt: new Date() }).where(eq(conversations.id, existing.conversationId));
   return { success: true } as const;
 }
 
 export async function deleteChatMessage(userId: number, messageId: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  await db.delete(chatMessages).where(and(eq(chatMessages.id, messageId), eq(chatMessages.senderId, userId)));
+  const existing = (await db.select({ id: chatMessages.id, conversationId: chatMessages.conversationId })
+    .from(chatMessages)
+    .where(and(eq(chatMessages.id, messageId), eq(chatMessages.senderId, userId), isNull(chatMessages.deletedAt)))
+    .limit(1))[0];
+  if (!existing) throw new Error("Message not found or cannot be deleted");
+  // Soft-delete so the message disappears from the conversation while keeping
+  // references from replies and preserving the message history integrity.
+  await db.update(chatMessages).set({ deletedAt: new Date() })
+    .where(and(eq(chatMessages.id, messageId), eq(chatMessages.senderId, userId), isNull(chatMessages.deletedAt)));
+  await db.update(conversations).set({ updatedAt: new Date() }).where(eq(conversations.id, existing.conversationId));
+  return { success: true } as const;
 }
 
 export async function deleteConversation(userId: number, otherUserId: number) {

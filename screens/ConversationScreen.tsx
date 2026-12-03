@@ -69,8 +69,8 @@ export default function ConversationScreen() {
   const remoteProfileQuery = trpc.social.profile.useQuery({ userId: numericOtherUserId }, { enabled: Boolean(authUser && isRemoteConversation), retry: 1 });
   const messagesQuery = trpc.social.messages.useQuery({ otherUserId: numericOtherUserId }, { enabled: Boolean(authUser && isRemoteConversation), retry: 2, refetchInterval: 2500, refetchOnMount: 'always', refetchOnReconnect: true });
   const sendMessageMutation = trpc.social.sendMessage.useMutation({ onSuccess: () => { void messagesQuery.refetch(); } });
-  const updateMessageMutation = trpc.social.updateMessage.useMutation({ onSuccess: () => messagesQuery.refetch() });
-  const deleteMessageMutation = trpc.social.deleteMessage.useMutation({ onSuccess: () => messagesQuery.refetch() });
+  const updateMessageMutation = trpc.social.updateMessage.useMutation({ onSuccess: async () => { await messagesQuery.refetch(); } });
+  const deleteMessageMutation = trpc.social.deleteMessage.useMutation({ onSuccess: async () => { await messagesQuery.refetch(); } });
   const sendImageMutation = trpc.social.sendImage.useMutation({ onSuccess: () => messagesQuery.refetch() });
   const sendAttachmentMutation = trpc.social.sendAttachment.useMutation({ onSuccess: () => messagesQuery.refetch() });
   const deleteConversationMutation = trpc.social.deleteConversation.useMutation({ onSuccess: () => navigation.goBack() });
@@ -131,7 +131,7 @@ export default function ConversationScreen() {
           <Text style={styles.headerName}>المحادثة</Text>
         </View>
         {remoteProfileQuery.isLoading ? (
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm }}><ActivityIndicator color={colors.accent} /><Text style={{ color: colors.textDim, fontSize: fontSizes.sm }}>جارٍ تحميل الملف…</Text></View>
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={colors.accent} size="large" /></View>
         ) : remoteProfileQuery.isError ? (
           <ApiErrorState message="تعذر تحميل بيانات المستخدم." onRetry={() => void remoteProfileQuery.refetch()} />
         ) : (
@@ -151,13 +151,9 @@ export default function ConversationScreen() {
     } catch { Alert.alert(editingMessage ? 'تعذر تعديل الرسالة' : 'تعذر إرسال الرسالة', 'حاول مرة أخرى.'); }
   };
   const handleMessageLongPress = (item: any) => {
-    const actions: any[] = [{ text: 'رد', onPress: () => { setEditingMessage(null); setReplyTarget(item); } }];
-    if (item.sender === 'me' && item.text) {
-      actions.push({ text: 'تعديل', onPress: () => { setReplyTarget(null); setEditingMessage(item); setText(item.text); } });
-      actions.push({ text: 'حذف', style: 'destructive', onPress: () => Alert.alert('حذف الرسالة؟', 'سيتم حذفها نهائيًا من المحادثة.', [{ text: 'إلغاء', style: 'cancel' }, { text: 'حذف', style: 'destructive', onPress: () => deleteMessageMutation.mutate({ messageId: Number(item.id) }) }]) });
-    }
-    if (item.sender !== 'me' || !item.text) actions.push({ text: 'إلغاء', style: 'cancel' });
-    Alert.alert('خيارات الرسالة', undefined, actions);
+    // Use the inline action strip on every platform; native Alert buttons can
+    // be unreliable on some Android builds and are difficult to discover.
+    setSelectedMessageId(String(item.id));
   };
 
   const handleCopyMessage = async (item: any) => {
@@ -178,14 +174,25 @@ export default function ConversationScreen() {
     setSelectedMessageId(null);
   };
 
-  const handleDeleteSelectedMessage = (item: any) => {
-    Alert.alert('حذف الرسالة؟', 'سيتم حذفها نهائيًا من المحادثة.', [
+  const handleDeleteSelectedMessage = async (item: any) => {
+    if (deleteMessageMutation.isPending) return;
+    Alert.alert('حذف الرسالة؟', 'سيتم حذفها من المحادثة.', [
       { text: 'إلغاء', style: 'cancel' },
-      { text: 'حذف', style: 'destructive', onPress: () => {
-        deleteMessageMutation.mutate({ messageId: Number(item.id) });
-        setSelectedMessageId(null);
+      { text: 'حذف', style: 'destructive', onPress: async () => {
+        try {
+          await deleteMessageMutation.mutateAsync({ messageId: Number(item.id) });
+          setSelectedMessageId(null);
+        } catch {
+          Alert.alert('تعذر حذف الرسالة', 'تحقق من الاتصال ثم حاول مرة أخرى.');
+        }
       } },
     ]);
+  };
+
+  const handleReplySelectedMessage = (item: any) => {
+    setEditingMessage(null);
+    setReplyTarget(item);
+    setSelectedMessageId(null);
   };
 
   const handlePickImage = async (fromCamera: boolean) => {
@@ -412,9 +419,10 @@ export default function ConversationScreen() {
                   </Pressable>
                   {selectedMessageId === item.id ? (
                     <View style={[styles.messageQuickActions, mine ? styles.quickActionsMine : styles.quickActionsTheirs]}>
+                      <Pressable style={styles.quickAction} onPress={() => handleReplySelectedMessage(item)} accessibilityLabel="الرد على الرسالة"><Ionicons name="return-up-back-outline" size={15} color={colors.textDim} /><Text style={styles.quickActionText}>رد</Text></Pressable>
                       {item.text ? <Pressable style={styles.quickAction} onPress={() => void handleCopyMessage(item)} accessibilityLabel="نسخ الرسالة"><Ionicons name="copy-outline" size={15} color={colors.textDim} /><Text style={styles.quickActionText}>نسخ</Text></Pressable> : null}
-                      {mine && item.text ? <Pressable style={styles.quickAction} onPress={() => handleEditSelectedMessage(item)} accessibilityLabel="تعديل الرسالة"><Ionicons name="create-outline" size={15} color={colors.textDim} /><Text style={styles.quickActionText}>تعديل</Text></Pressable> : null}
-                      {mine ? <Pressable style={styles.quickAction} onPress={() => handleDeleteSelectedMessage(item)} accessibilityLabel="حذف الرسالة"><Ionicons name="trash-outline" size={15} color="#E87979" /><Text style={[styles.quickActionText, styles.quickActionDestructive]}>حذف</Text></Pressable> : null}
+                      {mine && item.text && !(item as any).mediaType ? <Pressable style={styles.quickAction} onPress={() => handleEditSelectedMessage(item)} accessibilityLabel="تعديل الرسالة"><Ionicons name="create-outline" size={15} color={colors.textDim} /><Text style={styles.quickActionText}>تعديل</Text></Pressable> : null}
+                      {mine ? <Pressable style={styles.quickAction} onPress={() => void handleDeleteSelectedMessage(item)} accessibilityLabel="حذف الرسالة" disabled={deleteMessageMutation.isPending}><Ionicons name="trash-outline" size={15} color="#E87979" /><Text style={[styles.quickActionText, styles.quickActionDestructive]}>حذف</Text></Pressable> : null}
                     </View>
                   ) : null}
                   <Text style={[styles.bubbleTime, mine ? styles.bubbleTimeMine : styles.bubbleTimeTheirs]}>
@@ -455,9 +463,6 @@ export default function ConversationScreen() {
             returnKeyType="send"
             onSubmitEditing={handleSend}
           />
-          <Pressable style={({ pressed }) => [styles.emojiBtn, pressed && styles.iconBtnPressed]} onPress={() => setText((current) => `${current}${current ? ' ' : ''}😊`)} accessibilityLabel="إضافة رمز تعبيري">
-            <Ionicons name="happy-outline" size={20} color={colors.textDim} />
-          </Pressable>
           {text.trim() ? <Pressable style={({ pressed }) => [styles.sendBtn, pressed && styles.sendBtnPressed]} onPress={handleSend} accessibilityLabel={editingMessage ? 'حفظ تعديل الرسالة' : 'إرسال الرسالة'} disabled={sendMessageMutation.isPending || updateMessageMutation.isPending}>
             <Ionicons name={editingMessage ? 'checkmark' : 'arrow-up'} size={19} color="#04120C" />
           </Pressable> : null}
@@ -616,7 +621,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  emojiBtn: { width: 34, height: 38, alignItems: 'center', justifyContent: 'center' },
   voiceBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   attachmentBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.64)' },
   attachmentDismiss: { flex: 1 },
