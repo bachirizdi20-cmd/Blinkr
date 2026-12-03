@@ -352,7 +352,7 @@ export function FeedReviewCard({
   const commentsQuery = trpc.social.comments.useQuery({ reviewId: review.id }, { enabled: commentOpen });
   const toggleLikeMutation = trpc.social.toggleLike.useMutation({ onSuccess: onChanged });
   const addCommentMutation = trpc.social.addComment.useMutation({
-    onSuccess: () => { setCommentText(''); setReplyTarget(null); commentsQuery.refetch(); onChanged(); },
+    onSuccess: () => { setCommentText(''); setReplyTarget(null); void commentsQuery.refetch(); onChanged(); },
   });
   const updateCommentMutation = trpc.social.updateComment.useMutation({
     onSuccess: () => { setEditingCommentId(null); setEditingCommentText(''); void commentsQuery.refetch(); },
@@ -362,9 +362,14 @@ export function FeedReviewCard({
   });
   const reportMutation = trpc.social.report.useMutation({ onSuccess: () => Alert.alert('تم إرسال البلاغ', 'شكرًا، سيراجع فريق Blinkr البلاغ.') });
 
-  const submitComment = () => {
-    if (!commentText.trim()) return;
-    addCommentMutation.mutate({ reviewId: review.id, text: commentText.trim(), ...(replyTarget ? { parentCommentId: replyTarget.id } : {}) });
+  const submitComment = async () => {
+    const trimmed = commentText.trim();
+    if (!trimmed || addCommentMutation.isPending) return;
+    try {
+      await addCommentMutation.mutateAsync({ reviewId: review.id, text: trimmed, ...(replyTarget ? { parentCommentId: replyTarget.id } : {}) });
+    } catch {
+      Alert.alert('تعذر نشر التعليق', 'لم يتم إرسال التعليق. بقي النص محفوظًا؛ تحقق من الاتصال ثم حاول مرة أخرى.');
+    }
   };
 
   const poster = catalogPosterUrl(review.mediaType, review.posterPath, 'w342');
@@ -484,6 +489,7 @@ export function FeedReviewCard({
         <View style={styles.commentComposer}>
           {replyTarget && <View style={styles.replyingTo}><Text style={styles.replyingToText}>الرد على {replyTarget.name}</Text><Pressable onPress={() => setReplyTarget(null)}><Ionicons name="close-circle" size={17} color={colors.textDim} /></Pressable></View>}
           <TextInput
+            editable={!addCommentMutation.isPending}
             value={commentText}
             onChangeText={setCommentText}
             placeholder={replyTarget ? `اكتب ردًا على ${replyTarget.name}…` : "اكتب تعليقًا…"}
@@ -494,8 +500,8 @@ export function FeedReviewCard({
             returnKeyType="send"
             onSubmitEditing={submitComment}
           />
-          <Pressable style={styles.commentSend} onPress={submitComment} accessibilityRole="button" accessibilityLabel={replyTarget ? "إرسال الرد" : "إرسال التعليق"}>
-            <Ionicons name="arrow-up" size={16} color={colors.bg} />
+          <Pressable disabled={!commentText.trim() || addCommentMutation.isPending} style={[styles.commentSend, addCommentMutation.isPending && { opacity: 0.55 }]} onPress={() => void submitComment()} accessibilityRole="button" accessibilityLabel={replyTarget ? "إرسال الرد" : "إرسال التعليق"}>
+            {addCommentMutation.isPending ? <ActivityIndicator size="small" color={colors.bg} /> : <Ionicons name="arrow-up" size={16} color={colors.bg} />}
           </Pressable>
         </View>
       )}
