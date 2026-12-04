@@ -47,7 +47,7 @@ export default function ChatsScreen() {
       user: {
         id: `remote-${item.otherUserId}`,
         username: item.otherUser.username ?? `user${item.otherUserId}`,
-        displayName: item.otherUser.name ?? item.otherUser.username ?? 'Blinkr user',
+        displayName: item.otherUser.name ?? 'Blinkr user',
         bio: item.otherUser.bio ?? '',
         avatarUrl: item.otherUser.avatarUrl,
         avatarColor: colors.accent,
