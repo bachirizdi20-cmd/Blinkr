@@ -120,7 +120,7 @@ export default function BookDetailScreen() {
   if (detailQuery.isLoading && !fallbackBook) return <LoadingView />;
 
   if (detailQuery.isError && !fallbackBook) {
-    return <SafeAreaView style={styles.safe}><View style={styles.topBar}><Pressable onPress={() => navigation.goBack()} style={styles.iconButton}><Ionicons name="chevron-back" size={22} color={colors.text} /></Pressable></View><ApiErrorState message="تعذر تحميل تفاصيل الكتاب من Hardcover." onRetry={() => void detailQuery.refetch()} /></SafeAreaView>;
+    return <SafeAreaView style={styles.safe}><View style={styles.topBar}><Pressable onPress={() => navigation.goBack()} style={styles.iconButton}><Ionicons name="chevron-back" size={22} color={colors.text} /></Pressable></View><ApiErrorState message="تعذر تحميل تفاصيل الكتاب الآن." onRetry={() => void detailQuery.refetch()} /></SafeAreaView>;
   }
 
   const info = [
