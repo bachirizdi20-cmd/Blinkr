@@ -118,7 +118,7 @@ function TabsNavigator() {
 
 export default function RootTabNavigator() {
   return (
-    <RootStack.Navigator initialRouteName="Tabs" screenOptions={{ headerShown: false, animation: 'none' }}>
+    <RootStack.Navigator initialRouteName="Tabs" screenOptions={{ headerShown: false }}>
       <RootStack.Screen name="Tabs" component={TabsNavigator} />
       <RootStack.Screen name="Detail" component={DetailScreen} />
       <RootStack.Screen name="GameDetail" component={GameDetailScreen} />
