@@ -14,6 +14,7 @@ import { ComicSummary } from '../types/comics';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
 import { useAuth } from '../hooks/use-auth';
 import { useLibrary } from '../context/LibraryContext';
+import FiveStarRating from '../components/FiveStarRating';
 
 type Category = 'all' | 'movie' | 'tv' | 'anime' | 'book' | 'comic';
 type TmdbItem = { id: number; media_type?: 'movie' | 'tv'; title?: string; name?: string; poster_path?: string | null; posterPath?: string | null; overview?: string; vote_average?: number; voteAverage?: number; first_air_date?: string; release_date?: string; genre_ids?: number[]; original_language?: string };
@@ -145,7 +146,7 @@ export default function CreateScreen() {
           </Pressable>
           <View style={styles.selectedActions}><Pressable onPress={() => setSearchOpen(true)}><Text style={styles.changeText}>تغيير العنوان</Text></Pressable><Pressable onPress={() => setSelectedItem(null)}><Text style={styles.removeText}>إزالة</Text></Pressable></View>
         </View> : <Pressable style={styles.addCard} onPress={() => setSearchOpen(true)} accessibilityRole="button" accessibilityLabel="اختيار عنوان للمراجعة"><View style={styles.addIcon}><Ionicons name="add" size={27} color={colors.accent} /></View><Text style={styles.addTitle}>اختر عنوانًا</Text><Text style={styles.addHint}>لإضافة مراجعتك</Text></Pressable>}
-        <View style={styles.editorSection}><View style={styles.ratingHeader}><Text style={styles.editorLabel}>تقييمك</Text><View style={styles.ratingSummary}><Ionicons name="star" size={17} color={colors.accent} /><Text style={styles.ratingValue}>{rating > 0 ? rating.toFixed(0) : '—'}</Text><Text style={styles.ratingOutOf}>/ 10</Text></View></View><View style={styles.ratingChoices}>{Array.from({ length: 10 }, (_, index) => index + 1).map((value) => <Pressable key={value} onPress={() => setRating(value)} accessibilityRole="button" accessibilityLabel={`تقييم ${value} من 10`} accessibilityState={{ selected: rating === value }} style={[styles.ratingChoice, rating === value && styles.ratingChoiceActive]}><Text style={[styles.ratingChoiceText, rating === value && styles.ratingChoiceTextActive]}>{value}</Text></Pressable>)}</View></View>
+        <View style={styles.editorSection}><View style={styles.ratingHeader}><Text style={styles.editorLabel}>تقييمك</Text><FiveStarRating rating={rating} onChange={setRating} size={28} showValue /></View></View>
         <View style={styles.editorSection}><View style={styles.reviewHeader}><Text style={styles.editorLabel}>مراجعتك</Text><Text style={styles.counter}>{review.length}/1000</Text></View><TextInput style={styles.reviewInput} value={review} onChangeText={(value) => setReview(value.slice(0, 1000))} placeholder="اكتب مراجعتك هنا… ما الذي أعجبك أو لم يعجبك؟" placeholderTextColor={colors.textFaint} multiline textAlignVertical="top" /><Text style={styles.reviewHint}>شارك أفكارك وانطباعاتك حول هذا العمل...</Text></View>
         <Pressable onPress={publishReview} disabled={saving} style={({ pressed }) => [styles.publishButton, pressed && styles.pressed, saving && styles.disabled]}>{saving ? <ActivityIndicator color={colors.bg} /> : <Ionicons name="send" size={18} color={colors.bg} />}<Text style={styles.publishText}>{saving ? 'جارٍ النشر…' : 'نشر المراجعة'}</Text></Pressable>
       </ScrollView> : null}
