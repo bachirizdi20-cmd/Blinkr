@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import AppRefreshControl from '../components/AppRefreshControl';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -218,7 +218,5 @@ const styles = StyleSheet.create({
   subjects: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   subject: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.sm, paddingVertical: 6, borderRadius: radius.pill },
   subjectText: { color: colors.textDim, fontSize: fontSizes.xs },
-  sourceLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: spacing.xl },
-  sourceText: { color: colors.accent, fontSize: fontSizes.sm, fontWeight: '800' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
 });
