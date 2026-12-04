@@ -1,5 +1,5 @@
 import React from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { ContentStackParamList } from './types';
 import DetailScreen from '../screens/DetailScreen';
@@ -56,11 +56,13 @@ export default function ContentStackNavigator({ initialRouteName, HomeComponent 
       <Stack.Screen name="ChatsMain" component={HomeComponent} options={{ headerShown: false }} />
       <Stack.Screen name="WatchlistMain" component={HomeComponent} options={{ headerShown: false }} />
       <Stack.Screen name="ProfileMain" component={HomeComponent} options={{ headerShown: false }} />
-      <Stack.Screen name="Detail" component={DetailScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="GameDetail" component={GameDetailScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="BookDetail" component={BookDetailScreen} options={{ headerShown: false }} />
+      {Platform.OS !== 'web' && <>
+        <Stack.Screen name="Detail" component={DetailScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="GameDetail" component={GameDetailScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="BookDetail" component={BookDetailScreen} options={{ headerShown: false }} />
+      </>}
       <Stack.Screen name="AuthorBooks" component={AuthorBooksScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="ComicDetail" component={ComicDetailScreen} options={{ headerShown: false }} />
+      {Platform.OS !== 'web' && <Stack.Screen name="ComicDetail" component={ComicDetailScreen} options={{ headerShown: false }} />}
       <Stack.Screen name="ComicCreator" component={ComicCreatorScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Season" component={SeasonScreen} options={{ title: '' }} />
       <Stack.Screen name="Person" component={PersonScreen} options={{ title: '' }} />
