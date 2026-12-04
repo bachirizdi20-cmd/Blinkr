@@ -6,6 +6,8 @@ import * as ImageManipulator from 'expo-image-manipulator';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { ContentStackParamList } from '../navigation/types';
 import { useLibrary, AVATAR_COLORS } from '../context/LibraryContext';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
 import { trpc } from '../lib/trpc';
@@ -37,7 +39,7 @@ function showProfileMessage(title: string, message: string) {
 }
 
 export default function EditProfileScreen() {
-  const navigation = useNavigation();
+  const navigation = useNavigation<NativeStackNavigationProp<ContentStackParamList>>();
   const lib = useLibrary();
   const accountQuery = trpc.account.me.useQuery(undefined, { retry: false });
   const updateProfileMutation = trpc.account.updateProfile.useMutation();
@@ -199,8 +201,8 @@ export default function EditProfileScreen() {
             <Text style={styles.label}>المفضلات</Text>
             <ProfileFavoriteRail
               items={favoriteItems}
-              onOpen={(item) => openCatalogItem(navigation as never, item)}
-              onAddFavorite={() => navigation.navigate('Search' as never, { mediaOnly: true } as never)}
+              onOpen={(item) => openCatalogItem(navigation, item)}
+              onAddFavorite={() => navigation.navigate('Search', { mediaOnly: true })}
               horizontalPadding={0}
               availableWidthPadding={spacing.lg}
             />
