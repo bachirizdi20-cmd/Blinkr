@@ -15,7 +15,6 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import Svg, { Path } from 'react-native-svg';
 import Animated, { FadeInDown, FadeOutUp } from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -274,7 +273,7 @@ export default function HomeScreen() {
           ) : null}
         </View>
 
-        <SocialReviewFeed enabled={Boolean(user)} refreshToken={feedRefreshToken} onOpenDetail={(item) => openCatalogItem(navigation, { mediaType: item.mediaType, mediaId: item.mediaId, title: item.title, posterPath: item.posterPath })} />
+        <SocialReviewFeed enabled={Boolean(user)} refreshToken={feedRefreshToken} onOpenDetail={(item) => openCatalogItem(navigation, { mediaType: item.mediaType, mediaId: item.mediaId, title: item.title, posterPath: item.posterPath })} onEditReview={(item) => navigation.navigate('ReviewModal', { mediaType: item.mediaType, mediaId: item.mediaId, title: item.title, posterPath: item.posterPath })} />
 
         <View style={styles.bookSection}>
           <View style={styles.bookSectionHeader}>
@@ -317,7 +316,7 @@ type FeedRow = {
   likedByMe: boolean;
 };
 
-function SocialReviewFeed({ onOpenDetail, enabled, refreshToken }: { onOpenDetail: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void; enabled: boolean; refreshToken: number }) {
+function SocialReviewFeed({ onOpenDetail, onEditReview, enabled, refreshToken }: { onOpenDetail: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void; onEditReview: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void; enabled: boolean; refreshToken: number }) {
   const feedQuery = trpc.social.feed.useQuery(undefined, { enabled, retry: 1, staleTime: 60 * 1000 });
   useEffect(() => { if (refreshToken > 0) void feedQuery.refetch(); }, [refreshToken, feedQuery.refetch]);
   const rows = (feedQuery.data ?? []) as FeedRow[];
@@ -347,6 +346,7 @@ function SocialReviewFeed({ onOpenDetail, enabled, refreshToken }: { onOpenDetai
               row={item}
               index={index}
               onOpenDetail={onOpenDetail}
+              onEditReview={onEditReview}
               onChanged={() => feedQuery.refetch()}
             />
           )}
@@ -366,14 +366,16 @@ function FeedReviewCard({
   row,
   index,
   onOpenDetail,
+  onEditReview,
   onChanged,
 }: {
   row: FeedRow;
   index: number;
-    onOpenDetail: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void;
+  onOpenDetail: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void;
+  onEditReview: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void;
   onChanged: () => void;
 }) {
-  const { review, username, displayName, avatarUrl, likeCount, commentCount, likedByMe } = row;
+  const { review, displayName, avatarUrl, likeCount, commentCount, likedByMe } = row;
   const { user } = useAuth();
   const [commentOpen, setCommentOpen] = useState(false);
   const [commentText, setCommentText] = useState('');
@@ -392,6 +394,7 @@ function FeedReviewCard({
     onSuccess: () => { void commentsQuery.refetch(); onChanged(); },
   });
   const reportMutation = trpc.social.report.useMutation({ onSuccess: () => Alert.alert('تم إرسال البلاغ', 'شكرًا، سيراجع فريق Blinkr البلاغ.') });
+  const deleteReviewMutation = trpc.reviews.delete.useMutation({ onSuccess: () => onChanged() });
 
   const submitComment = () => {
     if (!commentText.trim()) return;
@@ -400,7 +403,14 @@ function FeedReviewCard({
 
   const poster = catalogPosterUrl(review.mediaType, review.posterPath, 'w342');
   const createdAtMs = new Date(review.createdAt).getTime();
-  const openReviewMenu = () => Alert.alert('خيارات المراجعة', 'اختر إجراءً', [
+  const openReviewMenu = () => Alert.alert('خيارات المراجعة', 'اختر إجراءً', review.userId === user?.id ? [
+    { text: 'تعديل المراجعة', onPress: () => onEditReview({ mediaType: review.mediaType, mediaId: review.mediaId, title: review.title, posterPath: review.posterPath }) },
+    { text: 'حذف المراجعة', style: 'destructive', onPress: () => Alert.alert('حذف المراجعة؟', 'هل تريد حذف هذه المراجعة نهائيًا؟', [
+      { text: 'إلغاء', style: 'cancel' },
+      { text: 'حذف', style: 'destructive', onPress: () => deleteReviewMutation.mutate({ mediaType: review.mediaType, mediaId: review.mediaId }) },
+    ]) },
+    { text: 'إلغاء', style: 'cancel' },
+  ] : [
     { text: 'إبلاغ', onPress: () => reportMutation.mutate({ targetType: 'review', targetId: review.id, reason: 'other' }) },
     { text: 'إلغاء', style: 'cancel' },
   ]);
@@ -433,11 +443,11 @@ function FeedReviewCard({
           {resolveMediaUrl(avatarUrl) ? (
             <Image source={{ uri: resolveMediaUrl(avatarUrl) }} style={StyleSheet.absoluteFillObject} contentFit="cover" />
           ) : (
-            <Text style={styles.socialAvatarText}>{(displayName ?? username ?? '?').slice(0, 1)}</Text>
+            <Text style={styles.socialAvatarText}>{(displayName ?? '•').slice(0, 1)}</Text>
           )}
         </View>
         <View style={styles.socialAuthorBlock}>
-          <Text style={styles.socialAuthor}>{displayName ?? username ?? 'مستخدم'}</Text>
+          <Text style={styles.socialAuthor}>{displayName ?? 'مستخدم'}</Text>
           <Text style={styles.socialHandle}>{formatSocialTime(createdAtMs)}</Text>
         </View>
         <View style={styles.socialRating}><Ionicons name="star" size={13} color={colors.gold} /><Text style={styles.socialRatingText}>{review.rating}/10</Text></View>
@@ -449,8 +459,8 @@ function FeedReviewCard({
       </Pressable>
       <Text style={styles.socialReviewText}>{review.review}</Text>
       <View style={styles.socialActions}>
-        <Pressable style={styles.socialAction} onPress={() => toggleLikeMutation.mutate({ reviewId: review.id })} accessibilityRole="button" accessibilityLabel={likedByMe ? 'إلغاء التفاعل مع المراجعة' : 'التفاعل مع المراجعة'}>
-          <OkayHandIcon active={likedByMe} />
+        <Pressable style={styles.socialAction} onPress={() => toggleLikeMutation.mutate({ reviewId: review.id })} accessibilityRole="button" accessibilityLabel={likedByMe ? 'إزالة الإعجاب' : 'إعجاب بالمراجعة'}>
+          <Ionicons name={likedByMe ? 'heart' : 'heart-outline'} size={21} color={likedByMe ? colors.accent : colors.textDim} />
           <Text style={[styles.socialActionText, likedByMe && { color: colors.accent }]}>{likeCount}</Text>
         </Pressable>
         <Pressable style={styles.socialAction} onPress={() => setCommentOpen((current) => !current)} accessibilityRole="button" accessibilityLabel="التعليق على المراجعة">
@@ -459,7 +469,7 @@ function FeedReviewCard({
         </Pressable>
       </View>
       {commentOpen && (commentsQuery.data ?? []).filter((item) => !item.comment.parentCommentId).map((item) => {
-        const authorName = item.name ?? item.username ?? 'مستخدم';
+        const authorName = item.name ?? 'مستخدم';
         const replies = (commentsQuery.data ?? []).filter((reply) => reply.comment.parentCommentId === item.comment.id);
         const renderCommentBody = (comment: any) => editingCommentId === comment.comment.id ? (
           <View>
@@ -486,7 +496,7 @@ function FeedReviewCard({
               </View>
             </View>
             {replies.map((reply: any) => {
-              const replyName = reply.name ?? reply.username ?? 'مستخدم';
+              const replyName = reply.name ?? 'مستخدم';
               return (
                 <View key={reply.comment.id} style={styles.replyRow}>
                   <View style={styles.commentAvatarSmall}>
@@ -525,15 +535,6 @@ function FeedReviewCard({
         </View>
       )}
     </Animated.View>
-  );
-}
-
-function OkayHandIcon({ active }: { active: boolean }) {
-  const color = active ? colors.accent : colors.textFaint;
-  return (
-    <Svg width={22} height={22} viewBox="0 0 24 24" accessibilityLabel="رمز التفاعل">
-      <Path d="M2.5 10.5h3.2v10H2.5zM8 20.5h8.2c1 0 1.8-.7 2-1.6l1.4-6.1c.3-1.2-.6-2.3-1.8-2.3h-5.1l.8-4.1c.2-1-.3-2-1.2-2.4L11.5 4 6.8 10.2c-.5.6-.8 1.3-.8 2.1v6.2c0 1.1.9 2 2 2z" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
-    </Svg>
   );
 }
 
