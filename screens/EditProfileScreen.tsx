@@ -11,6 +11,8 @@ import { colors, fontSizes, radius, spacing } from '../lib/theme';
 import { trpc } from '../lib/trpc';
 import { isStoredMediaUrl, resolveMediaUrl } from '../lib/media-url';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
+import { ProfileFavoriteRail } from '../components/ProfileFavoriteRail';
+import { openCatalogItem } from '../lib/catalog-navigation';
 
 async function prepareAvatarDataUri(uri: string, width?: number, height?: number) {
   const maxSide = 512;
@@ -135,7 +137,8 @@ export default function EditProfileScreen() {
   };
 
   const previewUri = resolveMediaUrl(avatarUri);
-  const initials = (username.trim().slice(0, 2) || '؟').toUpperCase();
+  const initials = 'B';
+  const favoriteItems = Object.values(lib.likes).sort((a, b) => b.likedAt - a.likedAt).slice(0, 5);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
@@ -192,17 +195,17 @@ export default function EditProfileScreen() {
             ))}
           </View>
 
-          <Text style={styles.label}>اسم المستخدم</Text>
-          <TextInput
-            style={styles.input}
-            value={username}
-            onChangeText={setUsername}
-            placeholder="اسم المستخدم"
-            placeholderTextColor={colors.textFaint}
-            autoCapitalize="none"
-            maxLength={64}
-            textAlign="right"
-          />
+          <View style={styles.favoritesSection}>
+            <Text style={styles.label}>المفضلات</Text>
+            <ProfileFavoriteRail
+              items={favoriteItems}
+              onOpen={(item) => openCatalogItem(navigation as never, item)}
+              onAddFavorite={() => navigation.navigate('Search' as never, { mediaOnly: true } as never)}
+              horizontalPadding={0}
+              availableWidthPadding={spacing.lg}
+            />
+            <Text style={styles.favoriteHint}>أضف حتى خمسة عناوين إلى مفضلات ملفك الشخصي.</Text>
+          </View>
 
           <Text style={styles.label}>نبذة عنك</Text>
           <TextInput
@@ -243,6 +246,8 @@ const styles = StyleSheet.create({
   warningText: { flex: 1, color: colors.textDim, fontSize: fontSizes.xs, lineHeight: 18, textAlign: 'right', writingDirection: 'rtl' },
   label: { color: colors.textDim, fontSize: fontSizes.sm, fontWeight: '700', marginBottom: spacing.sm, textAlign: 'right', writingDirection: 'rtl' },
   colorRow: { flexDirection: 'row-reverse', justifyContent: 'flex-start', gap: spacing.sm, marginBottom: spacing.lg },
+  favoritesSection: { marginBottom: spacing.lg },
+  favoriteHint: { color: colors.textFaint, fontSize: fontSizes.xs, textAlign: 'right', marginTop: spacing.sm },
   colorDot: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },
   colorDotActive: { borderColor: colors.text },
   input: { backgroundColor: colors.surface, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm + 4, color: colors.text, fontSize: fontSizes.md, borderWidth: 1, borderColor: colors.border, marginBottom: spacing.lg },
