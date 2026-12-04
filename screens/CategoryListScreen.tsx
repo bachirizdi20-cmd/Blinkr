@@ -11,6 +11,7 @@ import { ContentStackParamList } from '../navigation/types';
 import { fetchFeedPage } from '../lib/tmdb';
 import { NormalizedItem } from '../types/tmdb';
 import { colors, spacing } from '../lib/theme';
+import { pushCatalogDetail } from '../lib/catalog-navigation';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 type RouteT = RouteProp<ContentStackParamList, 'CategoryList'>;
@@ -87,7 +88,7 @@ export default function CategoryListScreen() {
             <PosterCard
               item={item}
               width={CARD_WIDTH}
-              onPress={() => navigation.push('Detail', { mediaType: item.mediaType, id: item.id })}
+              onPress={() => pushCatalogDetail(navigation, 'Detail', { mediaType: item.mediaType, id: item.id })}
             />
           )}
           onEndReachedThreshold={0.5}

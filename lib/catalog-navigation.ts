@@ -35,19 +35,24 @@ export interface CatalogItemLink {
   comic?: Partial<ComicSummary>;
 }
 
+export function pushCatalogDetail(navigation: any, routeName: string, params: any) {
+  const target = typeof document !== 'undefined' ? navigation.getParent?.()?.getParent?.() ?? navigation : navigation;
+  target.push(routeName, params);
+}
+
 export function openCatalogItem(
   navigation: NativeStackNavigationProp<ContentStackParamList>,
   item: CatalogItemLink,
 ) {
-  if (item.mediaType === "game") { navigation.push("GameDetail", { id: item.mediaId }); return; }
+  if (item.mediaType === "game") { pushCatalogDetail(navigation, "GameDetail", { id: item.mediaId }); return; }
   if (item.mediaType === "comic") {
-    navigation.push("ComicDetail", { id: item.mediaId });
+    pushCatalogDetail(navigation, "ComicDetail", { id: item.mediaId });
     return;
   }
   if (item.mediaType === "book") {
-    navigation.push("BookDetail", { workId: item.mediaId });
+    pushCatalogDetail(navigation, "BookDetail", { workId: item.mediaId });
     return;
   }
 
-  navigation.push("Detail", { mediaType: item.mediaType, id: item.mediaId });
+  pushCatalogDetail(navigation, "Detail", { mediaType: item.mediaType, id: item.mediaId });
 }
