@@ -404,8 +404,8 @@ function FeedReviewCard({
   const createdAtMs = new Date(review.createdAt).getTime();
   const openReviewMenu = () => Alert.alert('خيارات المراجعة', 'اختر إجراءً', [
     ...(review.userId === user?.id ? [
-      { text: 'تعديل المراجعة', onPress: () => navigation.navigate('ReviewModal', { mediaType: review.mediaType, mediaId: review.mediaId, title: review.title, posterPath: review.posterPath }) },
-      { text: 'حذف المراجعة', style: 'destructive' as const, onPress: () => Alert.alert('حذف المراجعة؟', 'سيتم حذف المراجعة نهائيًا.', [{ text: 'إلغاء', style: 'cancel' }, { text: 'حذف', style: 'destructive', onPress: () => deleteReviewMutation.mutate({ mediaType: review.mediaType, mediaId: review.mediaId }) }]) },
+      { text: 'تعديل المراجعة', onPress: () => navigation.navigate('ReviewModal', { mediaType: review.mediaType, mediaId: review.mediaId, ...(review.mediaType === 'book' ? { mediaSource: 'hardcover' as const } : {}), title: review.title, posterPath: review.posterPath }) },
+      { text: 'حذف المراجعة', style: 'destructive' as const, onPress: () => Alert.alert('حذف المراجعة؟', 'سيتم حذف المراجعة نهائيًا.', [{ text: 'إلغاء', style: 'cancel' }, { text: 'حذف', style: 'destructive', onPress: () => deleteReviewMutation.mutate({ mediaType: review.mediaType, mediaId: review.mediaId, ...(review.mediaType === 'book' ? { mediaSource: 'hardcover' as const } : {}) }) }]) },
     ] : [{ text: 'إبلاغ', onPress: () => reportMutation.mutate({ targetType: 'review', targetId: review.id, reason: 'other' }) }]),
     { text: 'إلغاء', style: 'cancel' },
   ]);
