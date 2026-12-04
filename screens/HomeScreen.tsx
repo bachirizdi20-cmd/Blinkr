@@ -273,7 +273,7 @@ export default function HomeScreen() {
           ) : null}
         </View>
 
-        <SocialReviewFeed enabled={Boolean(user)} refreshToken={feedRefreshToken} onOpenDetail={(item) => openCatalogItem(navigation, { mediaType: item.mediaType, mediaId: item.mediaId, title: item.title, posterPath: item.posterPath })} onEditReview={(item) => navigation.navigate('ReviewModal', { mediaType: item.mediaType, mediaId: item.mediaId, title: item.title, posterPath: item.posterPath })} />
+        <SocialReviewFeed enabled={Boolean(user)} refreshToken={feedRefreshToken} onOpenDetail={(item) => openCatalogItem(navigation, { mediaType: item.mediaType, mediaId: item.mediaId, title: item.title, posterPath: item.posterPath })} onEditReview={(item) => navigation.navigate('ReviewModal', { mediaType: item.mediaType, mediaId: item.mediaId, ...(item.mediaSource ? { mediaSource: item.mediaSource } : {}), title: item.title, posterPath: item.posterPath })} />
 
         <View style={styles.bookSection}>
           <View style={styles.bookSectionHeader}>
@@ -307,7 +307,7 @@ export default function HomeScreen() {
 
 
 type FeedRow = {
-  review: { id: number; userId: number; mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null; rating: number; review: string; createdAt: string | Date };
+  review: { id: number; userId: number; mediaType: ReviewMediaType; mediaId: number; mediaSource?: 'hardcover' | null; title: string; posterPath: string | null; rating: number; review: string; createdAt: string | Date };
   username: string | null;
   displayName: string | null;
   avatarUrl: string | null;
@@ -316,7 +316,7 @@ type FeedRow = {
   likedByMe: boolean;
 };
 
-function SocialReviewFeed({ onOpenDetail, onEditReview, enabled, refreshToken }: { onOpenDetail: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void; onEditReview: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void; enabled: boolean; refreshToken: number }) {
+function SocialReviewFeed({ onOpenDetail, onEditReview, enabled, refreshToken }: { onOpenDetail: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void; onEditReview: (review: { mediaType: ReviewMediaType; mediaId: number; mediaSource?: 'hardcover'; title: string; posterPath: string | null }) => void; enabled: boolean; refreshToken: number }) {
   const feedQuery = trpc.social.feed.useQuery(undefined, { enabled, retry: 1, staleTime: 60 * 1000 });
   useEffect(() => { if (refreshToken > 0) void feedQuery.refetch(); }, [refreshToken, feedQuery.refetch]);
   const rows = (feedQuery.data ?? []) as FeedRow[];
@@ -404,10 +404,10 @@ function FeedReviewCard({
   const poster = catalogPosterUrl(review.mediaType, review.posterPath, 'w342');
   const createdAtMs = new Date(review.createdAt).getTime();
   const openReviewMenu = () => Alert.alert('خيارات المراجعة', 'اختر إجراءً', review.userId === user?.id ? [
-    { text: 'تعديل المراجعة', onPress: () => onEditReview({ mediaType: review.mediaType, mediaId: review.mediaId, title: review.title, posterPath: review.posterPath }) },
+    { text: 'تعديل المراجعة', onPress: () => onEditReview({ mediaType: review.mediaType, mediaId: review.mediaId, ...(review.mediaSource === 'hardcover' ? { mediaSource: 'hardcover' as const } : {}), title: review.title, posterPath: review.posterPath }) },
     { text: 'حذف المراجعة', style: 'destructive', onPress: () => Alert.alert('حذف المراجعة؟', 'هل تريد حذف هذه المراجعة نهائيًا؟', [
       { text: 'إلغاء', style: 'cancel' },
-      { text: 'حذف', style: 'destructive', onPress: () => deleteReviewMutation.mutate({ mediaType: review.mediaType, mediaId: review.mediaId }) },
+      { text: 'حذف', style: 'destructive', onPress: () => deleteReviewMutation.mutate({ mediaType: review.mediaType, mediaId: review.mediaId, ...(review.mediaSource === 'hardcover' ? { mediaSource: 'hardcover' as const } : {}) }) },
     ]) },
     { text: 'إلغاء', style: 'cancel' },
   ] : [
