@@ -374,6 +374,7 @@ function FeedReviewCard({
   onChanged: () => void;
 }) {
   const { review, username, displayName, avatarUrl, likeCount, commentCount, likedByMe } = row;
+  const navigation = useNavigation<Nav>();
   const { user } = useAuth();
   const [commentOpen, setCommentOpen] = useState(false);
   const [commentText, setCommentText] = useState('');
@@ -392,6 +393,7 @@ function FeedReviewCard({
     onSuccess: () => { void commentsQuery.refetch(); onChanged(); },
   });
   const reportMutation = trpc.social.report.useMutation({ onSuccess: () => Alert.alert('تم إرسال البلاغ', 'شكرًا، سيراجع فريق Blinkr البلاغ.') });
+  const deleteReviewMutation = trpc.reviews.delete.useMutation({ onSuccess: onChanged });
 
   const submitComment = () => {
     if (!commentText.trim()) return;
@@ -401,7 +403,10 @@ function FeedReviewCard({
   const poster = catalogPosterUrl(review.mediaType, review.posterPath, 'w342');
   const createdAtMs = new Date(review.createdAt).getTime();
   const openReviewMenu = () => Alert.alert('خيارات المراجعة', 'اختر إجراءً', [
-    { text: 'إبلاغ', onPress: () => reportMutation.mutate({ targetType: 'review', targetId: review.id, reason: 'other' }) },
+    ...(review.userId === user?.id ? [
+      { text: 'تعديل المراجعة', onPress: () => navigation.navigate('ReviewModal', { mediaType: review.mediaType, mediaId: review.mediaId, ...(review.mediaType === 'book' ? { mediaSource: 'hardcover' as const } : {}), title: review.title, posterPath: review.posterPath }) },
+      { text: 'حذف المراجعة', style: 'destructive' as const, onPress: () => Alert.alert('حذف المراجعة؟', 'سيتم حذف المراجعة نهائيًا.', [{ text: 'إلغاء', style: 'cancel' }, { text: 'حذف', style: 'destructive', onPress: () => deleteReviewMutation.mutate({ mediaType: review.mediaType, mediaId: review.mediaId, ...(review.mediaType === 'book' ? { mediaSource: 'hardcover' as const } : {}) }) }]) },
+    ] : [{ text: 'إبلاغ', onPress: () => reportMutation.mutate({ targetType: 'review', targetId: review.id, reason: 'other' }) }]),
     { text: 'إلغاء', style: 'cancel' },
   ]);
   const openCommentMenu = (item: any) => {
@@ -437,7 +442,7 @@ function FeedReviewCard({
           )}
         </View>
         <View style={styles.socialAuthorBlock}>
-          <Text style={styles.socialAuthor}>{displayName ?? username ?? 'مستخدم'}</Text>
+          <Text style={styles.socialAuthor}>مراجعة جديدة</Text>
           <Text style={styles.socialHandle}>{formatSocialTime(createdAtMs)}</Text>
         </View>
         <View style={styles.socialRating}><Ionicons name="star" size={13} color={colors.gold} /><Text style={styles.socialRatingText}>{review.rating}/10</Text></View>
@@ -450,7 +455,7 @@ function FeedReviewCard({
       <Text style={styles.socialReviewText}>{review.review}</Text>
       <View style={styles.socialActions}>
         <Pressable style={styles.socialAction} onPress={() => toggleLikeMutation.mutate({ reviewId: review.id })} accessibilityRole="button" accessibilityLabel={likedByMe ? 'إلغاء التفاعل مع المراجعة' : 'التفاعل مع المراجعة'}>
-          <OkayHandIcon active={likedByMe} />
+          <Ionicons name={likedByMe ? 'heart' : 'heart-outline'} size={20} color={likedByMe ? colors.accent : colors.textDim} />
           <Text style={[styles.socialActionText, likedByMe && { color: colors.accent }]}>{likeCount}</Text>
         </Pressable>
         <Pressable style={styles.socialAction} onPress={() => setCommentOpen((current) => !current)} accessibilityRole="button" accessibilityLabel="التعليق على المراجعة">
@@ -459,7 +464,7 @@ function FeedReviewCard({
         </Pressable>
       </View>
       {commentOpen && (commentsQuery.data ?? []).filter((item) => !item.comment.parentCommentId).map((item) => {
-        const authorName = item.name ?? item.username ?? 'مستخدم';
+        const authorName = 'مستخدم';
         const replies = (commentsQuery.data ?? []).filter((reply) => reply.comment.parentCommentId === item.comment.id);
         const renderCommentBody = (comment: any) => editingCommentId === comment.comment.id ? (
           <View>
@@ -486,7 +491,7 @@ function FeedReviewCard({
               </View>
             </View>
             {replies.map((reply: any) => {
-              const replyName = reply.name ?? reply.username ?? 'مستخدم';
+              const replyName = 'مستخدم';
               return (
                 <View key={reply.comment.id} style={styles.replyRow}>
                   <View style={styles.commentAvatarSmall}>

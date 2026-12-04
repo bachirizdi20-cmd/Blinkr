@@ -147,7 +147,7 @@ function ReviewCard({ review }: { review: TMDBReview }) {
         )}
         <View style={styles.authorBlock}>
           <Text style={styles.author} numberOfLines={1}>{review.author}</Text>
-          {!!review.authorUsername && <Text style={styles.username} numberOfLines={1}>@{review.authorUsername}</Text>}
+
         </View>
         {review.rating !== null && (
           <View style={styles.rating}><Ionicons name="star" size={14} color={colors.gold} /><Text style={styles.ratingText}>{review.rating}/10</Text></View>

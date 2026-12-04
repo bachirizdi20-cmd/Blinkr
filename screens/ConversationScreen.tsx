@@ -351,7 +351,7 @@ export default function ConversationScreen() {
           <UserAvatar name={user.displayName} color={user.avatarColor} size={34} imageUrl={remoteProfileQuery.data?.avatarUrl ?? user.avatarUrl ?? undefined} />
           <View>
             <Text style={styles.headerName}>{user.displayName}</Text>
-            <Text style={styles.headerStatus}>{isTyping ? 'يكتب الآن…' : user.followsYou ? 'يتابعك' : `@${user.username}`}</Text>
+            <Text style={styles.headerStatus}>{isTyping ? 'يكتب الآن…' : user.followsYou ? 'يتابعك' : 'متصل'}</Text>
           </View>
         </Pressable>
         <View style={styles.headerActions}>
