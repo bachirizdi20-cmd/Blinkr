@@ -76,7 +76,7 @@ export default function PeopleScreen() {
         <Ionicons name="search" size={16} color={colors.textFaint} />
         <TextInput
           style={styles.searchInput}
-          placeholder="ابحث بالاسم أو اسم المستخدم"
+          placeholder="ابحث عن الأشخاص"
           placeholderTextColor={colors.textFaint}
           value={query}
           onChangeText={setQuery}
