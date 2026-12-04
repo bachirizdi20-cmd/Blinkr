@@ -85,6 +85,7 @@ function formatRuntime(mins: number | null) {
 export default function DetailScreen() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteT>();
+  console.warn('[DetailScreen] mounted', route.params);
   const { mediaType } = route.params;
   const id = Number(route.params.id);
   const lib = useLibrary();
