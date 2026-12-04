@@ -46,7 +46,7 @@ export default function PeopleScreen() {
   const people = useMemo(() => (remoteUsers.data ?? []).map((item) => ({
     id: `remote-${item.id}`,
     username: item.username ?? `user${item.id}`,
-    displayName: item.name ?? item.username ?? 'مستخدم Blinkr',
+    displayName: item.name ?? 'مستخدم Blinkr',
     bio: item.bio ?? '',
     avatarUrl: item.avatarUrl ?? undefined,
     avatarColor: colors.accent,
