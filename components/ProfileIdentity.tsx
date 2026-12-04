@@ -14,6 +14,7 @@ export function ProfileIdentity({
   stats?: ReactNode;
 }) {
   return (
+    <>
     <View style={styles.hero}>
       <View style={styles.avatarWrap}>{avatar}</View>
       <View style={styles.info}>
@@ -21,9 +22,10 @@ export function ProfileIdentity({
           <Text style={styles.name} numberOfLines={2}>{name}</Text>
           {badge}
         </View>
-        {stats ? <View style={styles.stats}>{stats}</View> : null}
       </View>
     </View>
+    {stats ? <View style={styles.stats}>{stats}</View> : null}
+    </>
   );
 }
 
