@@ -131,7 +131,6 @@ export default function PeopleScreen() {
                       <Text style={styles.name} numberOfLines={1}>{item.displayName}</Text>
                       {item.followsYou ? <View style={styles.followsYouTag}><Text style={styles.followsYouText}>يتابعك</Text></View> : null}
                     </View>
-                    <Text style={styles.username} numberOfLines={1}>@{item.username}</Text>
                     <Text style={styles.bio} numberOfLines={1}>{item.bio || 'لم يضف نبذة بعد'}</Text>
                   </View>
                 </Pressable>
