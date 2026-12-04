@@ -17,32 +17,23 @@ import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { AuthPanel } from "@/components/AuthPanel";
 import { colors, fontSizes, spacing } from "@/lib/theme";
 
-type ErrorBoundaryState = { error: Error | null; componentStack: string; resetKey: number };
+type ErrorBoundaryState = { error: Error | null };
 
 class AppErrorBoundary extends React.Component<React.PropsWithChildren, ErrorBoundaryState> {
-  state: ErrorBoundaryState = { error: null, componentStack: "", resetKey: 0 };
+  state: ErrorBoundaryState = { error: null };
 
-  static getDerivedStateFromError(error: Error): Partial<ErrorBoundaryState> {
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
     return { error };
   }
 
-  componentDidCatch(error: Error, info: React.ErrorInfo) {
-    // Keep the production failure diagnosable without exposing tokens or user data.
-    console.error("[Blinkr] Screen render failed:", error.message, error.stack, info.componentStack);
-    this.setState({ componentStack: info.componentStack || error.stack || "No component stack available" });
-  }
-
   render() {
-    if (!this.state.error) {
-      return <React.Fragment key={this.state.resetKey}>{this.props.children}</React.Fragment>;
-    }
+    if (!this.state.error) return this.props.children;
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", padding: spacing.lg }}>
         <Text style={{ color: colors.text, fontSize: fontSizes.lg, fontWeight: "800", textAlign: "center", writingDirection: "rtl" }}>حدث خطأ في عرض الصفحة</Text>
-        <Text style={{ color: colors.textDim, fontSize: fontSizes.sm, textAlign: "center", marginTop: spacing.sm, writingDirection: "rtl" }}>لم نفقد بياناتك. أرسل رمز الخطأ الظاهر أدناه للدعم حتى نحدد السبب بدقة.</Text>
-        <Text selectable style={{ color: colors.danger, fontSize: 12, textAlign: "center", marginTop: spacing.md, writingDirection: "ltr" }}>{this.state.error.message || "Unknown render error"}</Text>
-        <ScrollView style={{ maxHeight: 180, width: "100%", marginTop: spacing.sm }} contentContainerStyle={{ padding: spacing.xs }}><Text selectable style={{ color: colors.textDim, fontSize: 9, lineHeight: 13, textAlign: "left" }}>{this.state.componentStack}</Text></ScrollView>
-        <Pressable onPress={() => this.setState((state) => ({ error: null, componentStack: "", resetKey: state.resetKey + 1 }))} style={{ marginTop: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: 10, backgroundColor: colors.accent }} accessibilityRole="button">
+        <Text style={{ color: colors.textDim, fontSize: fontSizes.sm, textAlign: "center", marginTop: spacing.sm, writingDirection: "rtl" }}>لم نفقد بياناتك. اضغط لإعادة فتح الصفحة.</Text>
+        {__DEV__ ? <Text selectable style={{ color: colors.danger, fontSize: 11, textAlign: "center", marginTop: spacing.sm }}>{this.state.error.message}</Text> : null}
+        <Pressable onPress={() => this.setState({ error: null })} style={{ marginTop: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: 10, backgroundColor: colors.accent }} accessibilityRole="button">
           <Text style={{ color: colors.bg, fontWeight: "800" }}>إعادة المحاولة</Text>
         </Pressable>
       </View>

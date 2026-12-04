@@ -10,9 +10,9 @@ import { sdk } from "./_core/sdk";
 import { hashPassword, normalizeEmail, verifyPassword } from "./password";
 import { storagePut, storageDelete, storageKeyFromUrl, isStorageConfigured, isStorageDeletionSupported } from "./storage";
 import { AvatarImageInputError, normalizeAvatarDataUri } from "./avatar-image";
-import { assertLoginAllowed, clearLoginFailures, LoginRateLimitError } from "./rate-limit";
+import { assertLoginAllowed, clearLoginFailures, recordLoginFailure } from "./rate-limit";
 import { createAuthToken, consumeAuthToken, markEmailVerified, updateUserPassword } from "./db";
-import { getPublicApiBaseUrl, sendAuthEmail } from "./email";
+import { sendAuthEmail } from "./email";
 import { verifyFirebaseIdToken } from "./_core/firebase-auth";
 import { HardcoverError, getHardcoverAuthorBooks, getHardcoverBook, getHardcoverSimilarBooks, getHardcoverTrendingBooks, searchHardcoverBooks } from "./hardcover";
 import { ComicVineError, getComicVineComic, getSimilarComicVine, getTrendingComicVine, searchComicVine } from "./comic-vine";
@@ -23,6 +23,13 @@ const tmdbPathSchema = z.string().regex(
 );
 
 const tmdbParamsSchema = z.record(z.string(), z.union([z.string(), z.number(), z.boolean()]));
+
+function requestBaseUrl(req: { protocol?: string; headers: Record<string, unknown>; get?: (name: string) => string | undefined }) {
+  const forwarded = req.headers["x-forwarded-proto"];
+  const protocol = typeof forwarded === "string" ? forwarded.split(",")[0] : req.protocol ?? "http";
+  const host = req.get?.("host") ?? "localhost:3000";
+  return `${protocol}://${host}`;
+}
 
 function toPublicUser(user: { id: number; openId: string; name: string | null; email: string | null; loginMethod: string | null; lastSignedIn: Date; emailVerifiedAt?: Date | null }) {
   return { id: user.id, openId: user.openId, name: user.name, email: user.email, loginMethod: user.loginMethod, lastSignedIn: user.lastSignedIn, emailVerifiedAt: user.emailVerifiedAt ?? null };
@@ -69,57 +76,6 @@ async function fetchTmdbResource(path: string, params: Record<string, string | n
   }
 }
 
-async function fetchRawgResource(path: string, params: Record<string, string | number> = {}) {
-  if (!ENV.rawgApiKey) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "RAWG is not configured on the server" });
-  const query = new URLSearchParams({ key: ENV.rawgApiKey, ...Object.fromEntries(Object.entries(params).map(([key, value]) => [key, String(value)])) });
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10_000);
-  try {
-    const response = await fetch("https://api.rawg.io/api" + path + "?" + query, { headers: { Accept: "application/json" }, signal: controller.signal });
-    const body = await response.json().catch(() => null);
-    if (!response.ok) throw new TRPCError({ code: response.status === 404 ? "NOT_FOUND" : response.status === 429 ? "TOO_MANY_REQUESTS" : "BAD_GATEWAY", message: response.status === 401 || response.status === 403 ? "مفتاح RAWG غير صالح أو غير مفعّل." : "تعذر تحميل بيانات الألعاب من RAWG." });
-    return body;
-  } catch (error) {
-    if (error instanceof TRPCError) throw error;
-    if (error instanceof Error && error.name === "AbortError") throw new TRPCError({ code: "TIMEOUT", message: "انتهت مهلة الاتصال بخدمة الألعاب." });
-    throw new TRPCError({ code: "BAD_GATEWAY", message: "خدمة الألعاب غير متاحة مؤقتًا." });
-  } finally { clearTimeout(timeout); }
-}
-async function fetchRawgGames(params: Record<string, string | number>) { return fetchRawgResource("/games", params); }
-
-const BLOCKED_GAME_TERMS = /(?:hentai|porn(?:ographic)?|xxx|adult[- ]?only|sexual content|sex game|erotic|nudity|explicit sexual)/i;
-const ALLOWED_PARENT_PLATFORMS = new Set(["pc", "playstation", "xbox", "nintendo"]);
-
-function isAllowedVideoGame(game: any): boolean {
-  const esrb = String(game?.esrb_rating?.slug ?? "").toLowerCase();
-  if (esrb === "adults-only" || esrb === "adult" || esrb === "ao") return false;
-
-  const platformGroups = Array.isArray(game?.parent_platforms)
-    ? game.parent_platforms.map((item: any) => String(item?.platform?.slug ?? "").toLowerCase())
-    : [];
-  const platformSlugs = Array.isArray(game?.platforms)
-    ? game.platforms.map((item: any) => String(item?.platform?.slug ?? "").toLowerCase())
-    : [];
-  const hasSupportedPlatform = [...platformGroups, ...platformSlugs].some((slug) =>
-    ALLOWED_PARENT_PLATFORMS.has(slug) ||
-    ["windows", "mac", "linux", "playstation", "xbox", "nintendo-switch", "wii", "wii-u"].includes(slug)
-  );
-  if (!hasSupportedPlatform) return false;
-
-  const descriptors = [
-    game?.name,
-    ...(Array.isArray(game?.tags) ? game.tags.flatMap((item: any) => [item?.name, item?.slug]) : []),
-    ...(Array.isArray(game?.genres) ? game.genres.flatMap((item: any) => [item?.name, item?.slug]) : []),
-  ].filter(Boolean).join(" ");
-  return !BLOCKED_GAME_TERMS.test(descriptors);
-}
-
-async function fetchFilteredRawgGames(params: Record<string, string | number>) {
-  const response = await fetchRawgGames({ parent_platforms: "1,2,3,7", ...params }) as any;
-  const results = Array.isArray(response?.results) ? response.results.filter(isAllowedVideoGame) : [];
-  return { ...response, results, count: results.length };
-}
-
 export const appRouter = router({
   system: systemRouter,
   auth: router({
@@ -150,7 +106,7 @@ export const appRouter = router({
             subject: "Verify your Reelog email",
             title: "Verify your email",
             body: "Confirm your email address to secure your Reelog account.",
-            actionUrl: `${getPublicApiBaseUrl()}/api/auth/verify?token=${encodeURIComponent(verificationToken)}`,
+            actionUrl: `${requestBaseUrl(ctx.req)}/api/auth/verify?token=${encodeURIComponent(verificationToken)}`,
           });
         } catch (error) {
           console.error("[Auth] Verification email failed", error);
@@ -166,19 +122,17 @@ export const appRouter = router({
       .mutation(async ({ ctx, input }) => {
         const email = normalizeEmail(input.email);
         try {
-          await assertLoginAllowed(email);
-        } catch (error) {
-          if (error instanceof LoginRateLimitError) {
-            throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Too many failed attempts. Please wait and try again." });
-          }
-          throw error;
+          assertLoginAllowed(email);
+        } catch {
+          throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Too many failed attempts. Please wait and try again." });
         }
         const user = await db.getUserByEmail(email);
         const valid = Boolean(user?.passwordHash && await verifyPassword(input.password, user.passwordHash));
         if (!user || !valid) {
+          recordLoginFailure(email);
           throw new TRPCError({ code: "UNAUTHORIZED", message: "Email or password is incorrect" });
         }
-        await clearLoginFailures(email);
+        clearLoginFailures(email);
 
         await db.upsertUser({ openId: user.openId, lastSignedIn: new Date() });
         const sessionToken = await sdk.createSessionToken(user.openId, { name: user.name ?? email });
@@ -202,7 +156,7 @@ export const appRouter = router({
     requestVerification: protectedProcedure.mutation(async ({ ctx }) => {
       if (!ctx.user.email) throw new TRPCError({ code: "BAD_REQUEST", message: "An email address is required" });
       const token = await createAuthToken({ userId: ctx.user.id, kind: "verify_email", ttlMs: 24 * 60 * 60 * 1000 });
-      await sendAuthEmail({ to: ctx.user.email, subject: "Verify your Reelog email", title: "Verify your email", body: "Confirm your email address to secure your Reelog account.", actionUrl: `${getPublicApiBaseUrl()}/api/auth/verify?token=${encodeURIComponent(token)}` });
+      await sendAuthEmail({ to: ctx.user.email, subject: "Verify your Reelog email", title: "Verify your email", body: "Confirm your email address to secure your Reelog account.", actionUrl: `${requestBaseUrl(ctx.req)}/api/auth/verify?token=${encodeURIComponent(token)}` });
       return { success: true } as const;
     }),
     verifyEmail: publicProcedure.input(z.object({ token: z.string().min(32).max(128) })).mutation(async ({ input }) => {
@@ -216,7 +170,7 @@ export const appRouter = router({
       if (user?.email && user.passwordHash) {
         const token = await createAuthToken({ userId: user.id, kind: "reset_password", ttlMs: 30 * 60 * 1000 });
         try {
-          await sendAuthEmail({ to: user.email, subject: "Reset your Reelog password", title: "Reset your password", body: "Use the secure link below to choose a new password. This link expires in 30 minutes.", actionUrl: `${getPublicApiBaseUrl()}/reset-password?token=${encodeURIComponent(token)}` });
+          await sendAuthEmail({ to: user.email, subject: "Reset your Reelog password", title: "Reset your password", body: "Use the secure link below to choose a new password. This link expires in 30 minutes.", actionUrl: `${requestBaseUrl(ctx.req)}/reset-password?token=${encodeURIComponent(token)}` });
         } catch (error) {
           console.error("[Auth] Reset email failed", error);
         }
@@ -298,9 +252,9 @@ export const appRouter = router({
   }),
   reviews: router({
     mine: protectedProcedure.query(({ ctx }) => db.listUserReviews(ctx.user.id)),
-    getMine: protectedProcedure.input(z.object({ mediaType: z.enum(["movie", "tv", "book", "comic", "game"]), mediaId: z.number().int().positive(), mediaSource: z.literal("hardcover").optional() })).query(({ ctx, input }) => db.getUserReview(ctx.user.id, input.mediaType, input.mediaId, input.mediaSource)),
+    getMine: protectedProcedure.input(z.object({ mediaType: z.enum(["movie", "tv", "book", "comic"]), mediaId: z.number().int().positive(), mediaSource: z.literal("hardcover").optional() })).query(({ ctx, input }) => db.getUserReview(ctx.user.id, input.mediaType, input.mediaId, input.mediaSource)),
     save: protectedProcedure.input(z.object({
-      mediaType: z.enum(["movie", "tv", "book", "comic", "game"]),
+      mediaType: z.enum(["movie", "tv", "book", "comic"]),
       mediaId: z.number().int().positive(),
       mediaSource: z.literal("hardcover").optional(),
       title: z.string().trim().min(1).max(255),
@@ -321,7 +275,7 @@ export const appRouter = router({
       spoiler: input.spoiler,
       watchedDate: input.watchedDate ? new Date(input.watchedDate) : null,
     })),
-    delete: protectedProcedure.input(z.object({ mediaType: z.enum(["movie", "tv", "book", "comic", "game"]), mediaId: z.number().int().positive(), mediaSource: z.literal("hardcover").optional() })).mutation(async ({ ctx, input }) => {
+    delete: protectedProcedure.input(z.object({ mediaType: z.enum(["movie", "tv", "book", "comic"]), mediaId: z.number().int().positive(), mediaSource: z.literal("hardcover").optional() })).mutation(async ({ ctx, input }) => {
       await db.deleteUserReview(ctx.user.id, input.mediaType, input.mediaId, input.mediaSource);
       return { success: true } as const;
     }),
@@ -369,7 +323,7 @@ export const appRouter = router({
     updateMessage: protectedProcedure.input(z.object({ messageId: z.number().int().positive(), text: z.string().trim().min(1).max(4000) })).mutation(({ ctx, input }) => db.updateChatMessage(ctx.user.id, input.messageId, input.text)),
     deleteMessage: protectedProcedure.input(z.object({ messageId: z.number().int().positive() })).mutation(({ ctx, input }) => db.deleteChatMessage(ctx.user.id, input.messageId)),
     deleteConversation: protectedProcedure.input(z.object({ otherUserId: z.number().int().positive() })).mutation(({ ctx, input }) => db.deleteConversation(ctx.user.id, input.otherUserId)),
-    shareMedia: protectedProcedure.input(z.object({ otherUserId: z.number().int().positive(), mediaType: z.enum(['movie', 'tv', 'book', 'comic', 'game']), mediaId: z.number().int().positive(), mediaSource: z.literal("hardcover").optional(), title: z.string().trim().min(1).max(255), posterPath: z.string().max(255).nullable().optional(), rating: z.number().min(0).max(10), overview: z.string().max(1200).nullable().optional() })).mutation(async ({ ctx, input }) => {
+    shareMedia: protectedProcedure.input(z.object({ otherUserId: z.number().int().positive(), mediaType: z.enum(['movie', 'tv', 'book', 'comic']), mediaId: z.number().int().positive(), mediaSource: z.literal("hardcover").optional(), title: z.string().trim().min(1).max(255), posterPath: z.string().max(255).nullable().optional(), rating: z.number().min(0).max(10), overview: z.string().max(1200).nullable().optional() })).mutation(async ({ ctx, input }) => {
       const conversation = await db.getOrCreateConversation(ctx.user.id, input.otherUserId);
       if (!conversation) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Conversation unavailable' });
       return db.createChatMessage({ conversationId: conversation.id, senderId: ctx.user.id, text: null, sharedMediaType: input.mediaType, sharedMediaId: input.mediaId, sharedTitle: input.title, sharedPosterPath: input.posterPath ?? null, sharedRating: Math.round(input.rating * 10), sharedOverview: input.overview ?? null }, input.otherUserId);
@@ -402,9 +356,9 @@ export const appRouter = router({
   }),
   library: router({
     mine: protectedProcedure.query(({ ctx }) => db.listUserMediaStatuses(ctx.user.id)),
-    getStatus: protectedProcedure.input(z.object({ mediaType: z.enum(["movie", "tv", "book", "comic", "game"]), mediaId: z.number().int().positive(), mediaSource: z.literal("hardcover").optional() })).query(({ ctx, input }) => db.getUserMediaStatus(ctx.user.id, input.mediaType, input.mediaId, input.mediaSource)),
+    getStatus: protectedProcedure.input(z.object({ mediaType: z.enum(["movie", "tv", "book", "comic"]), mediaId: z.number().int().positive(), mediaSource: z.literal("hardcover").optional() })).query(({ ctx, input }) => db.getUserMediaStatus(ctx.user.id, input.mediaType, input.mediaId, input.mediaSource)),
     setStatus: protectedProcedure.input(z.object({
-      mediaType: z.enum(["movie", "tv", "book", "comic", "game"]),
+      mediaType: z.enum(["movie", "tv", "book", "comic"]),
       mediaId: z.number().int().positive(),
       mediaSource: z.literal("hardcover").optional(),
       title: z.string().trim().min(1).max(255),
@@ -419,7 +373,7 @@ export const appRouter = router({
       posterPath: input.posterPath ?? null,
       status: input.status,
     })),
-    removeStatus: protectedProcedure.input(z.object({ mediaType: z.enum(["movie", "tv", "book", "comic", "game"]), mediaId: z.number().int().positive(), mediaSource: z.literal("hardcover").optional() })).mutation(async ({ ctx, input }) => {
+    removeStatus: protectedProcedure.input(z.object({ mediaType: z.enum(["movie", "tv", "book", "comic"]), mediaId: z.number().int().positive(), mediaSource: z.literal("hardcover").optional() })).mutation(async ({ ctx, input }) => {
       await db.deleteMediaStatus(ctx.user.id, input.mediaType, input.mediaId, input.mediaSource);
       return { success: true } as const;
     }),
@@ -483,7 +437,7 @@ export const appRouter = router({
       }),
   }),
   comics: router({
-    trending: publicProcedure.input(z.object({ limit: z.number().int().min(1).max(100).default(100) }).optional()).query(async ({ input }) => {
+    trending: publicProcedure.input(z.object({ limit: z.number().int().min(1).max(20).default(12) }).optional()).query(async ({ input }) => {
       try { return await getTrendingComicVine(input?.limit ?? 12); }
       catch (error) { throw new TRPCError({ code: error instanceof ComicVineError && (error.status === 401 || error.status === 403) ? "PRECONDITION_FAILED" : "BAD_GATEWAY", message: error instanceof ComicVineError ? error.message : "تعذر تحميل الكوميك الرائجة." }); }
     }),
@@ -491,27 +445,13 @@ export const appRouter = router({
       try { return await searchComicVine(input.query, input.page, input.limit); }
       catch (error) { throw new TRPCError({ code: "BAD_GATEWAY", message: error instanceof ComicVineError ? error.message : "تعذر البحث في Comic Vine." }); }
     }),
-    detail: publicProcedure.input(z.object({ id: z.number().int().positive(), resourceType: z.enum(["issue", "volume"]).optional() })).query(async ({ input }) => {
-      try { return await getComicVineComic(input.id, input.resourceType); }
+    detail: publicProcedure.input(z.object({ id: z.number().int().positive() })).query(async ({ input }) => {
+      try { return await getComicVineComic(input.id); }
       catch (error) { throw new TRPCError({ code: error instanceof ComicVineError && error.status === 404 ? "NOT_FOUND" : "BAD_GATEWAY", message: error instanceof ComicVineError ? error.message : "تعذر جلب تفاصيل الكوميك." }); }
     }),
     similar: publicProcedure.input(z.object({ id: z.number().int().positive(), title: z.string().min(1), publisher: z.string().nullable().optional(), limit: z.number().int().min(1).max(12).default(8) })).query(async ({ input }) => {
       try { return await getSimilarComicVine(input.id, input.title, input.publisher ?? null, input.limit); }
       catch (error) { throw new TRPCError({ code: "BAD_GATEWAY", message: error instanceof ComicVineError ? error.message : "تعذر تحميل الكوميك المشابهة." }); }
-    }),
-  }),
-  games: router({
-    trending: publicProcedure.input(z.object({ page: z.number().int().min(1).max(100).default(1), limit: z.number().int().min(1).max(40).default(20) }).optional()).query(async ({ input }) => fetchFilteredRawgGames({ ordering: "-added", page: input?.page ?? 1, page_size: input?.limit ?? 20 })),
-    search: publicProcedure.input(z.object({ query: z.string().trim().min(2).max(100), page: z.number().int().min(1).max(100).default(1), limit: z.number().int().min(1).max(40).default(20) })).query(async ({ input }) => fetchFilteredRawgGames({ search: input.query, page: input.page, page_size: input.limit })),
-    detail: publicProcedure.input(z.object({ id: z.number().int().positive() })).query(async ({ input }) => {
-      const game = await fetchRawgResource("/games/" + input.id) as any;
-      if (!isAllowedVideoGame(game)) throw new TRPCError({ code: "NOT_FOUND", message: "هذه اللعبة غير متاحة في Blinkr." });
-      return game;
-    }),
-    screenshots: publicProcedure.input(z.object({ id: z.number().int().positive(), page: z.number().int().min(1).max(20).default(1) })).query(async ({ input }) => {
-      const game = await fetchRawgResource("/games/" + input.id) as any;
-      if (!isAllowedVideoGame(game)) throw new TRPCError({ code: "NOT_FOUND", message: "هذه اللعبة غير متاحة في Blinkr." });
-      return fetchRawgResource("/games/" + input.id + "/screenshots", { page: input.page, page_size: 20 });
     }),
   }),
   tmdb: router({

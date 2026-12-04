@@ -1,4 +1,4 @@
-import { MediaType, ReviewMediaType, NormalizedItem } from '../types/tmdb';
+import { MediaType, ReviewMediaType } from '../types/tmdb';
 import { FeedDescriptor } from '../lib/tmdb';
 import { PeopleFilter } from '../types/social';
 import { BookSummary } from '../types/books';
@@ -10,8 +10,7 @@ export type ContentStackParamList = {
   WatchlistMain: undefined;
   CreateMain: undefined;
   ProfileMain: undefined;
-  Detail: { mediaType: MediaType; id: number; fallback?: Partial<NormalizedItem> };
-  GameDetail: { id: number; game?: any };
+  Detail: { mediaType: MediaType; id: number };
   BookDetail: { workId: number; book?: Partial<BookSummary> };
   AuthorBooks: { authorName: string; excludeWorkId: number };
   ComicDetail: { id: number; comic?: Partial<ComicSummary> };
@@ -19,7 +18,7 @@ export type ContentStackParamList = {
   Season: { tvId: number; seasonNumber: number; tvName: string };
   Person: { personId: number; name: string };
   CategoryList: { title: string; feed: FeedDescriptor };
-  Search: { mediaOnly?: boolean; booksTrending?: boolean; comicsTrending?: boolean; gamesTrending?: boolean } | undefined;
+  Search: { mediaOnly?: boolean; booksTrending?: boolean; comicsTrending?: boolean } | undefined;
   Lists: undefined;
   ListDetail: { listId: string };
   Diary: undefined;

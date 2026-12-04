@@ -18,7 +18,7 @@ export default function ContentDetailHero({ title, imageUri, fallbackIcon, metad
   return (
     <View style={styles.container}>
       <View style={styles.artworkFrame}>
-        {imageUri ? <Image source={{ uri: imageUri }} style={styles.artwork} contentFit="cover" transition={420} cachePolicy="memory-disk" /> : <View style={[styles.artwork, styles.fallback]}><Ionicons name={fallbackIcon} size={38} color={colors.textFaint} /></View>}
+        {imageUri ? <Image source={{ uri: imageUri }} style={styles.artwork} contentFit="cover" transition={160} /> : <View style={[styles.artwork, styles.fallback]}><Ionicons name={fallbackIcon} size={38} color={colors.textFaint} /></View>}
       </View>
       <View style={styles.copy}>
         <Text style={styles.title} numberOfLines={3}>{title}</Text>

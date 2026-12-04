@@ -1,7 +1,6 @@
 import React from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { createStackNavigator } from '@react-navigation/stack';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ContentStackNavigator from './ContentStack';
@@ -10,18 +9,11 @@ import ChatsScreen from '../screens/ChatsScreen';
 import CreateScreen from '../screens/CreateScreen';
 import NotificationsScreen from '../screens/NotificationsScreen';
 import ProfileScreen from '../screens/ProfileScreen';
-import DetailScreen from '../screens/DetailScreen';
-import GameDetailScreen from '../screens/GameDetailScreen';
-import BookDetailScreen from '../screens/BookDetailScreen';
-import ComicDetailScreen from '../screens/ComicDetailScreen';
-import { ContentStackParamList } from './types';
 import { trpc } from '../lib/trpc';
 import { useAuth } from '../hooks/use-auth';
 import { colors } from '../lib/theme';
 
 const Tab = createBottomTabNavigator();
-type RootStackParamList = ContentStackParamList & { Tabs: undefined };
-const RootStack = createStackNavigator<RootStackParamList>();
 
 function HomeStackScreen() {
   return <ContentStackNavigator initialRouteName="HomeMain" HomeComponent={HomeScreen} />;
@@ -43,7 +35,7 @@ function ProfileStackScreen() {
   return <ContentStackNavigator initialRouteName="ProfileMain" HomeComponent={ProfileScreen} />;
 }
 
-function TabsNavigator() {
+export default function RootTabNavigator() {
   const insets = useSafeAreaInsets();
   const bottomInset = Math.max(insets.bottom, Platform.OS === 'web' ? 8 : 6);
   const tabBarHeight = 58 + bottomInset;
@@ -57,7 +49,6 @@ function TabsNavigator() {
     <Tab.Navigator backBehavior="history"
       screenOptions={{
         headerShown: false,
-        sceneStyle: { flex: 1, minHeight: 0 },
         tabBarStyle: {
           backgroundColor: colors.bgElevated,
           borderTopColor: colors.border,
@@ -113,17 +104,5 @@ function TabsNavigator() {
         component={ProfileStackScreen}
       />
     </Tab.Navigator>
-  );
-}
-
-export default function RootTabNavigator() {
-  return (
-    <RootStack.Navigator initialRouteName="Tabs" screenOptions={{ headerShown: false }}>
-      <RootStack.Screen name="Tabs" component={TabsNavigator} />
-      <RootStack.Screen name="Detail" component={DetailScreen} />
-      <RootStack.Screen name="GameDetail" component={GameDetailScreen} />
-      <RootStack.Screen name="BookDetail" component={BookDetailScreen} />
-      <RootStack.Screen name="ComicDetail" component={ComicDetailScreen} />
-    </RootStack.Navigator>
   );
 }

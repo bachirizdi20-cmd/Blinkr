@@ -1,9 +1,7 @@
 import React from 'react';
-import { Platform, View } from 'react-native';
-import { createStackNavigator } from '@react-navigation/stack';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ContentStackParamList } from './types';
 import DetailScreen from '../screens/DetailScreen';
-import GameDetailScreen from '../screens/GameDetailScreen';
 import BookDetailScreen from '../screens/BookDetailScreen';
 import AuthorBooksScreen from '../screens/AuthorBooksScreen';
 import ComicDetailScreen from '../screens/ComicDetailScreen';
@@ -29,7 +27,7 @@ import UserProfileScreen from '../screens/UserProfileScreen';
 import NotificationsScreen from '../screens/NotificationsScreen';
 import { colors } from '../lib/theme';
 
-const Stack = createStackNavigator<ContentStackParamList>();
+const Stack = createNativeStackNavigator<ContentStackParamList>();
 
 const headerOptions = {
   headerStyle: { backgroundColor: colors.bg },
@@ -45,24 +43,18 @@ interface Props {
 
 export default function ContentStackNavigator({ initialRouteName, HomeComponent }: Props) {
   return (
-    <View style={{ flex: 1, minHeight: 0 }}>
-      <Stack.Navigator
-        id={`${String(initialRouteName)}Stack`}
-        initialRouteName={initialRouteName}
-        detachInactiveScreens={false}
-        screenOptions={{ ...headerOptions, gestureEnabled: true, animation: 'none' }}
-      >
+    <Stack.Navigator
+      initialRouteName={initialRouteName}
+      screenOptions={{ ...headerOptions, gestureEnabled: true }}
+    >
       <Stack.Screen name="HomeMain" component={HomeComponent} options={{ headerShown: false }} />
       <Stack.Screen name="ChatsMain" component={HomeComponent} options={{ headerShown: false }} />
       <Stack.Screen name="WatchlistMain" component={HomeComponent} options={{ headerShown: false }} />
       <Stack.Screen name="ProfileMain" component={HomeComponent} options={{ headerShown: false }} />
-      {Platform.OS !== 'web' && <>
-        <Stack.Screen name="Detail" component={DetailScreen} options={{ headerShown: false }} />
-        <Stack.Screen name="GameDetail" component={GameDetailScreen} options={{ headerShown: false }} />
-        <Stack.Screen name="BookDetail" component={BookDetailScreen} options={{ headerShown: false }} />
-      </>}
+      <Stack.Screen name="Detail" component={DetailScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="BookDetail" component={BookDetailScreen} options={{ headerShown: false }} />
       <Stack.Screen name="AuthorBooks" component={AuthorBooksScreen} options={{ headerShown: false }} />
-      {Platform.OS !== 'web' && <Stack.Screen name="ComicDetail" component={ComicDetailScreen} options={{ headerShown: false }} />}
+      <Stack.Screen name="ComicDetail" component={ComicDetailScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ComicCreator" component={ComicCreatorScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Season" component={SeasonScreen} options={{ title: '' }} />
       <Stack.Screen name="Person" component={PersonScreen} options={{ title: '' }} />
@@ -95,7 +87,6 @@ export default function ContentStackNavigator({ initialRouteName, HomeComponent 
         component={AddToListScreen}
         options={{ headerShown: false, presentation: 'modal' }}
       />
-      </Stack.Navigator>
-    </View>
+    </Stack.Navigator>
   );
 }

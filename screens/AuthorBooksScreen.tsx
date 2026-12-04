@@ -11,7 +11,6 @@ import { ContentStackParamList } from '../navigation/types';
 import { trpc } from '../lib/trpc';
 import { BookSummary } from '../types/books';
 import { colors, fontSizes, spacing } from '../lib/theme';
-import { pushCatalogDetail } from '../lib/catalog-navigation';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 type RouteT = RouteProp<ContentStackParamList, 'AuthorBooks'>;
@@ -36,7 +35,7 @@ export default function AuthorBooksScreen() {
         keyExtractor={(book) => String(book.workId)}
         contentContainerStyle={styles.grid}
         columnWrapperStyle={styles.row}
-        renderItem={({ item }) => <BookCard book={item} width={106} onPress={() => pushCatalogDetail(navigation, 'BookDetail', { workId: item.workId })} />}
+        renderItem={({ item }) => <BookCard book={item} width={106} onPress={() => navigation.push('BookDetail', { workId: item.workId, book: item })} />}
         showsVerticalScrollIndicator={false}
       />}
     </SafeAreaView>

@@ -25,7 +25,6 @@ import { animateProfileTabChange, ProfileSectionTabs, ProfileSectionTab } from '
 import { mergeProfileMediaItems } from '../lib/profile-media';
 import { catalogPosterUrl, normalizeReviewMediaType, openCatalogItem } from '../lib/catalog-navigation';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
-import { FeedReviewCard, type FeedRow } from './HomeScreen';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 
@@ -163,7 +162,7 @@ export default function ProfileScreen() {
       <View style={styles.topNav}>
         <Pressable onPress={() => navigation.goBack()} style={styles.topNavButton} accessibilityLabel="رجوع"><Ionicons name="chevron-back" size={24} color={colors.text} /></Pressable>
         <Text style={styles.topNavTitle}>الملف الشخصي</Text>
-        <Pressable onPress={() => setMenuVisible(true)} style={styles.topNavButton} accessibilityLabel="فتح قائمة الحساب"><Ionicons name="ellipsis-horizontal" size={25} color={colors.text} /></Pressable>
+        <Pressable onPress={() => setMenuVisible(true)} style={styles.topNavButton} accessibilityLabel="فتح قائمة الحساب"><Ionicons name="menu" size={25} color={colors.text} /></Pressable>
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.profileScrollContent} refreshControl={<RefreshControl refreshing={accountQuery.isRefetching || remoteReviewsQuery.isRefetching || remoteStatusesQuery.isRefetching} onRefresh={() => { void Promise.all([accountQuery.refetch(), remoteReviewsQuery.refetch(), remoteStatusesQuery.refetch()]); }} tintColor={colors.accent} />}>
         <View style={styles.commonProfileContent}>
@@ -210,64 +209,28 @@ export default function ProfileScreen() {
         <View style={styles.tabBody}>
           {activeTab === 'reviews' ? (
             <View style={styles.publishedReviewsSection}>
-              {remoteReviewsQuery.isLoading ? <ReviewsSkeleton /> : remoteReviewsQuery.isError ? (
+              {remoteReviewsQuery.isLoading ? <View style={styles.publishedReviewsState}><ActivityIndicator color={colors.accent} /><Text style={styles.publishedReviewsHint}>جارٍ تحميل المراجعات…</Text></View> : remoteReviewsQuery.isError ? (
                 <View style={styles.publishedReviewsEmpty}><Text style={styles.publishedReviewsHint}>تعذر تحميل المراجعات.</Text><Pressable onPress={() => void remoteReviewsQuery.refetch()}><Text style={styles.verifyText}>إعادة المحاولة</Text></Pressable></View>
               ) : publishedReviews.length === 0 ? (
                 <EmptyState icon="chatbox-ellipses-outline" title="لا توجد مراجعات منشورة بعد" message="ستظهر هنا المراجعات التي تنشرها." />
-              ) : publishedReviews.map((item, index) => {
-                const review = item.review;
+              ) : publishedReviews.map((review) => {
                 const mediaType = normalizeReviewMediaType(review.mediaType);
-                const row: FeedRow = {
-                  review: {
-                    id: review.id,
-                    userId: review.userId,
-                    mediaType,
-                    mediaId: review.mediaId,
-                    mediaSource: review.mediaSource,
-                    title: review.title,
-                    posterPath: review.posterPath,
-                    rating: review.rating,
-                    review: review.review,
-                    createdAt: review.createdAt,
-                  },
-                  username: remoteProfile?.username ?? null,
-                  displayName,
-                  avatarUrl: displayedAvatar ?? null,
-                  likeCount: item.likeCount,
-                  commentCount: item.commentCount,
-                  likedByMe: item.likedByMe,
-                };
+                const poster = catalogPosterUrl(mediaType, review.posterPath, 'w200');
                 return (
-                  <FeedReviewCard
-                    key={review.id}
-                    row={row}
-                    index={index}
-                    isOwn
-                    onOpenDetail={(media) => openCatalogItem(navigation, media)}
-                    onChanged={() => remoteReviewsQuery.refetch()}
-                    onEdit={(entry) => navigation.navigate('ReviewModal', {
-                      mediaType: normalizeReviewMediaType(entry.mediaType),
-                      mediaId: entry.mediaId,
-                      ...(entry.mediaSource === 'hardcover' ? { mediaSource: 'hardcover' as const } : {}),
-                      title: entry.title,
-                      posterPath: entry.posterPath,
-                    })}
-                    onDelete={(entry) => Alert.alert('حذف المراجعة؟', 'سيتم حذفها نهائيًا.', [
-                      { text: 'إلغاء', style: 'cancel' },
-                      { text: 'حذف', style: 'destructive', onPress: async () => {
-                        try {
-                          await deleteReviewMutation.mutateAsync({
-                            mediaType: normalizeReviewMediaType(entry.mediaType),
-                            mediaId: entry.mediaId,
-                            ...(entry.mediaSource === 'hardcover' ? { mediaSource: 'hardcover' as const } : {}),
-                          });
-                          await remoteReviewsQuery.refetch();
-                        } catch (error) {
-                          Alert.alert('تعذر حذف المراجعة', error instanceof Error ? error.message : 'حاول مرة أخرى.');
-                        }
-                      } },
-                    ])}
-                  />
+                  <View key={review.id} style={styles.publishedReviewCard}>
+                    <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.md }}>
+                      <Pressable style={{ flex: 1, flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.md }} onPress={() => openCatalogItem(navigation, { mediaType, mediaId: review.mediaId, title: review.title, posterPath: review.posterPath })}>
+                        {poster ? <Image source={{ uri: poster }} style={styles.publishedReviewPoster} contentFit="cover" /> : <View style={[styles.publishedReviewPoster, styles.publishedPosterFallback]}><Ionicons name={mediaType === 'book' ? 'book-outline' : 'film-outline'} size={22} color={colors.textFaint} /></View>}
+                        <View style={styles.publishedReviewInfo}>
+                          <Text style={styles.publishedReviewTitle} numberOfLines={2}>{review.title}</Text>
+                          {review.rating != null ? <View style={styles.publishedRating}><Ionicons name="star" size={12} color={colors.gold} /><Text style={styles.publishedRatingText}>{review.rating}/10</Text></View> : null}
+                          <Text style={styles.publishedReviewDate}>{formatProfileDate(review.updatedAt)}</Text>
+                        </View>
+                      </Pressable>
+                      <Pressable onPress={() => Alert.alert('خيارات المراجعة', 'اختر إجراءً', [{ text: 'تعديل', onPress: () => navigation.navigate('ReviewModal', { mediaType, mediaId: review.mediaId, ...(review.mediaSource === 'hardcover' ? { mediaSource: 'hardcover' as const } : {}), title: review.title, posterPath: review.posterPath }) }, { text: 'حذف', style: 'destructive', onPress: () => Alert.alert('حذف المراجعة؟', 'سيتم حذفها نهائيًا.', [{ text: 'إلغاء', style: 'cancel' }, { text: 'حذف', style: 'destructive', onPress: async () => { await deleteReviewMutation.mutateAsync({ mediaType, mediaId: review.mediaId, ...(review.mediaSource === 'hardcover' ? { mediaSource: 'hardcover' as const } : {}) }); await remoteReviewsQuery.refetch(); } }]) }, { text: 'إلغاء', style: 'cancel' }])} hitSlop={8} accessibilityLabel="خيارات المراجعة"><Ionicons name="ellipsis-vertical" size={20} color={colors.textDim} /></Pressable>
+                    </View>
+                    <Text style={styles.publishedReviewBody} numberOfLines={5}>{review.review || 'قيّمت هذا العنوان دون إضافة تعليق مكتوب.'}</Text>
+                  </View>
                 );
               })}
             </View>
@@ -336,15 +299,15 @@ const styles = StyleSheet.create({
   topNavTitle: { color: colors.text, fontSize: fontSizes.lg, fontWeight: '800' },
   profileScrollContent: { paddingBottom: spacing.xl },
   commonProfileContent: { paddingHorizontal: spacing.lg },
-  identityActions: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md, marginBottom: spacing.sm },
+  identityActions: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, marginTop: spacing.sm, marginBottom: spacing.xs },
   identityAction: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: spacing.md, borderRadius: radius.pill, borderWidth: 1 },
   identityPrimary: { backgroundColor: 'rgba(51,214,166,0.10)', borderColor: 'rgba(51,214,166,0.44)' },
   identityPrimaryText: { color: colors.accent, fontSize: fontSizes.xs, fontWeight: '800' },
   identitySecondary: { backgroundColor: colors.surfaceHigh, borderWidth: 1, borderColor: colors.border },
   identitySecondaryText: { color: colors.text, fontSize: fontSizes.xs, fontWeight: '800' },
   pressed: { opacity: 0.72, transform: [{ scale: 0.97 }] },
-  section: { marginTop: spacing.md, marginBottom: spacing.xs },
-  referenceSectionHeader: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, marginBottom: spacing.md },
+  section: { marginTop: spacing.sm, marginBottom: 0 },
+  referenceSectionHeader: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, marginBottom: spacing.sm },
   referenceSectionTitle: { color: colors.text, fontSize: fontSizes.lg, lineHeight: 24, fontWeight: '800', textAlign: 'right' },
   favoriteEmpty: { paddingHorizontal: spacing.lg },
   skeletonReviews: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
@@ -388,7 +351,7 @@ const styles = StyleSheet.create({
   authNote: { color: colors.textFaint, fontSize: fontSizes.xs, marginTop: spacing.md },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.lg },
   avatarButton: { position: 'relative' },
-  avatar: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.surfaceHigh },
-  avatarCameraBadge: { position: 'absolute', right: 0, bottom: 0, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceHigh, borderWidth: 2, borderColor: colors.bg },
+  avatar: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.surfaceHigh },
+  avatarCameraBadge: { position: 'absolute', right: 0, bottom: 0, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceHigh, borderWidth: 2, borderColor: colors.bg },
   avatarText: { color: '#04120C', fontSize: fontSizes.lg, fontWeight: '800' },
 });

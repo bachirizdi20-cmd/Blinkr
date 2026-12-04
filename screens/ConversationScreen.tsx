@@ -58,19 +58,15 @@ export default function ConversationScreen() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteT>();
   const { userId } = route.params;
-  const rawOtherUserId = String(userId ?? '');
-  const parsedOtherUserId = Number(rawOtherUserId.replace(/^remote-/, ''));
+  const parsedOtherUserId = Number(String(userId).replace(/^remote-/, ''));
   const numericOtherUserId = Number.isInteger(parsedOtherUserId) && parsedOtherUserId > 0 ? parsedOtherUserId : 0;
-  // Conversations opened from notifications/profile links may carry a numeric
-  // id, while the Chats tab uses the `remote-<id>` form. Treat both forms as
-  // the same remote conversation so the message query is never disabled.
-  const isRemoteConversation = numericOtherUserId > 0;
+  const isRemoteConversation = numericOtherUserId > 0 && String(userId).startsWith('remote-');
   const { user: authUser } = useAuth();
   const remoteProfileQuery = trpc.social.profile.useQuery({ userId: numericOtherUserId }, { enabled: Boolean(authUser && isRemoteConversation), retry: 1 });
-  const messagesQuery = trpc.social.messages.useQuery({ otherUserId: numericOtherUserId }, { enabled: Boolean(authUser && isRemoteConversation), retry: 2, refetchInterval: 2500, refetchOnMount: 'always', refetchOnReconnect: true });
-  const sendMessageMutation = trpc.social.sendMessage.useMutation({ onSuccess: () => { void messagesQuery.refetch(); } });
-  const updateMessageMutation = trpc.social.updateMessage.useMutation({ onSuccess: async () => { await messagesQuery.refetch(); } });
-  const deleteMessageMutation = trpc.social.deleteMessage.useMutation({ onSuccess: async () => { await messagesQuery.refetch(); } });
+  const messagesQuery = trpc.social.messages.useQuery({ otherUserId: numericOtherUserId }, { enabled: Boolean(authUser && isRemoteConversation), retry: 1, refetchInterval: 3000 });
+  const sendMessageMutation = trpc.social.sendMessage.useMutation({ onSuccess: () => messagesQuery.refetch() });
+  const updateMessageMutation = trpc.social.updateMessage.useMutation({ onSuccess: () => messagesQuery.refetch() });
+  const deleteMessageMutation = trpc.social.deleteMessage.useMutation({ onSuccess: () => messagesQuery.refetch() });
   const sendImageMutation = trpc.social.sendImage.useMutation({ onSuccess: () => messagesQuery.refetch() });
   const sendAttachmentMutation = trpc.social.sendAttachment.useMutation({ onSuccess: () => messagesQuery.refetch() });
   const deleteConversationMutation = trpc.social.deleteConversation.useMutation({ onSuccess: () => navigation.goBack() });
@@ -131,7 +127,7 @@ export default function ConversationScreen() {
           <Text style={styles.headerName}>المحادثة</Text>
         </View>
         {remoteProfileQuery.isLoading ? (
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={colors.accent} size="large" /></View>
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm }}><ActivityIndicator color={colors.accent} /><Text style={{ color: colors.textDim, fontSize: fontSizes.sm }}>جارٍ تحميل الملف…</Text></View>
         ) : remoteProfileQuery.isError ? (
           <ApiErrorState message="تعذر تحميل بيانات المستخدم." onRetry={() => void remoteProfileQuery.refetch()} />
         ) : (
@@ -151,9 +147,13 @@ export default function ConversationScreen() {
     } catch { Alert.alert(editingMessage ? 'تعذر تعديل الرسالة' : 'تعذر إرسال الرسالة', 'حاول مرة أخرى.'); }
   };
   const handleMessageLongPress = (item: any) => {
-    // Use the inline action strip on every platform; native Alert buttons can
-    // be unreliable on some Android builds and are difficult to discover.
-    setSelectedMessageId(String(item.id));
+    const actions: any[] = [{ text: 'رد', onPress: () => { setEditingMessage(null); setReplyTarget(item); } }];
+    if (item.sender === 'me' && item.text) {
+      actions.push({ text: 'تعديل', onPress: () => { setReplyTarget(null); setEditingMessage(item); setText(item.text); } });
+      actions.push({ text: 'حذف', style: 'destructive', onPress: () => Alert.alert('حذف الرسالة؟', 'سيتم حذفها نهائيًا من المحادثة.', [{ text: 'إلغاء', style: 'cancel' }, { text: 'حذف', style: 'destructive', onPress: () => deleteMessageMutation.mutate({ messageId: Number(item.id) }) }]) });
+    }
+    if (item.sender !== 'me' || !item.text) actions.push({ text: 'إلغاء', style: 'cancel' });
+    Alert.alert('خيارات الرسالة', undefined, actions);
   };
 
   const handleCopyMessage = async (item: any) => {
@@ -174,25 +174,14 @@ export default function ConversationScreen() {
     setSelectedMessageId(null);
   };
 
-  const handleDeleteSelectedMessage = async (item: any) => {
-    if (deleteMessageMutation.isPending) return;
-    Alert.alert('حذف الرسالة؟', 'سيتم حذفها من المحادثة.', [
+  const handleDeleteSelectedMessage = (item: any) => {
+    Alert.alert('حذف الرسالة؟', 'سيتم حذفها نهائيًا من المحادثة.', [
       { text: 'إلغاء', style: 'cancel' },
-      { text: 'حذف', style: 'destructive', onPress: async () => {
-        try {
-          await deleteMessageMutation.mutateAsync({ messageId: Number(item.id) });
-          setSelectedMessageId(null);
-        } catch {
-          Alert.alert('تعذر حذف الرسالة', 'تحقق من الاتصال ثم حاول مرة أخرى.');
-        }
+      { text: 'حذف', style: 'destructive', onPress: () => {
+        deleteMessageMutation.mutate({ messageId: Number(item.id) });
+        setSelectedMessageId(null);
       } },
     ]);
-  };
-
-  const handleReplySelectedMessage = (item: any) => {
-    setEditingMessage(null);
-    setReplyTarget(item);
-    setSelectedMessageId(null);
   };
 
   const handlePickImage = async (fromCamera: boolean) => {
@@ -348,13 +337,9 @@ export default function ConversationScreen() {
   };
 
   const remoteMessages = (messagesQuery.data ?? []).map((item: any) => ({ ...item, id: String(item.id), sender: item.senderId === Number(authUser?.id) ? 'me' : 'them', createdAt: new Date(item.createdAt), text: item.text ?? '' }));
-  const filteredMessages = messageSearch.trim()
+  const data = messageSearch.trim()
     ? remoteMessages.filter((item: any) => item.text.toLowerCase().includes(messageSearch.trim().toLowerCase()))
     : remoteMessages;
-  // React Native Web does not consistently lay out inverted FlatLists. Keep
-  // the web list chronological and use a normal list; native keeps its
-  // bottom-anchored inverted list.
-  const data = Platform.OS === 'web' ? [...filteredMessages].reverse() : filteredMessages;
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
@@ -380,31 +365,22 @@ export default function ConversationScreen() {
       </View>
       {messageSearchOpen ? <View style={styles.messageSearchBar}><Ionicons name="search-outline" size={17} color={colors.textFaint} /><TextInput autoFocus value={messageSearch} onChangeText={setMessageSearch} placeholder="ابحث في هذه المحادثة" placeholderTextColor={colors.textFaint} style={styles.messageSearchInput} returnKeyType="search" /><Pressable onPress={() => { setMessageSearch(''); setMessageSearchOpen(false); }} hitSlop={8}><Ionicons name="close" size={18} color={colors.textDim} /></Pressable></View> : null}
 
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, minHeight: 0, width: '100%' }} keyboardVerticalOffset={90}>
-        <View style={styles.messagesArea}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }} keyboardVerticalOffset={90}>
         {messagesQuery.isLoading ? (
-          <View style={styles.center}><ActivityIndicator color={colors.accent} /><Text style={styles.loadingText}>جارٍ تحميل الرسائل…</Text></View>
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm }}><ActivityIndicator color={colors.accent} /><Text style={{ color: colors.textDim, fontSize: fontSizes.sm }}>جارٍ تحميل الرسائل…</Text></View>
         ) : messagesQuery.isError && !messagesQuery.data ? (
           <ApiErrorState message="تعذر تحميل الرسائل." onRetry={() => void messagesQuery.refetch()} />
+        ) : data.length === 0 ? (
+          <View style={{ flex: 1 }}>
+            <EmptyState icon={messageSearch.trim() ? 'search-outline' : 'chatbubble-ellipses-outline'} title={messageSearch.trim() ? 'لا توجد رسائل مطابقة' : `ابدأ المحادثة مع ${user.displayName}`} message={messageSearch.trim() ? 'جرّب كلمات بحث مختلفة.' : user.bio || 'أرسل أول رسالة لبدء الحديث.'} />
+          </View>
         ) : (
-          <FlatList
-            style={styles.messagesList}
-            refreshControl={<AppRefreshControl />}
+          <FlatList refreshControl={<AppRefreshControl />}
             ref={listRef}
             data={data}
-            inverted={Platform.OS !== 'web'}
-            onContentSizeChange={() => { if (Platform.OS === 'web') listRef.current?.scrollToEnd({ animated: false }); }}
+            inverted
             keyExtractor={(item) => item.id}
             contentContainerStyle={styles.messagesContent}
-            ListEmptyComponent={
-              <View style={styles.emptyMessages}>
-                <EmptyState
-                  icon={messageSearch.trim() ? 'search-outline' : 'chatbubble-ellipses-outline'}
-                  title={messageSearch.trim() ? 'لا توجد رسائل مطابقة' : `ابدأ المحادثة مع ${user.displayName}`}
-                  message={messageSearch.trim() ? 'جرّب كلمات بحث مختلفة.' : user.bio || 'أرسل أول رسالة لبدء الحديث.'}
-                />
-              </View>
-            }
             renderItem={({ item }: { item: ChatMessage }) => {
               const mine = item.sender === 'me';
               return (
@@ -419,10 +395,9 @@ export default function ConversationScreen() {
                   </Pressable>
                   {selectedMessageId === item.id ? (
                     <View style={[styles.messageQuickActions, mine ? styles.quickActionsMine : styles.quickActionsTheirs]}>
-                      <Pressable style={styles.quickAction} onPress={() => handleReplySelectedMessage(item)} accessibilityLabel="الرد على الرسالة"><Ionicons name="return-up-back-outline" size={15} color={colors.textDim} /><Text style={styles.quickActionText}>رد</Text></Pressable>
                       {item.text ? <Pressable style={styles.quickAction} onPress={() => void handleCopyMessage(item)} accessibilityLabel="نسخ الرسالة"><Ionicons name="copy-outline" size={15} color={colors.textDim} /><Text style={styles.quickActionText}>نسخ</Text></Pressable> : null}
-                      {mine && item.text && !(item as any).mediaType ? <Pressable style={styles.quickAction} onPress={() => handleEditSelectedMessage(item)} accessibilityLabel="تعديل الرسالة"><Ionicons name="create-outline" size={15} color={colors.textDim} /><Text style={styles.quickActionText}>تعديل</Text></Pressable> : null}
-                      {mine ? <Pressable style={styles.quickAction} onPress={() => void handleDeleteSelectedMessage(item)} accessibilityLabel="حذف الرسالة" disabled={deleteMessageMutation.isPending}><Ionicons name="trash-outline" size={15} color="#E87979" /><Text style={[styles.quickActionText, styles.quickActionDestructive]}>حذف</Text></Pressable> : null}
+                      {mine && item.text ? <Pressable style={styles.quickAction} onPress={() => handleEditSelectedMessage(item)} accessibilityLabel="تعديل الرسالة"><Ionicons name="create-outline" size={15} color={colors.textDim} /><Text style={styles.quickActionText}>تعديل</Text></Pressable> : null}
+                      {mine ? <Pressable style={styles.quickAction} onPress={() => handleDeleteSelectedMessage(item)} accessibilityLabel="حذف الرسالة"><Ionicons name="trash-outline" size={15} color="#E87979" /><Text style={[styles.quickActionText, styles.quickActionDestructive]}>حذف</Text></Pressable> : null}
                     </View>
                   ) : null}
                   <Text style={[styles.bubbleTime, mine ? styles.bubbleTimeMine : styles.bubbleTimeTheirs]}>
@@ -442,7 +417,6 @@ export default function ConversationScreen() {
             }
           />
         )}
-        </View>
 
         {attachmentError ? <View style={styles.attachmentError}><Ionicons name="warning-outline" size={16} color="#FF8A4C" /><Text style={styles.attachmentErrorText}>{attachmentError}</Text><Pressable onPress={() => failedAudio ? handleRetryAudio() : pendingImage ? handleSendImage() : failedGif ? handleSelectGiphy(failedGif) : undefined} disabled={sendImageMutation.isPending || sendAttachmentMutation.isPending}><Text style={styles.retryAction}>إعادة المحاولة</Text></Pressable></View> : null}
         {pendingImage ? <View style={styles.previewBar}><Image source={{ uri: pendingImage.uri }} style={styles.previewImage} /><View style={styles.previewCopy}><Text style={styles.previewTitle}>جاهزة للإرسال</Text><Text style={styles.previewMeta}>{pendingImage.width} × {pendingImage.height}</Text></View><Pressable onPress={() => { setPendingImage(null); setAttachmentError(null); }} style={styles.previewCancel}><Ionicons name="close" size={19} color={colors.textDim} /></Pressable><Pressable onPress={handleSendImage} style={styles.previewSend} disabled={sendImageMutation.isPending}><Ionicons name="send" size={16} color="#04120C" /></Pressable></View> : null}
@@ -463,6 +437,9 @@ export default function ConversationScreen() {
             returnKeyType="send"
             onSubmitEditing={handleSend}
           />
+          <Pressable style={({ pressed }) => [styles.emojiBtn, pressed && styles.iconBtnPressed]} onPress={() => setText((current) => `${current}${current ? ' ' : ''}😊`)} accessibilityLabel="إضافة رمز تعبيري">
+            <Ionicons name="happy-outline" size={20} color={colors.textDim} />
+          </Pressable>
           {text.trim() ? <Pressable style={({ pressed }) => [styles.sendBtn, pressed && styles.sendBtnPressed]} onPress={handleSend} accessibilityLabel={editingMessage ? 'حفظ تعديل الرسالة' : 'إرسال الرسالة'} disabled={sendMessageMutation.isPending || updateMessageMutation.isPending}>
             <Ionicons name={editingMessage ? 'checkmark' : 'arrow-up'} size={19} color="#04120C" />
           </Pressable> : null}
@@ -519,10 +496,7 @@ const styles = StyleSheet.create({
   headerStatus: { color: colors.textFaint, fontSize: 11, marginTop: 1 },
   messageSearchBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginHorizontal: spacing.lg, marginTop: spacing.sm, paddingHorizontal: spacing.md, height: 42, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   messageSearchInput: { flex: 1, color: colors.text, fontSize: fontSizes.sm, paddingVertical: 0 },
-  messagesList: { flex: 1, flexGrow: 1, minHeight: 0, height: '100%', width: '100%' },
-  messagesArea: { flex: 1, minHeight: 0, height: '100%', width: '100%' },
-  messagesContent: { flexGrow: 1, minHeight: '100%', padding: spacing.lg, gap: spacing.sm },
-  emptyMessages: { flex: 1, minHeight: 180, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg },
+  messagesContent: { padding: spacing.lg, gap: spacing.sm },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
   loadingText: { color: colors.textDim, fontSize: fontSizes.sm },
   bubbleRow: { marginBottom: spacing.sm, maxWidth: '80%' },
@@ -551,7 +525,6 @@ const styles = StyleSheet.create({
   replyQuoteTitle: { color: colors.accent, fontSize: 10, fontWeight: '900', textAlign: 'right' },
   replyQuoteText: { color: colors.textDim, fontSize: 11, marginTop: 2, textAlign: 'right' },
   inputBar: {
-    flexShrink: 0,
     flexDirection: 'row',
     alignItems: 'flex-end',
     gap: spacing.sm,
@@ -621,6 +594,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
+  emojiBtn: { width: 34, height: 38, alignItems: 'center', justifyContent: 'center' },
   voiceBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   attachmentBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.64)' },
   attachmentDismiss: { flex: 1 },

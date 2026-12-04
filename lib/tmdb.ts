@@ -295,7 +295,6 @@ export async function fetchPersonDetail(personId: number) {
 export type FeedDescriptor =
   | { kind: 'trending' }
   | { kind: 'movieList'; list: 'popular' | 'top_rated' | 'now_playing' | 'upcoming' }
-  | { kind: 'moviesAndAnime' }
   | { kind: 'tvList'; list: 'popular' | 'top_rated' | 'on_the_air' | 'airing_today' }
   | { kind: 'anime'; media: 'movie' | 'tv' }
   | { kind: 'genre'; media: 'movie' | 'tv'; genreId: number };
@@ -306,16 +305,6 @@ export async function fetchFeedPage(descriptor: FeedDescriptor, page: number): P
       return fetchTrendingAll(page);
     case 'movieList':
       return fetchMovieList(descriptor.list, page);
-    case 'moviesAndAnime': {
-      const [movies, anime] = await Promise.all([fetchMovieList('popular', page), fetchAnime('movie', page)]);
-      const seen = new Set<number>();
-      const results = [...movies.results, ...anime.results].filter((item) => {
-        if (seen.has(item.id)) return false;
-        seen.add(item.id);
-        return true;
-      });
-      return { results, page, totalPages: Math.max(movies.totalPages, anime.totalPages) };
-    }
     case 'tvList':
       return fetchTVList(descriptor.list, page);
     case 'anime':

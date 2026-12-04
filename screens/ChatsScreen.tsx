@@ -1,5 +1,4 @@
 import React, { useMemo, useState } from 'react';
-import { useFocusEffect } from '@react-navigation/native';
 import { View, Text, StyleSheet, FlatList, Pressable, TextInput, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -7,7 +6,6 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import UserAvatar from '../components/UserAvatar';
 import EmptyState from '../components/EmptyState';
-import ApiErrorState from '../components/ApiErrorState';
 import { ContentStackParamList } from '../navigation/types';
 import { useAuth } from '../hooks/use-auth';
 import { trpc } from '../lib/trpc';
@@ -21,13 +19,7 @@ export default function ChatsScreen() {
   const navigation = useNavigation<Nav>();
   const { user: authUser } = useAuth();
   const remoteUsersQuery = trpc.social.users.useQuery({ query: '' }, { enabled: Boolean(authUser), retry: 1 });
-  const conversationsQuery = trpc.social.conversations.useQuery(undefined, { enabled: Boolean(authUser), retry: 2, refetchInterval: 4000, refetchOnMount: 'always', refetchOnReconnect: true });
-  useFocusEffect(
-    React.useCallback(() => {
-      if (!authUser) return;
-      void Promise.all([conversationsQuery.refetch(), remoteUsersQuery.refetch()]);
-    }, [authUser?.id, conversationsQuery.refetch, remoteUsersQuery.refetch])
-  );
+  const conversationsQuery = trpc.social.conversations.useQuery(undefined, { enabled: Boolean(authUser), retry: 1, refetchInterval: 5000 });
   const [query, setQuery] = useState('');
 
   const remoteContacts = useMemo<MockUser[]>(
@@ -166,9 +158,7 @@ export default function ChatsScreen() {
           </View>
         }
         ListEmptyComponent={
-          conversationsQuery.isError ? (
-            <ApiErrorState message="تعذر تحميل المحادثات. تحقق من الاتصال ثم أعد المحاولة." onRetry={() => void conversationsQuery.refetch()} />
-          ) : newFollowers.length === 0 && filteredStartable.length === 0 ? (
+          newFollowers.length === 0 && filteredStartable.length === 0 ? (
             <EmptyState
               icon="chatbubbles-outline"
               title="لا توجد محادثات بعد"

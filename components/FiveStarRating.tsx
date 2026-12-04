@@ -18,7 +18,7 @@ export default function FiveStarRating({ rating, onChange, size = 21, showValue 
       <RatingStars
         rating={stars}
         size={size}
-        color={colors.gold}
+        color={colors.accent}
         interactive={Boolean(onChange)}
         onChange={onChange ? (value) => onChange(value * 2) : undefined}
       />

@@ -27,7 +27,7 @@ import ApiErrorState from '../components/ApiErrorState';
 import { ContentStackParamList } from '../navigation/types';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
 import { fetchDetail, readCachedDetail, posterUrl, backdropUrl, profileUrl } from '../lib/tmdb';
-import { DetailResult, MediaType, NormalizedItem } from '../types/tmdb';
+import { DetailResult } from '../types/tmdb';
 import { useLibrary, mediaKey } from '../context/LibraryContext';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
 import { trpc } from '../lib/trpc';
@@ -38,36 +38,6 @@ type RouteT = RouteProp<ContentStackParamList, 'Detail'>;
 
 const { width, height } = Dimensions.get('window');
 const BACKDROP_HEIGHT = height * 0.36;
-
-function makeFallbackDetail(mediaType: MediaType, id: number, fallback?: Partial<NormalizedItem>): DetailResult | null {
-  if (!fallback || typeof fallback.title !== 'string' || !fallback.title.trim()) return null;
-  return {
-    id,
-    mediaType,
-    title: fallback.title.trim(),
-    overview: typeof fallback.overview === 'string' ? fallback.overview : '',
-    posterPath: fallback.posterPath ?? null,
-    backdropPath: fallback.backdropPath ?? null,
-    date: typeof fallback.date === 'string' ? fallback.date : '',
-    voteAverage: typeof fallback.voteAverage === 'number' ? fallback.voteAverage : 0,
-    voteCount: typeof fallback.voteCount === 'number' ? fallback.voteCount : 0,
-    genreIds: Array.isArray(fallback.genreIds) ? fallback.genreIds : [],
-    originalLanguage: typeof fallback.originalLanguage === 'string' ? fallback.originalLanguage : '',
-    isAnime: Boolean(fallback.isAnime),
-    genres: [],
-    runtimeMinutes: null,
-    tagline: '',
-    status: '',
-    cast: [],
-    crew: [],
-    videos: [],
-    similar: [],
-    seasons: [],
-    numberOfSeasons: 0,
-    numberOfEpisodes: 0,
-    reviews: [],
-  };
-}
 
 function formatReviewDate(value: string) {
   if (!value) return 'مراجعة من TMDB';
@@ -85,7 +55,6 @@ function formatRuntime(mins: number | null) {
 export default function DetailScreen() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteT>();
-  console.warn('[DetailScreen] mounted', route.params);
   const { mediaType } = route.params;
   const id = Number(route.params.id);
   const lib = useLibrary();
@@ -96,8 +65,7 @@ export default function DetailScreen() {
   const myReviewQuery = trpc.reviews.getMine.useQuery({ mediaType, mediaId: id }, { enabled: !!user, retry: false });
   const myStatusQuery = trpc.library.getStatus.useQuery({ mediaType, mediaId: id }, { enabled: !!user, retry: false });
 
-  const fallbackDetail = useMemo(() => makeFallbackDetail(mediaType, id, route.params.fallback), [mediaType, id, route.params.fallback]);
-  const [detail, setDetail] = useState<DetailResult | null>(() => fallbackDetail);
+  const [detail, setDetail] = useState<DetailResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const loadVersion = useRef(0);
@@ -105,7 +73,6 @@ export default function DetailScreen() {
   const load = useCallback(async () => {
     const version = ++loadVersion.current;
     let hasCached = false;
-    setDetail(fallbackDetail);
     setLoading(true);
     setError(null);
     if (!Number.isInteger(id) || id <= 0) {
@@ -136,11 +103,11 @@ export default function DetailScreen() {
       setDetail(data);
     } catch (err) {
       console.warn(err);
-      if (!hasCached && !fallbackDetail && version === loadVersion.current) setError('تعذر تحميل بيانات هذا العنوان. تحقق من الاتصال وحاول مجددًا.');
+      if (!hasCached && version === loadVersion.current) setError('تعذر تحميل بيانات هذا العنوان. تحقق من الاتصال وحاول مجددًا.');
     } finally {
       if (version === loadVersion.current) setLoading(false);
     }
-  }, [mediaType, id, fallbackDetail]);
+  }, [mediaType, id]);
 
   useEffect(() => {
     void load();
@@ -170,7 +137,7 @@ export default function DetailScreen() {
     [detail, mediaType, id]
   );
 
-  if (loading && !detail) return <LoadingView />;
+  if (loading) return <LoadingView />;
   if (error || !detail) {
     return (
       <View style={styles.stateScreen}>
@@ -250,7 +217,7 @@ export default function DetailScreen() {
 
   return (
     <View style={styles.container}>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} refreshControl={<AppRefreshControl />} showsVerticalScrollIndicator={false} bounces={false}>
+      <ScrollView refreshControl={<AppRefreshControl />} showsVerticalScrollIndicator={false} bounces={false}>
         <View style={{ height: BACKDROP_HEIGHT, backgroundColor: colors.surface }}>
           {backdrop && <Image source={{ uri: backdrop }} style={StyleSheet.absoluteFill} contentFit="cover" />}
           <LinearGradient colors={['rgba(6,8,11,0.3)', 'transparent', colors.bg]} style={StyleSheet.absoluteFill} />
@@ -489,9 +456,7 @@ export default function DetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, minHeight: 0, backgroundColor: colors.bg },
-  scroll: { flex: 1, minHeight: 0, width: '100%' },
-  scrollContent: { flexGrow: 1 },
+  container: { flex: 1, backgroundColor: colors.bg },
   stateScreen: { flex: 1, backgroundColor: colors.bg },
   stateTopBar: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
   topBar: { flexDirection: 'row-reverse', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingTop: spacing.sm },

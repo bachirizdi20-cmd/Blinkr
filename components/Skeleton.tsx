@@ -15,58 +15,6 @@ export function Skeleton({ width = '100%', height = 14, radiusValue = radius.sm,
   );
 }
 
-export function PosterRailSkeleton({ count = 4, width = 112, height = 168 }: { count?: number; width?: number; height?: number }) {
-  return (
-    <View style={{ flexDirection: 'row', gap: spacing.md, paddingHorizontal: spacing.lg }}>
-      {Array.from({ length: count }, (_, index) => (
-        <View key={index} style={{ width, gap: spacing.xs }}>
-          <Skeleton width="100%" height={height} radiusValue={radius.md} />
-          <Skeleton width="82%" height={11} />
-          <Skeleton width="48%" height={9} />
-        </View>
-      ))}
-    </View>
-  );
-}
-
-export function ReviewRailSkeleton() {
-  return (
-    <View style={{ flexDirection: 'row', gap: spacing.md, paddingHorizontal: spacing.lg }}>
-      {[0, 1].map((item) => (
-        <View key={item} style={{ width: 270, padding: spacing.md, gap: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-            <Skeleton width={36} height={36} radiusValue={18} />
-            <View style={{ flex: 1, gap: 5 }}><Skeleton width="48%" height={11} /><Skeleton width="30%" height={9} /></View>
-          </View>
-          <Skeleton width="70%" height={12} />
-          <Skeleton width="100%" height={10} />
-          <Skeleton width="88%" height={10} />
-          <Skeleton width={92} height={11} />
-        </View>
-      ))}
-    </View>
-  );
-}
-
-export function DetailLoadingSkeleton() {
-  return (
-    <View style={{ flex: 1, backgroundColor: colors.bg, padding: spacing.lg, gap: spacing.lg }}>
-      <Skeleton width="100%" height={220} radiusValue={radius.lg} />
-      <View style={{ flexDirection: 'row-reverse', gap: spacing.md }}>
-        <Skeleton width={124} height={184} radiusValue={radius.md} />
-        <View style={{ flex: 1, gap: spacing.md, alignItems: 'flex-end' }}>
-          <Skeleton width="88%" height={22} />
-          <Skeleton width="62%" height={13} />
-          <Skeleton width="76%" height={13} />
-          <Skeleton width="48%" height={13} />
-        </View>
-      </View>
-      <Skeleton width="36%" height={18} />
-      <Skeleton width="100%" height={70} radiusValue={radius.md} />
-    </View>
-  );
-}
-
 export function ProfileSkeleton() {
   return (
     <View style={{ padding: spacing.lg, gap: spacing.lg }} accessibilityLabel="Loading profile">

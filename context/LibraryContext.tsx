@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState, useCallback } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ReviewMediaType } from '../types/tmdb';
-import { loadAccountLibraryStorage } from '../lib/library-storage';
+import { getAccountLibraryStorageKeys, loadAccountLibraryStorage } from '../lib/library-storage';
 
 export interface MediaRef {
   mediaType: ReviewMediaType;
@@ -103,18 +103,7 @@ interface LibraryContextValue {
 const LibraryContext = createContext<LibraryContextValue | undefined>(undefined);
 
 export function LibraryProvider({ children, accountId }: { children: React.ReactNode; accountId: string }) {
-  const storageKeys = useMemo(() => {
-    const normalizedAccountId = typeof accountId === 'string' ? accountId.trim() : String(accountId ?? '').trim();
-    const prefix = `@blinkr/library/v2/${encodeURIComponent(normalizedAccountId || 'anonymous')}`;
-    return {
-      watchlist: `${prefix}/watchlist`,
-      diary: `${prefix}/diary`,
-      lists: `${prefix}/lists`,
-      likes: `${prefix}/likes`,
-      profile: `${prefix}/profile`,
-      episodes: `${prefix}/episodes`,
-    };
-  }, [accountId]);
+  const storageKeys = useMemo(() => getAccountLibraryStorageKeys(accountId), [accountId]);
   const [loadedAccountId, setLoadedAccountId] = useState<string | null>(null);
   const [failedAccountId, setFailedAccountId] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);

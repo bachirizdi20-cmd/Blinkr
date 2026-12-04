@@ -21,7 +21,7 @@ import { colors, fontSizes, radius, spacing } from '../lib/theme';
 import { trpc } from '../lib/trpc';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
 import { catalogPosterUrl } from '../lib/catalog-navigation';
-import RatingStepper from '../components/RatingStepper';
+import FiveStarRating from '../components/FiveStarRating';
 
 type RouteT = RouteProp<ContentStackParamList, 'ReviewModal'>;
 
@@ -46,7 +46,7 @@ export default function ReviewModalScreen() {
   const spoiler = false;
   const [saving, setSaving] = useState(false);
   const [edited, setEdited] = useState(false);
-  const mediaLabel = mediaType === 'book' ? 'كتاب' : mediaType === 'comic' ? 'كوميك' : mediaType === 'game' ? 'لعبة' : mediaType === 'tv' ? 'مسلسل' : 'فيلم';
+  const mediaLabel = mediaType === 'book' ? 'كتاب' : mediaType === 'comic' ? 'كوميك' : mediaType === 'tv' ? 'مسلسل' : 'فيلم';
   const imageUri = catalogPosterUrl(mediaType, posterPath, 'w342');
   const isEditing = Boolean(existing || savedReviewQuery.data);
 
@@ -143,12 +143,14 @@ export default function ReviewModalScreen() {
             <View style={styles.mediaCopy}>
               <Text style={styles.mediaTitle} numberOfLines={3}>{title}</Text>
               <Text style={styles.mediaMeta}>{mediaLabel}</Text>
-              <View style={styles.mediaRating}><Ionicons name="star" size={17} color={colors.gold} /><Text style={styles.mediaRatingText}>{rating > 0 ? `${(rating / 2).toFixed(1).replace(/\.0$/, '')}/5` : '—/5'}</Text></View>
+              <View style={styles.mediaRating}><Ionicons name="star" size={17} color={colors.accent} /><Text style={styles.mediaRatingText}>{rating > 0 ? `${String(rating / 2).replace('.', ',')} / 5` : '— / 5'}</Text></View>
             </View>
           </View>
 
           <View style={styles.section}>
-            <RatingStepper rating={rating} onChange={(value) => { setRating(value); setEdited(true); }} />
+            <Text style={styles.sectionTitle}>تقييمك</Text>
+            <View style={styles.ratingControls}><FiveStarRating rating={rating} onChange={(value) => { setRating(value); setEdited(true); }} size={30} showValue /></View>
+            {rating > 0 ? <Pressable onPress={() => { setRating(0); setEdited(true); }} style={{ alignSelf: 'center', marginTop: spacing.sm }}><Text style={styles.clearRatingText}>إزالة التقييم</Text></Pressable> : null}
           </View>
 
           <View style={styles.section}>

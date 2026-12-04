@@ -40,7 +40,7 @@ export default function PosterCard({ item, onPress, width, showRating = true, un
     >
       <View style={[styles.posterWrap, { width: cardWidth, height: cardWidth * 1.5 }]}>
         {uri ? (
-          <Image source={{ uri }} style={styles.poster} contentFit="cover" transition={360} cachePolicy="memory-disk" />
+          <Image source={{ uri }} style={styles.poster} contentFit="cover" transition={150} />
         ) : (
           <View style={[styles.poster, styles.posterFallback]}>
             <Ionicons name={item.mediaType === 'book' ? 'book-outline' : 'film-outline'} size={28} color={colors.textFaint} />

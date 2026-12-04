@@ -15,13 +15,12 @@ describe('Hardcover book images and navigation', () => {
 
   it('opens books through Hardcover details without inventing another provider key', () => {
     const navigate = vi.fn();
-    const push = vi.fn();
-    const nav = { navigate, push } as unknown as NativeStackNavigationProp<ContentStackParamList>;
+    const nav = { navigate } as unknown as NativeStackNavigationProp<ContentStackParamList>;
     openCatalogItem(nav, { mediaType: 'book', mediaId: 123, title: 'Hardcover book', posterPath: 'https://assets.hardcover.app/cover.jpg' });
-    expect(push).toHaveBeenLastCalledWith('BookDetail', { workId: 123 });
+    expect(navigate).toHaveBeenLastCalledWith('BookDetail', { workId: 123, book: { workId: 123, title: 'Hardcover book', coverUrl: 'https://assets.hardcover.app/cover.jpg' } });
     openCatalogItem(nav, { mediaType: 'book', mediaId: 123 });
-    expect(push).toHaveBeenLastCalledWith('BookDetail', { workId: 123 });
+    expect(navigate).toHaveBeenLastCalledWith('BookDetail', { workId: 123, book: undefined });
     openCatalogItem(nav, { mediaType: 'movie', mediaId: 42 });
-    expect(push).toHaveBeenLastCalledWith('Detail', { mediaType: 'movie', id: 42 });
+    expect(navigate).toHaveBeenLastCalledWith('Detail', { mediaType: 'movie', id: 42 });
   });
 });

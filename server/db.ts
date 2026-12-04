@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { and, avg, count, eq, desc, isNull, gt, or, not, inArray, like, lt, sql } from "drizzle-orm";
+import { and, avg, count, eq, desc, isNull, gt, or, not, inArray, like } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertMediaStatus, InsertReview, InsertUser, InsertUserData, MediaStatus, Review, authTokens, avatarBlobs, blocks, follows, followRequests, notifications, reports, reviewComments, reviewLikes, mediaStatuses, reviews, UserData, userData, users, conversations, chatMessages, InsertChatMessage, loginAttempts } from "../drizzle/schema";
+import { InsertMediaStatus, InsertReview, InsertUser, InsertUserData, MediaStatus, Review, authTokens, avatarBlobs, blocks, follows, followRequests, notifications, reports, reviewComments, reviewLikes, mediaStatuses, reviews, UserData, userData, users, conversations, chatMessages, InsertChatMessage } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 import { randomBytes, createHash } from "node:crypto";
 import { storageDelete, storageKeyFromUrl } from "./storage";
@@ -159,33 +159,11 @@ export async function consumeAuthToken(raw: string, kind: "verify_email" | "rese
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   const tokenHash = createHash("sha256").update(raw).digest("hex");
-  const now = new Date();
-
-  // Lock the matching row until consumption is committed. This makes token
-  // validation and consumption a single-use operation under concurrent requests.
-  return db.transaction(async (tx) => {
-    const rows = await tx
-      .select()
-      .from(authTokens)
-      .where(
-        and(
-          eq(authTokens.tokenHash, tokenHash),
-          eq(authTokens.kind, kind),
-          isNull(authTokens.consumedAt),
-          gt(authTokens.expiresAt, now),
-        ),
-      )
-      .limit(1)
-      .for("update");
-    const token = rows[0];
-    if (!token) return undefined;
-
-    await tx
-      .update(authTokens)
-      .set({ consumedAt: now })
-      .where(and(eq(authTokens.id, token.id), isNull(authTokens.consumedAt)));
-    return token;
-  });
+  const rows = await db.select().from(authTokens).where(and(eq(authTokens.tokenHash, tokenHash), eq(authTokens.kind, kind), isNull(authTokens.consumedAt), gt(authTokens.expiresAt, new Date()))).limit(1);
+  const token = rows[0];
+  if (!token) return undefined;
+  await db.update(authTokens).set({ consumedAt: new Date() }).where(eq(authTokens.id, token.id));
+  return token;
 }
 
 export async function markEmailVerified(userId: number) {
@@ -232,32 +210,6 @@ export async function getUserByEmail(email: string) {
     console.error("[Database] User lookup failed", { errorChain });
     throw error;
   }
-}
-
-export async function registerLoginAttempt(email: string, windowMs: number) {
-  const database = await getDb();
-  if (!database) throw new Error("Database not available");
-  const now = new Date();
-  const cutoff = new Date(now.getTime() - windowMs);
-  const emailHash = createHash("sha256").update(email.trim().toLowerCase()).digest("hex");
-  await database.insert(loginAttempts).values({ emailHash, attemptCount: 1, windowStartedAt: now }).onDuplicateKeyUpdate({
-    set: {
-      attemptCount: sql`IF(${loginAttempts.windowStartedAt} <= ${cutoff}, 1, ${loginAttempts.attemptCount} + 1)`,
-      windowStartedAt: sql`IF(${loginAttempts.windowStartedAt} <= ${cutoff}, ${now}, ${loginAttempts.windowStartedAt})`,
-    },
-  });
-  // Keep the table bounded without storing raw email addresses.
-  await database.delete(loginAttempts).where(lt(loginAttempts.windowStartedAt, new Date(now.getTime() - 24 * 60 * 60 * 1000)));
-  const rows = await database.select({ attemptCount: loginAttempts.attemptCount })
-    .from(loginAttempts).where(eq(loginAttempts.emailHash, emailHash)).limit(1);
-  return rows[0]?.attemptCount ?? 1;
-}
-
-export async function clearLoginFailureAttempts(email: string) {
-  const database = await getDb();
-  if (!database) throw new Error("Database not available");
-  const emailHash = createHash("sha256").update(email.trim().toLowerCase()).digest("hex");
-  await database.delete(loginAttempts).where(eq(loginAttempts.emailHash, emailHash));
 }
 
 export async function createEmailUser(input: {
@@ -839,32 +791,10 @@ export async function getUserReview(userId: number, mediaType: string, mediaId: 
   return result[0];
 }
 
-export async function listUserReviews(userId: number) {
+export async function listUserReviews(userId: number): Promise<Review[]> {
   const db = await getDb();
   if (!db) return [];
-  const rows = await db.select({ review: reviews }).from(reviews)
-    .where(eq(reviews.userId, userId))
-    .orderBy(desc(reviews.updatedAt));
-  if (!rows.length) return [];
-
-  const reviewIds = rows.map(({ review }) => review.id);
-  const [likeRows, commentRows, myLikeRows] = await Promise.all([
-    db.select({ reviewId: reviewLikes.reviewId }).from(reviewLikes).where(inArray(reviewLikes.reviewId, reviewIds)),
-    db.select({ reviewId: reviewComments.reviewId }).from(reviewComments).where(inArray(reviewComments.reviewId, reviewIds)),
-    db.select({ reviewId: reviewLikes.reviewId }).from(reviewLikes).where(and(inArray(reviewLikes.reviewId, reviewIds), eq(reviewLikes.userId, userId))),
-  ]);
-  const likeCounts = new Map<number, number>();
-  const commentCounts = new Map<number, number>();
-  for (const row of likeRows) likeCounts.set(row.reviewId, (likeCounts.get(row.reviewId) ?? 0) + 1);
-  for (const row of commentRows) commentCounts.set(row.reviewId, (commentCounts.get(row.reviewId) ?? 0) + 1);
-  const likedByMe = new Set(myLikeRows.map((row) => row.reviewId));
-
-  return rows.map(({ review }) => ({
-    review,
-    likeCount: likeCounts.get(review.id) ?? 0,
-    commentCount: commentCounts.get(review.id) ?? 0,
-    likedByMe: likedByMe.has(review.id),
-  }));
+  return db.select().from(reviews).where(eq(reviews.userId, userId)).orderBy(desc(reviews.updatedAt));
 }
 
 export async function upsertReview(input: Omit<InsertReview, 'id' | 'createdAt' | 'updatedAt'>) {
@@ -920,71 +850,56 @@ export async function deleteMediaStatus(userId: number, mediaType: string, media
 }
 
 export async function deleteUserAccount(userId: number) {
-  const database = await getDb();
-  if (!database) throw new Error("Database not available");
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
 
-  // Collect external object keys before the transaction; external storage cannot
-  // participate in the database transaction.
-  const [profileRows, myReviews, myConversations] = await Promise.all([
-    database.select({ avatarUrl: userData.avatarUrl }).from(userData).where(eq(userData.userId, userId)).limit(1),
-    database.select({ id: reviews.id }).from(reviews).where(eq(reviews.userId, userId)),
-    database.select({ id: conversations.id }).from(conversations).where(or(eq(conversations.participantAId, userId), eq(conversations.participantBId, userId))),
-  ]);
-  const reviewIds = myReviews.map((row) => row.id);
-  const conversationIds = myConversations.map((row) => row.id);
-  const commentRows = reviewIds.length
-    ? await database.select({ id: reviewComments.id }).from(reviewComments)
-        .where(or(eq(reviewComments.userId, userId), inArray(reviewComments.reviewId, reviewIds)))
-    : await database.select({ id: reviewComments.id }).from(reviewComments).where(eq(reviewComments.userId, userId));
-  const commentIds = commentRows.map((row) => row.id);
-  const mediaRows = conversationIds.length
-    ? await database.select({ mediaKey: chatMessages.mediaKey }).from(chatMessages).where(inArray(chatMessages.conversationId, conversationIds))
-    : [];
-  const externalKeys = new Set<string>();
-  const avatarKey = storageKeyFromUrl(profileRows[0]?.avatarUrl ?? null);
-  if (avatarKey) externalKeys.add(avatarKey);
-  for (const row of mediaRows) if (row.mediaKey) externalKeys.add(row.mediaKey);
-
-  await database.transaction(async (tx) => {
-    if (reviewIds.length) {
-      await tx.delete(reviewLikes).where(inArray(reviewLikes.reviewId, reviewIds));
-      await tx.delete(reviewComments).where(inArray(reviewComments.reviewId, reviewIds));
-      await tx.delete(notifications).where(inArray(notifications.reviewId, reviewIds));
-      await tx.delete(reports).where(and(eq(reports.targetType, "review"), inArray(reports.targetId, reviewIds)));
-    }
-    if (commentIds.length) {
-      await tx.delete(reports).where(and(eq(reports.targetType, "comment"), inArray(reports.targetId, commentIds)));
-    }
-    if (conversationIds.length) {
-      await tx.delete(notifications).where(inArray(notifications.conversationId, conversationIds));
-      await tx.delete(chatMessages).where(inArray(chatMessages.conversationId, conversationIds));
-      await tx.delete(conversations).where(inArray(conversations.id, conversationIds));
-    }
-
-    await tx.delete(reviewLikes).where(eq(reviewLikes.userId, userId));
-    await tx.delete(reviewComments).where(eq(reviewComments.userId, userId));
-    await tx.delete(notifications).where(or(eq(notifications.userId, userId), eq(notifications.actorId, userId)));
-    await tx.delete(reports).where(eq(reports.reporterId, userId));
-    await tx.delete(reports).where(and(eq(reports.targetType, "user"), eq(reports.targetId, userId)));
-    await tx.delete(blocks).where(or(eq(blocks.userId, userId), eq(blocks.blockedUserId, userId)));
-    await tx.delete(followRequests).where(or(eq(followRequests.requesterId, userId), eq(followRequests.targetId, userId)));
-    await tx.delete(follows).where(or(eq(follows.followerId, userId), eq(follows.followingId, userId)));
-    await tx.delete(authTokens).where(eq(authTokens.userId, userId));
-    await tx.delete(reviews).where(eq(reviews.userId, userId));
-    await tx.delete(mediaStatuses).where(eq(mediaStatuses.userId, userId));
-    await tx.delete(avatarBlobs).where(eq(avatarBlobs.userId, userId));
-    await tx.delete(userData).where(eq(userData.userId, userId));
-    await tx.delete(users).where(eq(users.id, userId));
-  });
-
-  // Delete remote files only after the database commit succeeds.
-  for (const key of externalKeys) {
+  // Best-effort: remove the user's avatar from storage before wiping their data.
+  const profile = await db.select({ avatarUrl: userData.avatarUrl }).from(userData).where(eq(userData.userId, userId)).limit(1);
+  const avatarKey = storageKeyFromUrl(profile[0]?.avatarUrl ?? null);
+  if (avatarKey) {
     try {
-      await storageDelete(key);
+      await storageDelete(avatarKey);
     } catch (error) {
-      console.error("[Account] Failed to delete stored media after account deletion:", error);
+      console.error("[Account] Failed to delete avatar during account deletion:", error);
     }
   }
+  try {
+    await deleteAvatarBlobsByUser(userId);
+  } catch (error) {
+    console.error("[Account] Failed to delete stored avatar blobs:", error);
+  }
+
+  // Conversations this user is part of, so we can also drop their messages.
+  const myConversations = await db.select({ id: conversations.id }).from(conversations).where(or(eq(conversations.participantAId, userId), eq(conversations.participantBId, userId)));
+  const conversationIds = myConversations.map((row) => row.id);
+
+  if (conversationIds.length) {
+    const mediaRows = await db.select({ mediaKey: chatMessages.mediaKey }).from(chatMessages).where(inArray(chatMessages.conversationId, conversationIds));
+    for (const row of mediaRows) {
+      if (!row.mediaKey) continue;
+      try {
+        await storageDelete(row.mediaKey);
+      } catch (error) {
+        console.error("[Account] Failed to delete chat media during account deletion:", error);
+      }
+    }
+    await db.delete(chatMessages).where(inArray(chatMessages.conversationId, conversationIds));
+    await db.delete(conversations).where(inArray(conversations.id, conversationIds));
+  }
+
+  await db.delete(reviewLikes).where(eq(reviewLikes.userId, userId));
+  await db.delete(reviewComments).where(eq(reviewComments.userId, userId));
+  await db.delete(notifications).where(or(eq(notifications.userId, userId), eq(notifications.actorId, userId)));
+  await db.delete(blocks).where(or(eq(blocks.userId, userId), eq(blocks.blockedUserId, userId)));
+  await db.delete(reports).where(eq(reports.reporterId, userId));
+  await db.delete(followRequests).where(or(eq(followRequests.requesterId, userId), eq(followRequests.targetId, userId)));
+  await db.delete(follows).where(or(eq(follows.followerId, userId), eq(follows.followingId, userId)));
+  await db.delete(authTokens).where(eq(authTokens.userId, userId));
+
+  await db.delete(reviews).where(eq(reviews.userId, userId));
+  await db.delete(mediaStatuses).where(eq(mediaStatuses.userId, userId));
+  await db.delete(userData).where(eq(userData.userId, userId));
+  await db.delete(users).where(eq(users.id, userId));
 }
 
 
@@ -1026,21 +941,19 @@ export async function listConversations(userId: number) {
   const rows = await db.select().from(conversations)
     .where(or(eq(conversations.participantAId, userId), eq(conversations.participantBId, userId)))
     .orderBy(desc(conversations.updatedAt));
-
-  // Resolve each conversation concurrently instead of serially. A slow query
-  // for one contact must not hold up the entire chat list.
-  const results = await Promise.all(rows.map(async (conversation) => {
+  const result = [];
+  for (const conversation of rows) {
     const otherUserId = conversation.participantAId === userId ? conversation.participantBId : conversation.participantAId;
-    if (await isBlockedEitherWay(db, userId, otherUserId)) return null;
+    if (await isBlockedEitherWay(db, userId, otherUserId)) continue;
     const [person, lastRows, unreadRows] = await Promise.all([
       db.select({ id: users.id, name: users.name, username: userData.username, bio: userData.bio, avatarUrl: userData.avatarUrl }).from(users).leftJoin(userData, eq(userData.userId, users.id)).where(eq(users.id, otherUserId)).limit(1),
       db.select().from(chatMessages).where(and(eq(chatMessages.conversationId, conversation.id), isNull(chatMessages.deletedAt))).orderBy(desc(chatMessages.createdAt)).limit(1),
       db.select({ id: chatMessages.id }).from(chatMessages).where(and(eq(chatMessages.conversationId, conversation.id), eq(chatMessages.senderId, otherUserId), isNull(chatMessages.readAt), isNull(chatMessages.deletedAt))),
     ]);
-    if (!person[0]) return null;
-    return { conversationId: conversation.id, otherUserId, otherUser: person[0], lastMessage: lastRows[0] ?? null, unreadCount: unreadRows.length, updatedAt: conversation.updatedAt };
-  }));
-  return results.filter((item): item is NonNullable<typeof item> => item !== null);
+    if (!person[0]) continue;
+    result.push({ conversationId: conversation.id, otherUserId, otherUser: person[0], lastMessage: lastRows[0] ?? null, unreadCount: unreadRows.length, updatedAt: conversation.updatedAt });
+  }
+  return result;
 }
 
 export async function createChatMessage(input: Omit<InsertChatMessage, "id" | "createdAt">, _recipientId: number) {
@@ -1061,31 +974,14 @@ export async function createChatMessage(input: Omit<InsertChatMessage, "id" | "c
 export async function updateChatMessage(userId: number, messageId: number, text: string) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  const existing = (await db.select({ id: chatMessages.id, conversationId: chatMessages.conversationId })
-    .from(chatMessages)
-    .where(and(eq(chatMessages.id, messageId), eq(chatMessages.senderId, userId), isNull(chatMessages.deletedAt), isNull(chatMessages.mediaType)))
-    .limit(1))[0];
-  if (!existing) throw new Error("Message not found or cannot be edited");
-  await db.update(chatMessages).set({ text: text.trim() })
-    .where(and(eq(chatMessages.id, messageId), eq(chatMessages.senderId, userId), isNull(chatMessages.deletedAt), isNull(chatMessages.mediaType)));
-  await db.update(conversations).set({ updatedAt: new Date() }).where(eq(conversations.id, existing.conversationId));
+  const result = await db.update(chatMessages).set({ text: text.trim() }).where(and(eq(chatMessages.id, messageId), eq(chatMessages.senderId, userId), isNull(chatMessages.deletedAt), isNull(chatMessages.mediaType)));
   return { success: true } as const;
 }
 
 export async function deleteChatMessage(userId: number, messageId: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  const existing = (await db.select({ id: chatMessages.id, conversationId: chatMessages.conversationId })
-    .from(chatMessages)
-    .where(and(eq(chatMessages.id, messageId), eq(chatMessages.senderId, userId), isNull(chatMessages.deletedAt)))
-    .limit(1))[0];
-  if (!existing) throw new Error("Message not found or cannot be deleted");
-  // Soft-delete so the message disappears from the conversation while keeping
-  // references from replies and preserving the message history integrity.
-  await db.update(chatMessages).set({ deletedAt: new Date() })
-    .where(and(eq(chatMessages.id, messageId), eq(chatMessages.senderId, userId), isNull(chatMessages.deletedAt)));
-  await db.update(conversations).set({ updatedAt: new Date() }).where(eq(conversations.id, existing.conversationId));
-  return { success: true } as const;
+  await db.delete(chatMessages).where(and(eq(chatMessages.id, messageId), eq(chatMessages.senderId, userId)));
 }
 
 export async function deleteConversation(userId: number, otherUserId: number) {
