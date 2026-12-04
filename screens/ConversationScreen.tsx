@@ -437,9 +437,6 @@ export default function ConversationScreen() {
             returnKeyType="send"
             onSubmitEditing={handleSend}
           />
-          <Pressable style={({ pressed }) => [styles.emojiBtn, pressed && styles.iconBtnPressed]} onPress={() => setText((current) => `${current}${current ? ' ' : ''}😊`)} accessibilityLabel="إضافة رمز تعبيري">
-            <Ionicons name="happy-outline" size={20} color={colors.textDim} />
-          </Pressable>
           {text.trim() ? <Pressable style={({ pressed }) => [styles.sendBtn, pressed && styles.sendBtnPressed]} onPress={handleSend} accessibilityLabel={editingMessage ? 'حفظ تعديل الرسالة' : 'إرسال الرسالة'} disabled={sendMessageMutation.isPending || updateMessageMutation.isPending}>
             <Ionicons name={editingMessage ? 'checkmark' : 'arrow-up'} size={19} color="#04120C" />
           </Pressable> : null}
