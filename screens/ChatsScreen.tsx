@@ -26,7 +26,7 @@ export default function ChatsScreen() {
     () => (remoteUsersQuery.data ?? []).map((item) => ({
       id: `remote-${item.id}`,
       username: item.username ?? `user${item.id}`,
-      displayName: item.name ?? item.username ?? 'مستخدم Blinkr',
+      displayName: item.name ?? 'مستخدم Blinkr',
       bio: item.bio ?? '',
       avatarUrl: item.avatarUrl,
       avatarColor: colors.accent,
