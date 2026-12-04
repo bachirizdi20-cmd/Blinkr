@@ -120,7 +120,7 @@ export default function BookDetailScreen() {
   if (detailQuery.isLoading && !fallbackBook) return <LoadingView />;
 
   if (detailQuery.isError && !fallbackBook) {
-    return <SafeAreaView style={styles.safe}><View style={styles.topBar}><Pressable onPress={() => navigation.goBack()} style={styles.iconButton}><Ionicons name="chevron-back" size={22} color={colors.text} /></Pressable></View><ApiErrorState message="تعذر تحميل تفاصيل الكتاب من Hardcover." onRetry={() => void detailQuery.refetch()} /></SafeAreaView>;
+    return <SafeAreaView style={styles.safe}><View style={styles.topBar}><Pressable onPress={() => navigation.goBack()} style={styles.iconButton}><Ionicons name="chevron-back" size={22} color={colors.text} /></Pressable></View><ApiErrorState message="تعذر تحميل تفاصيل الكتاب الآن." onRetry={() => void detailQuery.refetch()} /></SafeAreaView>;
   }
 
   const info = [
@@ -143,7 +143,7 @@ export default function BookDetailScreen() {
           fallbackIcon="book-outline"
           metadata={info}
           scoreText={book.ratingsAverage != null && book.ratingsCount > 0 ? `${book.ratingsAverage.toFixed(1)} / 5` : null}
-          scoreLabel={book.ratingsCount > 0 ? `Hardcover · ${book.ratingsCount.toLocaleString('ar')} تقييم` : undefined}
+          scoreLabel={book.ratingsCount > 0 ? `تقييمات القراء · ${book.ratingsCount.toLocaleString('ar')}` : undefined}
         >
           {book.authorNames.length > 0 ? <View style={styles.authorRow}>{book.authorNames.map((author) => <Pressable key={author} onPress={() => navigation.navigate('AuthorBooks', { authorName: author, excludeWorkId: workId })} accessibilityRole="button" accessibilityLabel={`عرض كتب ${author}`}><Text style={styles.authors}>{author}</Text></Pressable>)}</View> : <Text style={styles.muted}>المؤلف غير محدد</Text>}
         </ContentDetailHero>
