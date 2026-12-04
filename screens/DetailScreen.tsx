@@ -362,7 +362,6 @@ export default function DetailScreen() {
                     )}
                     <View style={styles.reviewAuthorBlock}>
                       <Text style={styles.reviewAuthor} numberOfLines={1}>{review.author}</Text>
-                      {!!review.authorUsername && <Text style={styles.reviewUsername} numberOfLines={1}>@{review.authorUsername}</Text>}
                     </View>
                     {review.rating !== null && (
                       <View style={styles.reviewRating}><Ionicons name="star" size={13} color={colors.gold} /><Text style={styles.reviewRatingText}>{review.rating}/10</Text></View>
