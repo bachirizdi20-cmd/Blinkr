@@ -197,7 +197,6 @@ export default function ProfileScreen() {
           <ProfileFavoriteRail
             items={likeItems}
             onOpen={(item) => openCatalogItem(navigation, item)}
-            onAddFavorite={() => navigation.navigate('Search', { mediaOnly: true })}
             horizontalPadding={0}
             availableWidthPadding={spacing.lg}
           />
