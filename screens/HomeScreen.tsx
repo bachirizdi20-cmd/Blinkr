@@ -372,7 +372,7 @@ function FeedReviewCard({
   row: FeedRow;
   index: number;
   onOpenDetail: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void;
-  onEditReview: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void;
+  onEditReview: (review: { mediaType: ReviewMediaType; mediaId: number; mediaSource?: 'hardcover'; title: string; posterPath: string | null }) => void;
   onChanged: () => void;
 }) {
   const { review, displayName, avatarUrl, likeCount, commentCount, likedByMe } = row;
