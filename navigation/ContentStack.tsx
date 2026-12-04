@@ -1,4 +1,5 @@
 import React from 'react';
+import { Platform } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ContentStackParamList } from './types';
 import DetailScreen from '../screens/DetailScreen';
@@ -80,8 +81,10 @@ export default function ContentStackNavigator({ initialRouteName, HomeComponent 
       <Stack.Screen name="ChatsMain" component={HomeComponent} options={{ headerShown: false }} />
       <Stack.Screen name="WatchlistMain" component={HomeComponent} options={{ headerShown: false }} />
       <Stack.Screen name="ProfileMain" component={HomeComponent} options={{ headerShown: false }} />
-      <Stack.Screen name="Detail" component={MovieOrSeriesDetailScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="BookDetail" component={BookDetailScreenRoute} options={{ headerShown: false }} />
+      {Platform.OS !== 'web' && <>
+        <Stack.Screen name="Detail" component={MovieOrSeriesDetailScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="BookDetail" component={BookDetailScreenRoute} options={{ headerShown: false }} />
+      </>}
       <Stack.Screen name="AuthorBooks" component={AuthorBooksScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ComicCreator" component={ComicCreatorScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Season" component={SeasonScreen} options={{ title: '' }} />
