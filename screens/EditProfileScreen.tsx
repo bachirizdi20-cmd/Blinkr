@@ -11,6 +11,8 @@ import { colors, fontSizes, radius, spacing } from '../lib/theme';
 import { trpc } from '../lib/trpc';
 import { isStoredMediaUrl, resolveMediaUrl } from '../lib/media-url';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
+import { ProfileFavoriteRail } from '../components/ProfileFavoriteRail';
+import { openCatalogItem } from '../lib/catalog-navigation';
 
 async function prepareAvatarDataUri(uri: string, width?: number, height?: number) {
   const maxSide = 512;
@@ -135,7 +137,8 @@ export default function EditProfileScreen() {
   };
 
   const previewUri = resolveMediaUrl(avatarUri);
-  const initials = (username.trim().slice(0, 2) || '؟').toUpperCase();
+  const favoriteItems = Object.values(lib.likes).sort((a, b) => b.likedAt - a.likedAt).slice(0, 5);
+  const initials = 'B';
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
@@ -169,6 +172,18 @@ export default function EditProfileScreen() {
             ) : null}
           </View>
 
+          <View style={styles.favoritesSection}>
+            <Text style={styles.label}>المفضلات</Text>
+            <ProfileFavoriteRail
+              items={favoriteItems}
+              onOpen={(item) => openCatalogItem(navigation as any, item)}
+              onAddFavorite={() => navigation.navigate('Search' as never, { mediaOnly: true } as never)}
+              horizontalPadding={0}
+              availableWidthPadding={spacing.lg}
+            />
+            <Text style={styles.favoritesHint}>اختر الأعمال التي تريد إبرازها في ملفك الشخصي</Text>
+          </View>
+
           {accountQuery.data?.storageConfigured === false ? (
             <View style={styles.warningBox}>
               <Ionicons name="warning-outline" size={18} color={colors.gold} />
@@ -191,18 +206,6 @@ export default function EditProfileScreen() {
               </Pressable>
             ))}
           </View>
-
-          <Text style={styles.label}>اسم المستخدم</Text>
-          <TextInput
-            style={styles.input}
-            value={username}
-            onChangeText={setUsername}
-            placeholder="اسم المستخدم"
-            placeholderTextColor={colors.textFaint}
-            autoCapitalize="none"
-            maxLength={64}
-            textAlign="right"
-          />
 
           <Text style={styles.label}>نبذة عنك</Text>
           <TextInput
@@ -231,6 +234,8 @@ const styles = StyleSheet.create({
   headerTitle: { color: colors.text, fontSize: fontSizes.md, fontWeight: '800', writingDirection: 'rtl' },
   content: { padding: spacing.lg, paddingBottom: spacing.xxl },
   avatarPreview: { alignItems: 'center', marginBottom: spacing.xl },
+  favoritesSection: { marginBottom: spacing.xl },
+  favoritesHint: { color: colors.textFaint, fontSize: fontSizes.xs, textAlign: 'right', marginTop: spacing.sm },
   avatarButton: { position: 'relative' },
   avatar: { width: 104, height: 104, borderRadius: 52 },
   avatarFallback: { alignItems: 'center', justifyContent: 'center' },
