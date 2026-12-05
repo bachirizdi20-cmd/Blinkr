@@ -172,14 +172,14 @@ export default function HomeScreen() {
         title: 'الأفلام الرائجة',
         data: movieItems,
         loading,
-        seeAll: () => navigation.navigate('CategoryList', { title: 'الأفلام الرائجة', feed: { kind: 'movieList', list: 'popular' } }),
+        seeAll: () => navigation.navigate('CategoryList', { title: 'الأفلام الرائجة', feed: { kind: 'moviesAndAnime' } }),
       },
       {
         key: 'tv_popular',
         title: 'المسلسلات الرائجة',
         data: seriesItems,
         loading,
-        seeAll: () => navigation.navigate('CategoryList', { title: 'المسلسلات الرائجة', feed: { kind: 'tvList', list: 'popular' } }),
+        seeAll: () => navigation.navigate('CategoryList', { title: 'المسلسلات الرائجة', feed: { kind: 'seriesAndAnime' } }),
       },
       {
         key: 'tv_top',
