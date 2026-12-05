@@ -20,38 +20,158 @@ type Props = {
   onToggleInProgress?: () => void;
 };
 
-export default function DetailActionBar({ completed, inList, completionLabel, listLabel, onReview, onToggleList, onToggleCompleted, rating, onRatingChange, inProgress = false, inProgressLabel, startProgressLabel, onToggleInProgress }: Props) {
+export default function DetailActionBar({
+  completed,
+  inList,
+  completionLabel,
+  listLabel,
+  onReview,
+  onToggleList,
+  onToggleCompleted,
+  rating,
+  onRatingChange,
+  inProgress = false,
+  inProgressLabel,
+  startProgressLabel,
+  onToggleInProgress,
+}: Props) {
   return (
     <View style={styles.card}>
+      <View style={styles.ratingBlock}>
+        <Text style={styles.ratingCaption}>تقييمك</Text>
+        <FiveStarRating rating={rating} onChange={onRatingChange} size={25} />
+      </View>
+
       <View style={styles.actionsRow}>
-        <Action icon="create-outline" label="تسجيل مراجعة" onPress={onReview} />
-        <Action icon={inList ? 'bookmark' : 'bookmark-outline'} label={listLabel} active={inList} onPress={onToggleList} />
-        <Action icon={completed ? 'checkmark-circle' : 'checkmark-circle-outline'} label={completionLabel} active={completed} onPress={onToggleCompleted} />
+        <Action
+          icon={completed ? 'checkmark-circle' : 'checkmark-circle-outline'}
+          label={completionLabel}
+          active={completed}
+          onPress={onToggleCompleted}
+        />
+        {onToggleInProgress && inProgressLabel ? (
+          <Action
+            icon={inProgress ? 'play-circle' : 'play-circle-outline'}
+            label={inProgress ? inProgressLabel : (startProgressLabel ?? inProgressLabel)}
+            active={inProgress}
+            onPress={onToggleInProgress}
+          />
+        ) : null}
+        <Action
+          icon={inList ? 'bookmark' : 'bookmark-outline'}
+          label={listLabel}
+          active={inList}
+          onPress={onToggleList}
+        />
       </View>
-      <View style={styles.ratingRow}>
-        <View style={styles.ratingHeading}><FiveStarRating rating={rating} onChange={onRatingChange} size={22} /></View>
-      </View>
-      {onToggleInProgress && inProgressLabel ? <Pressable style={[styles.progressButton, inProgress && styles.progressButtonActive]} onPress={onToggleInProgress} accessibilityRole="button" accessibilityLabel={inProgress ? inProgressLabel : (startProgressLabel ?? inProgressLabel)}><Ionicons name={inProgress ? 'play-circle' : 'play-circle-outline'} size={18} color={inProgress ? colors.accent : colors.textDim} /><Text style={[styles.progressText, inProgress && styles.progressTextActive]}>{inProgress ? inProgressLabel : (startProgressLabel ?? inProgressLabel)}</Text></Pressable> : null}
+
+      <Pressable
+        style={({ pressed }) => [styles.reviewButton, pressed && styles.pressed]}
+        onPress={onReview}
+        accessibilityRole="button"
+        accessibilityLabel="اكتب مراجعة"
+      >
+        <Ionicons name="create-outline" size={21} color={colors.bg} />
+        <Text style={styles.reviewButtonText}>اكتب مراجعة</Text>
+      </Pressable>
     </View>
   );
 }
 
-function Action({ icon, label, active, onPress }: { icon: React.ComponentProps<typeof Ionicons>['name']; label: string; active?: boolean; onPress: () => void }) {
-  return <Pressable style={({ pressed }) => [styles.action, active && styles.actionActive, pressed && styles.pressed]} onPress={onPress} accessibilityRole="button" accessibilityLabel={label}><Ionicons name={icon} size={25} color={active ? colors.accent : colors.text} /><Text style={[styles.actionLabel, active && styles.actionLabelActive]}>{label}</Text></Pressable>;
+function Action({
+  icon,
+  label,
+  active,
+  onPress,
+}: {
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+  label: string;
+  active?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.action, active && styles.actionActive, pressed && styles.pressed]}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      <Ionicons name={icon} size={25} color={active ? colors.accent : colors.text} />
+      <Text style={[styles.actionLabel, active && styles.actionLabelActive]}>{label}</Text>
+    </Pressable>
+  );
 }
 
 const styles = StyleSheet.create({
-  card: { marginTop: spacing.lg, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  actionsRow: { flexDirection: 'row-reverse', gap: spacing.xs },
-  action: { flex: 1, minHeight: 78, alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 3, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderLight, backgroundColor: colors.surfaceHigh },
-  actionActive: { borderColor: colors.accent, backgroundColor: 'rgba(51,214,166,0.10)' },
-  actionLabel: { color: colors.textDim, fontSize: 11, lineHeight: 16, textAlign: 'center', fontWeight: '800', writingDirection: 'rtl' },
-  actionLabelActive: { color: colors.accent },
-  ratingRow: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.border },
-  ratingHeading: { alignItems: 'center', gap: spacing.sm },
-  progressButton: { minHeight: 42, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, marginTop: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surfaceHigh, borderWidth: 1, borderColor: colors.borderLight },
-  progressButtonActive: { borderColor: colors.accent, backgroundColor: 'rgba(51,214,166,0.08)' },
-  progressText: { color: colors.textDim, fontSize: fontSizes.sm, fontWeight: '800' },
-  progressTextActive: { color: colors.accent },
-  pressed: { opacity: 0.72 },
+  card: {
+    marginTop: spacing.lg,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  ratingBlock: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    paddingBottom: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  ratingCaption: {
+    color: colors.textDim,
+    fontSize: fontSizes.xs,
+    fontWeight: '800',
+  },
+  actionsRow: {
+    flexDirection: 'row-reverse',
+    gap: spacing.xs,
+    paddingTop: spacing.md,
+  },
+  action: {
+    flex: 1,
+    minHeight: 76,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: 3,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    backgroundColor: colors.surfaceHigh,
+  },
+  actionActive: {
+    borderColor: colors.accent,
+    backgroundColor: 'rgba(51,214,166,0.10)',
+  },
+  actionLabel: {
+    color: colors.textDim,
+    fontSize: 11,
+    lineHeight: 16,
+    textAlign: 'center',
+    fontWeight: '800',
+    writingDirection: 'rtl',
+  },
+  actionLabelActive: {
+    color: colors.accent,
+  },
+  reviewButton: {
+    minHeight: 50,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.accent,
+  },
+  reviewButtonText: {
+    color: colors.bg,
+    fontSize: fontSizes.md,
+    fontWeight: '900',
+  },
+  pressed: {
+    opacity: 0.72,
+  },
 });
