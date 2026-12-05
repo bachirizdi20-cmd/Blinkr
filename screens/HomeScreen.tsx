@@ -68,9 +68,6 @@ export default function HomeScreen() {
   const [cachedComics, setCachedComics] = useState<ComicSummary[]>([]);
   const [trending, setTrending] = useState<NormalizedItem[]>([]);
   const [moviePopular, setMoviePopular] = useState<NormalizedItem[]>([]);
-  const [movieTop, setMovieTop] = useState<NormalizedItem[]>([]);
-  const [movieUpcoming, setMovieUpcoming] = useState<NormalizedItem[]>([]);
-  const [movieNowPlaying, setMovieNowPlaying] = useState<NormalizedItem[]>([]);
   const [tvPopular, setTvPopular] = useState<NormalizedItem[]>([]);
   const [tvTop, setTvTop] = useState<NormalizedItem[]>([]);
   const [tvAiring, setTvAiring] = useState<NormalizedItem[]>([]);
@@ -123,23 +120,20 @@ export default function HomeScreen() {
       ]);
       const primaryFailures = applyBatch(primary, [setMoviePopular, setTvPopular, (items) => setTrending(items)]);
 
-      // Load secondary collections after the primary rows are ready, avoiding a
-      // ten-request burst that delays the first useful content on slower phones.
+      // Load only the remaining series and anime collections. Anime is merged
+      // into its matching movie/series row below, rather than shown separately.
       const secondary = await Promise.allSettled([
-        fetchMovieList('top_rated', 1),
-        fetchMovieList('upcoming', 1),
-        fetchMovieList('now_playing', 1),
         fetchTVList('top_rated', 1),
         fetchTVList('airing_today', 1),
         fetchAnime('tv', 1),
         fetchAnime('movie', 1),
       ]);
       const secondaryFailures = applyBatch(secondary, [
-        setMovieTop, setMovieUpcoming, setMovieNowPlaying, setTvTop, setTvAiring, setAnimeTv, setAnimeMovie,
+        setTvTop, setTvAiring, setAnimeTv, setAnimeMovie,
       ]);
       setLoading(false);
       setRefreshing(false);
-      if (primaryFailures + secondaryFailures === 10) setError('تعذر تحميل العناوين الآن. اسحب الشاشة لإعادة المحاولة.');
+      if (primaryFailures + secondaryFailures === 7) setError('تعذر تحميل العناوين الآن. اسحب الشاشة لإعادة المحاولة.');
       else if (primaryFailures + secondaryFailures > 0) setError('تعذر تحميل بعض الأقسام؛ ستبقى الأقسام المتاحة ظاهرة. اسحب الشاشة لإعادة المحاولة.');
     } catch {
       setError('تعذر الاتصال بخدمة العناوين الآن.');
@@ -168,50 +162,24 @@ export default function HomeScreen() {
   const bookItems = ((bookTrendingQuery.data ?? cachedBooks) as BookSummary[]).filter((book) => Boolean(book.coverUrl));
   const comicItems = ((comicTrendingQuery.data ?? cachedComics) as ComicSummary[]).filter((comic) => Boolean(comic.coverUrl));
   const hero = visibleTrending.find((item) => item.mediaType === 'movie') ?? visibleTrending[0];
+  const movieItems = useMemo(() => Array.from(new Map([...moviePopular, ...animeMovie].map((item) => [item.id, item])).values()), [moviePopular, animeMovie]);
+  const seriesItems = useMemo(() => Array.from(new Map([...tvPopular, ...animeTv].map((item) => [item.id, item])).values()), [tvPopular, animeTv]);
 
   const sections: SectionData[] = useMemo(
     () => [
       {
         key: 'movie_popular',
         title: 'الأفلام الرائجة',
-        data: moviePopular,
+        data: movieItems,
         loading,
-        seeAll: () => navigation.navigate('CategoryList', { title: 'الأفلام الرائجة', feed: { kind: 'movieList', list: 'popular' } }),
+        seeAll: () => navigation.navigate('CategoryList', { title: 'الأفلام الرائجة', feed: { kind: 'moviesAndAnime' } }),
       },
       {
         key: 'tv_popular',
         title: 'المسلسلات الرائجة',
-        data: tvPopular,
+        data: seriesItems,
         loading,
-        seeAll: () => navigation.navigate('CategoryList', { title: 'المسلسلات الرائجة', feed: { kind: 'tvList', list: 'popular' } }),
-      },
-      {
-        key: 'anime_tv',
-        title: 'مسلسلات الأنمي الرائجة',
-        data: animeTv,
-        loading,
-        seeAll: () => navigation.navigate('CategoryList', { title: 'مسلسلات الأنمي الرائجة', feed: { kind: 'anime', media: 'tv' } }),
-      },
-      {
-        key: 'now_playing',
-        title: 'في دور العرض',
-        data: movieNowPlaying,
-        loading,
-        seeAll: () => navigation.navigate('CategoryList', { title: 'في دور العرض', feed: { kind: 'movieList', list: 'now_playing' } }),
-      },
-      {
-        key: 'anime_movie',
-        title: 'أفلام أنمي',
-        data: animeMovie,
-        loading,
-        seeAll: () => navigation.navigate('CategoryList', { title: 'أفلام أنمي', feed: { kind: 'anime', media: 'movie' } }),
-      },
-      {
-        key: 'movie_top',
-        title: 'الأفلام الأعلى تقييمًا',
-        data: movieTop,
-        loading,
-        seeAll: () => navigation.navigate('CategoryList', { title: 'الأفلام الأعلى تقييمًا', feed: { kind: 'movieList', list: 'top_rated' } }),
+        seeAll: () => navigation.navigate('CategoryList', { title: 'المسلسلات الرائجة', feed: { kind: 'seriesAndAnime' } }),
       },
       {
         key: 'tv_top',
@@ -227,15 +195,8 @@ export default function HomeScreen() {
         loading,
         seeAll: () => navigation.navigate('CategoryList', { title: 'يُعرض اليوم', feed: { kind: 'tvList', list: 'airing_today' } }),
       },
-      {
-        key: 'upcoming',
-        title: 'أفلام قادمة',
-        data: movieUpcoming,
-        loading,
-        seeAll: () => navigation.navigate('CategoryList', { title: 'أفلام قادمة', feed: { kind: 'movieList', list: 'upcoming' } }),
-      },
     ],
-    [moviePopular, tvPopular, animeTv, movieNowPlaying, animeMovie, movieTop, tvTop, tvAiring, movieUpcoming, loading]
+    [movieItems, seriesItems, tvTop, tvAiring, loading]
   );
 
   const visibleSections = sections;
@@ -278,23 +239,28 @@ export default function HomeScreen() {
 
         <View style={styles.bookSection}>
           <View style={styles.bookSectionHeader}>
-            <View><Text style={styles.bookSectionTitle}>الكتب الرائجة</Text></View>
-            <Pressable onPress={() => navigation.navigate('Search', { booksTrending: true })}><Text style={styles.bookSectionMore}>عرض الكل</Text></Pressable>
+            <View><Text style={styles.bookSectionTitle}>الكتب والكوميك الرائجة</Text></View>
+            <Pressable onPress={() => navigation.navigate('Search')}><Text style={styles.bookSectionMore}>عرض الكل</Text></Pressable>
           </View>
-          {bookTrendingQuery.isLoading && bookItems.length === 0 ? <View style={styles.bookLoading}><ActivityIndicator color={colors.accent} size="large" /></View>
-            : bookTrendingQuery.isError && bookItems.length === 0 ? <Pressable onPress={() => bookTrendingQuery.refetch()} style={styles.bookError}><Text style={styles.bookErrorText}>تعذر تحميل الكتب — اضغط لإعادة المحاولة.</Text></Pressable>
-            : <FlatList data={bookItems} horizontal showsHorizontalScrollIndicator={false} keyExtractor={(book) => `book-${book.workId}`} contentContainerStyle={styles.bookList} ListEmptyComponent={<View style={styles.bookLoading}><Text style={styles.bookLoadingText}>لا توجد كتب بأغلفة متاحة حاليًا.</Text></View>} renderItem={({ item }) => <BookCard book={item} width={112} onPress={() => navigation.navigate('BookDetail', { workId: item.workId, book: item })} />} />}
+          {bookTrendingQuery.isLoading && comicTrendingQuery.isLoading && bookItems.length === 0 && comicItems.length === 0 ? <View style={styles.bookLoading}><ActivityIndicator color={colors.accent} size="large" /></View>
+            : bookTrendingQuery.isError && comicTrendingQuery.isError && bookItems.length === 0 && comicItems.length === 0 ? <Pressable onPress={() => { void bookTrendingQuery.refetch(); void comicTrendingQuery.refetch(); }} style={styles.bookError}><Text style={styles.bookErrorText}>تعذر تحميل الكتب والكوميك — اضغط لإعادة المحاولة.</Text></Pressable>
+            : <FlatList
+                data={[...bookItems.map((item) => ({ kind: 'book' as const, item })), ...comicItems.map((item) => ({ kind: 'comic' as const, item }))]}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                keyExtractor={(entry) => entry.kind === 'book' ? `book-${entry.item.workId}` : `comic-${entry.item.id}`}
+                contentContainerStyle={styles.bookList}
+                ListEmptyComponent={<View style={styles.bookLoading}><Text style={styles.bookLoadingText}>لا توجد كتب أو كوميك بأغلفة متاحة حاليًا.</Text></View>}
+                renderItem={({ item: entry }) => entry.kind === 'book'
+                  ? <BookCard book={entry.item} width={112} onPress={() => navigation.navigate('BookDetail', { workId: entry.item.workId, book: entry.item })} />
+                  : <ComicCard comic={entry.item} width={112} onPress={() => navigation.navigate('ComicDetail', { id: entry.item.id, comic: entry.item })} />}
+              />}
         </View>
 
         {error ? <ApiErrorState message={error} onRetry={load} /> : null}
         {visibleSections.filter((section) => section.key === 'movie_popular' || section.key === 'tv_popular').map((s) => (
           <SectionRow key={s.key} title={s.title} data={s.data} loading={s.loading} onSeeAll={s.seeAll} onItemPress={openDetail} />
         ))}
-
-        <View style={styles.bookSection}>
-          <View style={styles.bookSectionHeader}><View><Text style={styles.bookSectionTitle}>الكوميك الرائجة</Text><Text style={styles.bookSectionSubtitle}>{comicItems.length.toLocaleString('ar')} كوميك</Text></View><Pressable onPress={() => navigation.navigate('Search', { comicsTrending: true })}><Text style={styles.bookSectionMore}>عرض الكل</Text></Pressable></View>
-          {comicTrendingQuery.isLoading && comicItems.length === 0 ? <View style={styles.bookLoading}><ActivityIndicator color={colors.accent} size="large" /></View> : comicTrendingQuery.isError && comicItems.length === 0 ? <Pressable onPress={() => comicTrendingQuery.refetch()} style={styles.bookError}><Text style={styles.bookErrorText}>تعذر تحميل الكوميك — اضغط لإعادة المحاولة.</Text></Pressable> : <FlatList data={comicItems} horizontal showsHorizontalScrollIndicator={false} keyExtractor={(comic) => `comic-${comic.id}`} contentContainerStyle={styles.bookList} ListEmptyComponent={<View style={styles.bookLoading}><Text style={styles.bookLoadingText}>لا توجد كوميك بأغلفة متاحة حاليًا.</Text></View>} renderItem={({ item }) => <ComicCard comic={item} width={112} onPress={() => navigation.navigate('ComicDetail', { id: item.id, comic: item })} />} />}
-        </View>
 
         {visibleSections.filter((section) => section.key !== 'movie_popular' && section.key !== 'tv_popular').map((s) => (
           <SectionRow key={s.key} title={s.title} data={s.data} loading={s.loading} onSeeAll={s.seeAll} onItemPress={openDetail} />

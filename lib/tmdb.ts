@@ -297,6 +297,8 @@ export type FeedDescriptor =
   | { kind: 'movieList'; list: 'popular' | 'top_rated' | 'now_playing' | 'upcoming' }
   | { kind: 'tvList'; list: 'popular' | 'top_rated' | 'on_the_air' | 'airing_today' }
   | { kind: 'anime'; media: 'movie' | 'tv' }
+  | { kind: 'moviesAndAnime' }
+  | { kind: 'seriesAndAnime' }
   | { kind: 'genre'; media: 'movie' | 'tv'; genreId: number };
 
 export async function fetchFeedPage(descriptor: FeedDescriptor, page: number): Promise<FeedPage> {
@@ -309,6 +311,22 @@ export async function fetchFeedPage(descriptor: FeedDescriptor, page: number): P
       return fetchTVList(descriptor.list, page);
     case 'anime':
       return fetchAnime(descriptor.media, page);
+    case 'moviesAndAnime': {
+      const [movies, anime] = await Promise.all([fetchMovieList('popular', page), fetchAnime('movie', page)]);
+      return {
+        results: Array.from(new Map([...movies.results, ...anime.results].map((item) => [item.id, item])).values()),
+        page,
+        totalPages: Math.max(movies.totalPages, anime.totalPages),
+      };
+    }
+    case 'seriesAndAnime': {
+      const [series, anime] = await Promise.all([fetchTVList('popular', page), fetchAnime('tv', page)]);
+      return {
+        results: Array.from(new Map([...series.results, ...anime.results].map((item) => [item.id, item])).values()),
+        page,
+        totalPages: Math.max(series.totalPages, anime.totalPages),
+      };
+    }
     case 'genre':
       return fetchGenreList(descriptor.media, descriptor.genreId, page);
   }
