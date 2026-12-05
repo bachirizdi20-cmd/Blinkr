@@ -16,6 +16,7 @@ import { sendAuthEmail } from "./email";
 import { verifyFirebaseIdToken } from "./_core/firebase-auth";
 import { HardcoverError, getHardcoverAuthorBooks, getHardcoverBook, getHardcoverSimilarBooks, getHardcoverTrendingBooks, searchHardcoverBooks } from "./hardcover";
 import { ComicVineError, getComicVineComic, getSimilarComicVine, getTrendingComicVine, searchComicVine } from "./comic-vine";
+import { getHistoryPerson, HumansOfHistoryError, searchHistoryPeople } from "./humans-of-history";
 
 const tmdbPathSchema = z.string().regex(
   /^\/(?:trending|movie|tv|discover|genre|search|person|authentication)(?:\/[A-Za-z0-9_,-]+)*$/,
@@ -453,6 +454,39 @@ export const appRouter = router({
       try { return await getSimilarComicVine(input.id, input.title, input.publisher ?? null, input.limit); }
       catch (error) { throw new TRPCError({ code: "BAD_GATEWAY", message: error instanceof ComicVineError ? error.message : "تعذر تحميل الكوميك المشابهة." }); }
     }),
+  }),
+  history: router({
+    search: publicProcedure
+      .input(z.object({
+        query: z.string().trim().max(120).optional(),
+        era: z.enum(["ancient", "medieval", "early-modern", "modern", "contemporary"]).optional(),
+        occupation: z.string().trim().max(80).optional(),
+        category: z.string().trim().max(80).optional(),
+        page: z.number().int().min(1).max(1000).default(1),
+        limit: z.number().int().min(1).max(25).default(25),
+      }))
+      .query(async ({ input }) => {
+        try {
+          return await searchHistoryPeople(input);
+        } catch (error) {
+          if (error instanceof HumansOfHistoryError) {
+            throw new TRPCError({ code: error.status === 404 ? "NOT_FOUND" : error.status === 429 ? "TOO_MANY_REQUESTS" : "BAD_GATEWAY", message: error.message });
+          }
+          throw new TRPCError({ code: "BAD_GATEWAY", message: "تعذر البحث في الأرشيف التاريخي." });
+        }
+      }),
+    person: publicProcedure
+      .input(z.object({ slug: z.string().trim().min(1).max(160) }))
+      .query(async ({ input }) => {
+        try {
+          return await getHistoryPerson(input.slug);
+        } catch (error) {
+          if (error instanceof HumansOfHistoryError) {
+            throw new TRPCError({ code: error.status === 404 ? "NOT_FOUND" : error.status === 429 ? "TOO_MANY_REQUESTS" : "BAD_GATEWAY", message: error.message });
+          }
+          throw new TRPCError({ code: "BAD_GATEWAY", message: "تعذر تحميل بيانات الشخصية التاريخية." });
+        }
+      }),
   }),
   tmdb: router({
     get: publicProcedure

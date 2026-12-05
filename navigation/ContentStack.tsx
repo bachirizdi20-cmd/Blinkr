@@ -8,6 +8,7 @@ import ComicDetailScreen from '../screens/ComicDetailScreen';
 import ComicCreatorScreen from '../screens/ComicCreatorScreen';
 import SeasonScreen from '../screens/SeasonScreen';
 import PersonScreen from '../screens/PersonScreen';
+import HistoryPersonScreen from '../screens/HistoryPersonScreen';
 import CategoryListScreen from '../screens/CategoryListScreen';
 import ListsScreen from '../screens/ListsScreen';
 import ListDetailScreen from '../screens/ListDetailScreen';
@@ -58,6 +59,7 @@ export default function ContentStackNavigator({ initialRouteName, HomeComponent 
       <Stack.Screen name="ComicCreator" component={ComicCreatorScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Season" component={SeasonScreen} options={{ title: '' }} />
       <Stack.Screen name="Person" component={PersonScreen} options={{ title: '' }} />
+      <Stack.Screen name="HistoryPerson" component={HistoryPersonScreen} options={{ headerShown: false }} />
       <Stack.Screen name="CategoryList" component={CategoryListScreen} options={({ route }: any) => ({ title: route.params?.title ?? '' })} />
       <Stack.Screen name="Search" component={SearchScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Conversation" component={ConversationScreen} options={{ headerShown: false }} />
