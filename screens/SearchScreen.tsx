@@ -48,7 +48,6 @@ export default function SearchScreen() {
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const recentSearchesRef = useRef<string[]>([]);
   const setRecent = (items: string[]) => { recentSearchesRef.current = items; setRecentSearches(items); };
-  const [searchFocused, setSearchFocused] = useState(false);
   const [bookPage, setBookPage] = useState(1);
   const [bookResults, setBookResults] = useState<BookSummary[]>([]);
   const [comicPage, setComicPage] = useState(1);
@@ -119,7 +118,6 @@ export default function SearchScreen() {
     setTab(booksTrending ? 'books' : comicsTrending ? 'comics' : mediaOnly ? 'movies' : 'all');
     setQuery('');
     setDebouncedQuery('');
-    setSearchFocused(false);
   }, [mediaOnly, booksTrending, comicsTrending]);
 
   useEffect(() => {
@@ -210,21 +208,13 @@ export default function SearchScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       {booksTrending || comicsTrending ? <Text style={styles.header}>{booksTrending ? 'الكتب الرائجة عالميًا' : 'الكوميكس الرائجة'}</Text> : null}
-      {!booksTrending && !comicsTrending ? <View style={styles.searchBar}><Ionicons name="search" size={19} color={colors.textFaint} /><TextInput style={styles.input} placeholder={mediaOnly ? 'ابحث عن فيلم أو مسلسل' : 'ابحث في Blinkr...'} placeholderTextColor={colors.textFaint} value={query} onChangeText={updateQuery} onFocus={() => setSearchFocused(true)} onSubmitEditing={() => { commitSearch(query); setTab(mediaOnly ? 'movies' : 'all'); }} returnKeyType="search" autoCorrect={false} selectionColor={colors.accent} cursorColor={colors.accent} />{query ? <Pressable onPress={() => updateQuery('')} hitSlop={8}><Ionicons name="close-circle" size={18} color={colors.textFaint} /></Pressable> : null}</View> : null}
-      {searchFocused && !trimmed && recentSearches.length > 0 ? <View style={styles.recentPanel}><View style={styles.recentHeader}><Text style={styles.recentTitle}>عمليات البحث الأخيرة</Text><Pressable onPress={clearRecentSearches}><Text style={styles.clearRecent}>مسح الكل</Text></Pressable></View>{recentSearches.map((item) => <View key={item} style={styles.recentRow}><Pressable style={styles.recentSelect} onPress={() => { updateQuery(item); setTab(mediaOnly ? 'movies' : 'all'); commitSearch(item); }}><Ionicons name="time-outline" size={16} color={colors.textFaint} /><Text style={styles.recentText} numberOfLines={1}>{item}</Text></Pressable><Pressable onPress={() => removeRecentSearch(item)} hitSlop={8} accessibilityLabel={`حذف ${item} من عمليات البحث الأخيرة`}><Ionicons name="close" size={16} color={colors.textFaint} /></Pressable></View>)}</View> : null}
-      {!trimmed && !booksTrending && !comicsTrending ? (
-        <View style={styles.categoryGrid}>
-          {visibleTabs.map((item) => <Pressable key={item.key} onPress={() => { setTab(item.key); setSearchFocused(true); }} style={styles.categoryCard}>
-            <View style={styles.categoryIcon}><Ionicons name={item.icon} size={23} color={colors.accent} /></View>
-            <Text style={styles.categoryLabel}>{item.label}</Text>
-          </Pressable>)}
-        </View>
-      ) : (
+      {!booksTrending && !comicsTrending ? <View style={styles.searchBar}><Ionicons name="search" size={19} color={colors.textFaint} /><TextInput style={styles.input} placeholder={mediaOnly ? 'ابحث عن فيلم أو مسلسل' : 'ابحث عن فيلم، مسلسل، كتاب، كوميك أو شخص'} placeholderTextColor={colors.textFaint} value={query} onChangeText={updateQuery} onSubmitEditing={() => { commitSearch(query); setTab(mediaOnly ? 'movies' : 'all'); }} returnKeyType="search" autoCorrect={false} selectionColor={colors.accent} cursorColor={colors.accent} />{query ? <Pressable onPress={() => updateQuery('')} hitSlop={8}><Ionicons name="close-circle" size={18} color={colors.textFaint} /></Pressable> : null}</View> : null}
+      {trimmed.length >= 2 && !booksTrending && !comicsTrending ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
           <Pressable onPress={() => setTab('all')} style={[styles.tab, tab === 'all' && styles.tabActive]}><Text style={[styles.tabText, tab === 'all' && styles.tabTextActive]}>الكل</Text></Pressable>
           {visibleTabs.map((item) => <Pressable key={item.key} onPress={() => setTab(item.key)} style={[styles.tab, tab === item.key && styles.tabActive]}><Ionicons name={item.icon} size={14} color={tab === item.key ? colors.bg : colors.textDim} /><Text style={[styles.tabText, tab === item.key && styles.tabTextActive]}>{item.label}</Text></Pressable>)}
         </ScrollView>
-      )}
+      ) : null}
       {!shouldSearch && !booksTrending && !comicsTrending ? null : isLoading ? <View style={styles.center}><ActivityIndicator color={colors.accent} size="large" /><Text style={styles.loadingText}>{booksTrending ? 'جارٍ تحميل الكتب الرائجة…' : comicsTrending ? 'جارٍ تحميل الكوميكس الرائجة…' : 'جارٍ البحث…'}</Text></View> : fatalSearchError ? <ApiErrorState message={tab === 'history' ? 'تعذر تحميل الأرشيف التاريخي. تحقق من الاتصال ثم أعد المحاولة.' : comicsTrending ? 'تعذر تحميل الكوميكس الرائجة. تحقق من الاتصال ثم أعد المحاولة.' : 'تعذر إكمال تحميل الكتب الآن. تحقق من الاتصال ثم أعد المحاولة.'} onRetry={retrySearch} /> : (
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={retrySearch} tintColor={colors.accent} />} >
           {tab === 'all' && allHasError ? <View style={styles.partialError}><Text style={styles.partialErrorText}>تعذر تحميل بعض النتائج. يمكنك مراجعة النتائج المتاحة أو إعادة المحاولة.</Text><Pressable onPress={retrySearch} accessibilityRole="button"><Text style={styles.partialRetry}>إعادة المحاولة</Text></Pressable></View> : null}
