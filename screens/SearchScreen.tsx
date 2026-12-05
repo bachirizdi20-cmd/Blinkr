@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -24,10 +24,10 @@ import { useLibrary } from '../context/LibraryContext';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 type SearchRoute = RouteProp<ContentStackParamList, 'Search'>;
-type Tab = 'all' | 'people' | 'movies' | 'tv' | 'books' | 'comics' | 'reviews';
+type Tab = 'all' | 'people' | 'movies' | 'tv' | 'books' | 'comics' | 'reviews' | 'history';
 const tabs: { key: Tab; label: string }[] = [
   { key: 'all', label: 'الكل' }, { key: 'people', label: 'الأشخاص' }, { key: 'movies', label: 'الأفلام' },
-  { key: 'tv', label: 'المسلسلات' }, { key: 'books', label: 'الكتب' }, { key: 'comics', label: 'الكوميك' }, { key: 'reviews', label: 'المراجعات' },
+  { key: 'tv', label: 'المسلسلات' }, { key: 'books', label: 'الكتب' }, { key: 'comics', label: 'الكوميك' }, { key: 'reviews', label: 'المراجعات' }, { key: 'history', label: 'التاريخ' },
 ];
 
 export default function SearchScreen() {
@@ -68,6 +68,26 @@ export default function SearchScreen() {
   const trendingBooksQuery = trpc.books.trending.useQuery({ limit: 100 }, { enabled: booksTrending, retry: 1 });
   const trendingComicsQuery = trpc.comics.trending.useQuery({ limit: 20 }, { enabled: comicsTrending, retry: 1 });
   const comicsQuery = trpc.comics.search.useQuery({ query: debouncedQuery, page: comicPage, limit: 20 }, { enabled: shouldSearch && !mediaOnly && !comicsTrending && (tab === 'all' || tab === 'comics'), retry: 1 });
+  const historyQuery = trpc.history.search.useQuery(
+    { query: debouncedQuery.length >= 2 ? debouncedQuery : undefined, page: 1, limit: 25 },
+    { enabled: !mediaOnly && (tab === 'history' || (tab === 'all' && shouldSearch)), retry: 1 },
+  );
+  const historyPeople = historyQuery.data?.results ?? [];
+  const [historyFavorites, setHistoryFavorites] = useState<string[]>([]);
+  const historyFavoritesKey = '@blinkr/history-favorites';
+  useEffect(() => {
+    AsyncStorage.getItem(historyFavoritesKey).then((value) => {
+      if (!value) return;
+      try { const parsed = JSON.parse(value); if (Array.isArray(parsed)) setHistoryFavorites(parsed.filter((item): item is string => typeof item === 'string')); } catch { setHistoryFavorites([]); }
+    }).catch(() => undefined);
+  }, []);
+  const toggleHistoryFavorite = (slug: string) => {
+    setHistoryFavorites((current) => {
+      const next = current.includes(slug) ? current.filter((item) => item !== slug) : [...current, slug];
+      void AsyncStorage.setItem(historyFavoritesKey, JSON.stringify(next));
+      return next;
+    });
+  };
   const recentStorageKey = authUser ? `@blinkr/recent-searches/${authUser.id}` : null;
   const visibleTabs = booksTrending ? tabs.filter((item) => item.key === 'books') : comicsTrending ? tabs.filter((item) => item.key === 'comics') : mediaOnly ? tabs.filter((item) => item.key === 'movies' || item.key === 'tv') : tabs;
 
@@ -145,26 +165,27 @@ export default function SearchScreen() {
   const reviews = reviewsQuery.data ?? [];
   const books = booksTrending ? ((trendingBooksQuery.data ?? []) as BookSummary[]).filter((book) => Boolean(book.coverUrl)) : bookResults.filter((book) => Boolean(book.coverUrl));
   const comics = comicsTrending ? ((trendingComicsQuery.data ?? []) as ComicSummary[]).filter((comic) => Boolean(comic.coverUrl)) : comicResults;
-  const isRefreshing = booksTrending ? trendingBooksQuery.isRefetching : comicsTrending ? trendingComicsQuery.isRefetching : tab === 'people' ? peopleQuery.isRefetching : tab === 'reviews' ? reviewsQuery.isRefetching : tab === 'books' ? booksQuery.isRefetching : tab === 'comics' ? comicsQuery.isRefetching : false;
-  const isLoading = booksTrending ? trendingBooksQuery.isLoading : comicsTrending ? trendingComicsQuery.isLoading : tab === 'all'
+  const isRefreshing = booksTrending ? trendingBooksQuery.isRefetching : comicsTrending ? trendingComicsQuery.isRefetching : tab === 'history' ? historyQuery.isRefetching : tab === 'people' ? peopleQuery.isRefetching : tab === 'reviews' ? reviewsQuery.isRefetching : tab === 'books' ? booksQuery.isRefetching : tab === 'comics' ? comicsQuery.isRefetching : false;
+  const isLoading = booksTrending ? trendingBooksQuery.isLoading : comicsTrending ? trendingComicsQuery.isLoading : tab === 'history' ? historyQuery.isLoading : tab === 'all'
     ? mediaLoading || (booksQuery.isLoading && books.length === 0) || comicsQuery.isLoading || (Boolean(authUser) && (peopleQuery.isLoading || reviewsQuery.isLoading))
     : tab === 'people' ? peopleQuery.isLoading
       : tab === 'reviews' ? reviewsQuery.isLoading
         : tab === 'books' ? booksQuery.isLoading && books.length === 0
           : tab === 'comics' ? comicsQuery.isLoading
           : mediaLoading;
-  const hasError = booksTrending ? trendingBooksQuery.error : comicsTrending ? trendingComicsQuery.error : tab === 'people' ? peopleQuery.error
+  const hasError = booksTrending ? trendingBooksQuery.error : comicsTrending ? trendingComicsQuery.error : tab === 'history' ? historyQuery.error : tab === 'people' ? peopleQuery.error
     : tab === 'reviews' ? reviewsQuery.error
       : tab === 'books' ? booksQuery.error
         : tab === 'comics' ? comicsQuery.error
         : tab === 'movies' || tab === 'tv' ? mediaError
           : null;
-  const allHasError = Boolean(mediaError || booksQuery.error || trendingBooksQuery.error || trendingComicsQuery.error || comicsQuery.error || (authUser && (peopleQuery.error || reviewsQuery.error)));
-  const hasAnySearchResults = media.length > 0 || people.length > 0 || reviews.length > 0 || books.length > 0 || comics.length > 0;
+  const allHasError = Boolean(mediaError || booksQuery.error || trendingBooksQuery.error || trendingComicsQuery.error || comicsQuery.error || (shouldSearch && historyQuery.error) || (authUser && (peopleQuery.error || reviewsQuery.error)));
+  const hasAnySearchResults = media.length > 0 || people.length > 0 || reviews.length > 0 || books.length > 0 || comics.length > 0 || historyPeople.length > 0;
   const fatalSearchError = tab === 'all' ? allHasError && !hasAnySearchResults : Boolean(hasError) && (tab !== 'books' || books.length === 0) && (tab !== 'comics' || comics.length === 0);
   const retrySearch = () => {
     if (booksTrending) { void trendingBooksQuery.refetch(); return; }
     if (comicsTrending) { void trendingComicsQuery.refetch(); return; }
+    if (tab === 'history') { void historyQuery.refetch(); return; }
     if (tab === 'people') { void peopleQuery.refetch(); return; }
     if (tab === 'reviews') { void reviewsQuery.refetch(); return; }
     if (tab === 'books') { void booksQuery.refetch(); return; }
@@ -177,7 +198,8 @@ export default function SearchScreen() {
   };
   const showNoResults = !isLoading && !fatalSearchError && !(tab === 'all' && allHasError) && (tab === 'all'
     ? people.length === 0 && media.length === 0 && books.length === 0 && comics.length === 0 && reviews.length === 0
-    : tab === 'people' ? people.length === 0
+    : tab === 'history' ? historyPeople.length === 0
+      : tab === 'people' ? people.length === 0
       : tab === 'reviews' ? reviews.length === 0
         : tab === 'books' ? books.length === 0
           : tab === 'comics' ? comics.length === 0
@@ -191,7 +213,7 @@ export default function SearchScreen() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
         {visibleTabs.map((item) => <Pressable key={item.key} onPress={() => setTab(item.key)} style={[styles.tab, tab === item.key && styles.tabActive]}><Text style={[styles.tabText, tab === item.key && styles.tabTextActive]}>{item.label}</Text></Pressable>)}
       </ScrollView>
-      {!shouldSearch && !booksTrending && !comicsTrending ? <EmptyState icon="search-outline" title={mediaOnly ? 'ابحث عن فيلم أو مسلسل' : 'ابحث في Blinkr'} message={mediaOnly ? 'اكتب اسم الفيلم أو المسلسل الذي تريد إضافته إلى مفضلاتك.' : 'اعثر على الأشخاص والمراجعات والأفلام والمسلسلات والكتب.'} /> : isLoading ? <View style={styles.center}><ActivityIndicator color={colors.accent} size="large" /><Text style={styles.loadingText}>{booksTrending ? 'جارٍ تحميل الكتب الرائجة…' : comicsTrending ? 'جارٍ تحميل الكوميك الرائجة…' : 'جارٍ البحث…'}</Text></View> : fatalSearchError ? <ApiErrorState message={comicsTrending ? 'تعذر تحميل الكوميكس الرائجة. تحقق من الاتصال ثم أعد المحاولة.' : 'تعذر إكمال تحميل الكتب الآن. تحقق من الاتصال ثم أعد المحاولة.'} onRetry={retrySearch} /> : (
+      {!shouldSearch && !booksTrending && !comicsTrending ? <EmptyState icon="search-outline" title={mediaOnly ? 'ابحث عن فيلم أو مسلسل' : tab === 'history' ? 'اكتشف الشخصيات التاريخية' : 'ابحث في Blinkr'} message={mediaOnly ? 'اكتب اسم الفيلم أو المسلسل الذي تريد إضافته إلى مفضلاتك.' : tab === 'history' ? 'ابحث عن شخصيات تاريخية واقرأ سيرهم ومصادرهم من Humans of History.' : 'اعثر على الأشخاص والمراجعات والأفلام والمسلسلات والكتب.'} /> : isLoading ? <View style={styles.center}><ActivityIndicator color={colors.accent} size="large" /><Text style={styles.loadingText}>{booksTrending ? 'جارٍ تحميل الكتب الرائجة…' : comicsTrending ? 'جارٍ تحميل الكوميك الرائجة…' : 'جارٍ البحث…'}</Text></View> : fatalSearchError ? <ApiErrorState message={comicsTrending ? 'تعذر تحميل الكوميكس الرائجة. تحقق من الاتصال ثم أعد المحاولة.' : 'تعذر إكمال تحميل الكتب الآن. تحقق من الاتصال ثم أعد المحاولة.'} onRetry={retrySearch} /> : (
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={retrySearch} tintColor={colors.accent} />} >
           {tab === 'all' && allHasError ? <View style={styles.partialError}><Text style={styles.partialErrorText}>تعذر تحميل بعض النتائج. يمكنك مراجعة النتائج المتاحة أو إعادة المحاولة.</Text><Pressable onPress={retrySearch} accessibilityRole="button"><Text style={styles.partialRetry}>إعادة المحاولة</Text></Pressable></View> : null}
           {(tab === 'all' || tab === 'people') && people.length > 0 ? <Section title="الأشخاص" action={() => setTab('people')}><View>{people.slice(0, tab === 'people' ? 50 : 5).map((person: any) => <Pressable key={person.id} style={styles.personRow} onPress={() => navigation.navigate('UserProfile', { userId: String(person.id) })}><UserAvatar name={person.name || 'مستخدم Blinkr'} color={colors.accent} size={42} /><View style={styles.resultCopy}><Text style={styles.resultTitle}>{person.name || 'مستخدم Blinkr'}</Text>{person.bio ? <Text style={styles.resultSub} numberOfLines={1}>{person.bio}</Text> : null}</View><Ionicons name="chevron-forward" size={18} color={colors.textFaint} /></Pressable>)}</View></Section> : null}
@@ -202,6 +224,7 @@ export default function SearchScreen() {
           {tab === 'comics' && comicsQuery.data && comicPage < comicsQuery.data.totalPages ? <Pressable disabled={comicsQuery.isFetching} style={styles.loadMore} onPress={() => setComicPage((page) => page + 1)}>{comicsQuery.isFetching ? <ActivityIndicator color={colors.accent} /> : <Text style={styles.loadMoreText}>عرض المزيد من الكوميك</Text>}</Pressable> : null}
           {tab === 'books' && booksQuery.isFetching && !booksQuery.data && books.length > 0 ? <ActivityIndicator color={colors.accent} /> : null}
           {tab === 'books' && booksQuery.isError && books.length > 0 ? <Pressable onPress={() => void booksQuery.refetch()} accessibilityRole="button"><Text style={styles.inlineError}>تعذر تحميل المزيد من الكتب — اضغط لإعادة المحاولة.</Text></Pressable> : null}
+          {(tab === 'all' || tab === 'history') && historyPeople.length > 0 ? <Section title="شخصيات تاريخية" action={() => setTab('history')}><View>{historyPeople.slice(0, tab === 'all' ? 4 : 25).map((person: any) => <View key={person.slug} style={styles.personRow}><Pressable style={styles.historyCopy} onPress={() => { if (person.url) void Linking.openURL(person.url); }}><Text style={styles.resultTitle}>{person.name}</Text>{person.summary ? <Text style={styles.resultSub} numberOfLines={2}>{person.summary}</Text> : null}<Text style={styles.historySource}>Humans of History · السيرة والمراجع</Text></Pressable><Pressable onPress={() => toggleHistoryFavorite(person.slug)} hitSlop={10} accessibilityLabel={historyFavorites.includes(person.slug) ? 'إزالة من الشخصيات المحفوظة' : 'حفظ الشخصية'}><Ionicons name={historyFavorites.includes(person.slug) ? 'heart' : 'heart-outline'} size={21} color={historyFavorites.includes(person.slug) ? colors.accent : colors.textFaint} /></Pressable><Pressable onPress={() => { if (person.url) void Linking.openURL(person.url); }} hitSlop={8}><Ionicons name="open-outline" size={18} color={colors.textFaint} /></Pressable></View>)}</View></Section> : null}
           {(tab === 'all' || tab === 'reviews') && reviews.length > 0 ? <Section title="المراجعات" action={() => setTab('reviews')}><View>{reviews.slice(0, tab === 'all' ? 5 : 50).map((row: any) => <Pressable key={row.review.id} style={styles.reviewRow} onPress={() => openCatalogItem(navigation, { mediaType: (row.review.mediaType === 'book' ? 'book' : row.review.mediaType === 'tv' ? 'tv' : 'movie') as ReviewMediaType, mediaId: row.review.mediaId, title: row.review.title, posterPath: row.review.posterPath })}><UserAvatar name={row.displayName || 'مستخدم'} color={colors.accent} size={38} /><View style={styles.resultCopy}><Text style={styles.reviewAuthor}>{row.displayName || 'مستخدم'} <Text style={styles.reviewMuted}>قيّم</Text></Text><Text style={styles.resultTitle} numberOfLines={1}>{row.review.title}</Text><Text style={styles.reviewText} numberOfLines={2}>{row.review.review}</Text><Text style={styles.rating}>★ {row.review.rating.toFixed(1)}</Text></View></Pressable>)}</View></Section> : null}
           {tab === 'all' && mediaError ? <Pressable onPress={() => setMediaRetry((attempt) => attempt + 1)} accessibilityRole="button"><Text style={styles.inlineError}>تعذر تحميل نتائج الأفلام والمسلسلات — اضغط لإعادة المحاولة.</Text></Pressable> : null}
           {tab === 'all' && booksQuery.error ? <Pressable onPress={() => void booksQuery.refetch()} accessibilityRole="button"><Text style={styles.inlineError}>تعذر تحميل نتائج الكتب — اضغط لإعادة المحاولة.</Text></Pressable> : null}
@@ -219,7 +242,7 @@ function Section({ title, action, children }: { title: string; action: () => voi
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg }, header: { color: colors.text, fontSize: fontSizes.xxl, fontWeight: '900', paddingHorizontal: spacing.lg, marginBottom: spacing.md },
-  searchBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginHorizontal: spacing.lg, backgroundColor: colors.surface, borderRadius: radius.pill, paddingHorizontal: spacing.md, height: 48, borderWidth: 1, borderColor: colors.border }, input: { flex: 1, color: colors.text, fontSize: fontSizes.md }, recentPanel: { marginHorizontal: spacing.lg, marginTop: spacing.sm, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.md, paddingVertical: spacing.sm }, recentHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: spacing.xs }, recentTitle: { color: colors.text, fontSize: 13, fontWeight: '900' }, clearRecent: { color: colors.accent, fontSize: 12, fontWeight: '800' }, recentRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 38, borderTopWidth: 1, borderTopColor: colors.border }, recentSelect: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 8 }, recentText: { flex: 1, color: colors.textDim, fontSize: 13 },
+  searchBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginHorizontal: spacing.lg, backgroundColor: colors.surface, borderRadius: radius.pill, paddingHorizontal: spacing.md, height: 48, borderWidth: 1, borderColor: colors.border }, input: { flex: 1, color: colors.text, fontSize: fontSizes.md }, historyCopy: { flex: 1, minWidth: 0 }, historySource: { color: colors.textFaint, fontSize: 10, marginTop: 4 }, recentPanel: { marginHorizontal: spacing.lg, marginTop: spacing.sm, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.md, paddingVertical: spacing.sm }, recentHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: spacing.xs }, recentTitle: { color: colors.text, fontSize: 13, fontWeight: '900' }, clearRecent: { color: colors.accent, fontSize: 12, fontWeight: '800' }, recentRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 38, borderTopWidth: 1, borderTopColor: colors.border }, recentSelect: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 8 }, recentText: { flex: 1, color: colors.textDim, fontSize: 13 },
   tabs: { gap: spacing.xs, paddingHorizontal: spacing.lg, paddingVertical: spacing.md }, tab: { paddingHorizontal: 15, paddingVertical: 9, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }, tabActive: { backgroundColor: colors.accent, borderColor: colors.accent }, tabText: { color: colors.textDim, fontSize: 12, fontWeight: '800' }, tabTextActive: { color: colors.bg },
   content: { paddingHorizontal: spacing.lg, paddingBottom: 36 }, partialError: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.surface, borderRadius: radius.md, padding: spacing.sm, marginBottom: spacing.md, borderWidth: 1, borderColor: colors.border }, partialErrorText: { color: colors.textDim, fontSize: 12, flex: 1 }, partialRetry: { color: colors.accent, fontSize: 12, fontWeight: '800', paddingHorizontal: spacing.sm }, section: { marginBottom: spacing.lg }, sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm }, sectionTitle: { color: colors.text, fontSize: fontSizes.lg, fontWeight: '900' }, seeAll: { color: colors.accent, fontSize: 12, fontWeight: '800' }, personRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border }, resultCopy: { flex: 1, minWidth: 0 }, resultTitle: { color: colors.text, fontSize: 14, fontWeight: '800' }, resultMeta: { color: colors.textDim, fontSize: 12, marginTop: 3 }, resultSub: { color: colors.textFaint, fontSize: 11, marginTop: 3 }, mediaGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }, reviewRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border }, reviewAuthor: { color: colors.text, fontSize: 13, fontWeight: '800' }, reviewMuted: { color: colors.textDim, fontWeight: '500' }, reviewText: { color: colors.textDim, fontSize: 12, lineHeight: 18, marginTop: 3 }, rating: { color: colors.gold, fontSize: 12, fontWeight: '800', marginTop: 3 }, center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm }, loadingText: { color: colors.textDim, fontSize: 12 }, inlineError: { color: colors.textFaint, fontSize: 12, paddingVertical: spacing.sm }, loadMore: { minHeight: 42, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, marginBottom: spacing.md }, loadMoreText: { color: colors.accent, fontSize: 13, fontWeight: '800' },
 });
