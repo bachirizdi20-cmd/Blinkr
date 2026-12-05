@@ -162,8 +162,8 @@ export default function HomeScreen() {
   const bookItems = ((bookTrendingQuery.data ?? cachedBooks) as BookSummary[]).filter((book) => Boolean(book.coverUrl));
   const comicItems = ((comicTrendingQuery.data ?? cachedComics) as ComicSummary[]).filter((comic) => Boolean(comic.coverUrl));
   const hero = visibleTrending.find((item) => item.mediaType === 'movie') ?? visibleTrending[0];
-  const movieItems = Array.from(new Map([...moviePopular, ...animeMovie].map((item) => [item.id, item])).values());
-  const seriesItems = Array.from(new Map([...tvPopular, ...animeTv].map((item) => [item.id, item])).values());
+  const movieItems = useMemo(() => Array.from(new Map([...moviePopular, ...animeMovie].map((item) => [item.id, item])).values()), [moviePopular, animeMovie]);
+  const seriesItems = useMemo(() => Array.from(new Map([...tvPopular, ...animeTv].map((item) => [item.id, item])).values()), [tvPopular, animeTv]);
 
   const sections: SectionData[] = useMemo(
     () => [
