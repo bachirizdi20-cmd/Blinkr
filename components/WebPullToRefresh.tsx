@@ -18,9 +18,9 @@ export default function WebPullToRefresh() {
       zIndex: '2147483000',
       top: '8px',
       left: '50%',
-      width: '24px',
-      height: '24px',
-      marginLeft: '-12px',
+      width: '30px',
+      height: '30px',
+      marginLeft: '-15px',
       marginTop: '0',
       borderRadius: '50%',
       background: 'transparent',
@@ -37,8 +37,8 @@ export default function WebPullToRefresh() {
 
     const spinner = document.createElement('div');
     Object.assign(spinner.style, {
-      width: '22px',
-      height: '22px',
+      width: '28px',
+      height: '28px',
       borderRadius: '50%',
       border: '2px solid rgba(150, 160, 170, 0.28)',
       borderTopColor: colors.accent,
@@ -74,7 +74,7 @@ export default function WebPullToRefresh() {
       refreshing = true;
       cancelPendingHide();
       show(1);
-      spinner.style.animation = 'blinkr-pull-spin 1.25s linear infinite';
+      spinner.style.animation = 'blinkr-pull-spin 0.72s linear infinite';
       try {
         await queryClient.refetchQueries({ type: 'active' });
         window.dispatchEvent(new CustomEvent('blinkr:pull-refresh'));
