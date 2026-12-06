@@ -76,7 +76,7 @@ export default function CategoryListScreen() {
       ) : items.length === 0 ? (
         <EmptyState icon="film-outline" title="No results" message="Nothing to show here yet." />
       ) : (
-        <FlatList refreshControl={<AppRefreshControl onRefresh={() => { setLoading(true); return loadPage(1, true); }} />}
+        <FlatList style={styles.list} refreshControl={<AppRefreshControl onRefresh={() => { setLoading(true); return loadPage(1, true); }} />}
           data={items}
           keyExtractor={(item) => `${item.mediaType}-${item.id}`}
           numColumns={NUM_COLUMNS}
@@ -101,6 +101,7 @@ export default function CategoryListScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
+  list: { flex: 1, minHeight: 0, width: '100%' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   grid: { padding: spacing.lg },
 });
