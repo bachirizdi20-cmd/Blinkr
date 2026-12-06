@@ -89,7 +89,7 @@ async function getWikipediaSummary(title: string, language: string): Promise<any
 }
 async function getCommonsImage(fileName?: string): Promise<{ url?: string; attribution?: string; license?: string; licenseUrl?: string; sourceUrl?: string } | null> {
   if (!fileName) return null;
-  const params = new URLSearchParams({ action: "query", titles: `File:${fileName}`, prop: "imageinfo", iiprop: "url|extmetadata", iiurlwidth: "900", format: "json", origin: "*" });
+  const params = new URLSearchParams({ action: "query", titles: fileName.startsWith("File:") ? fileName : `File:${fileName}`, prop: "imageinfo", iiprop: "url|extmetadata", iiurlwidth: "900", format: "json", origin: "*" });
   try {
     const body = await jsonRequest<any>(`${COMMONS_API}?${params}`);
     const page = Object.values(body.query?.pages ?? {})[0] as any;
