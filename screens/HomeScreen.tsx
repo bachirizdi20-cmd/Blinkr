@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
-  ActivityIndicator,
   StyleSheet,
   ScrollView,
   FlatList,
@@ -21,6 +20,7 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import SectionRow from '../components/SectionRow';
 import SectionHeader from '../components/SectionHeader';
+import { HeroSkeleton, PosterSkeletonRow } from '../components/Skeleton';
 import ComicCard from '../components/ComicCard';
 import BookCard from '../components/BookCard';
 import FiveStarRating from '../components/FiveStarRating';
@@ -234,7 +234,7 @@ export default function HomeScreen() {
 
         <View style={styles.heroSection}>
           {visibleTrending.length === 0 && loading ? (
-            <View style={styles.heroLoading}><ActivityIndicator color={colors.accent} size="large" /></View>
+            <HeroSkeleton />
           ) : hero ? (
             <Pressable style={styles.hero} onPress={() => openDetail(hero)} accessibilityRole="button" accessibilityLabel={`فتح ${hero.title}`}>
               <Image source={{ uri: backdropUrl(hero.backdropPath, 'w1280') ?? catalogPosterUrl(hero.mediaType, hero.posterPath, 'w500') ?? undefined }} style={StyleSheet.absoluteFill} contentFit="cover" />
@@ -247,7 +247,6 @@ export default function HomeScreen() {
             </Pressable>
           ) : null}
         </View>
-
         <SocialReviewFeed enabled={Boolean(user)} refreshToken={feedRefreshToken} onOpenDetail={(item) => openCatalogItem(navigation, { mediaType: item.mediaType, mediaId: item.mediaId, title: item.title, posterPath: item.posterPath })} />
 
         <View style={styles.bookSection}>
@@ -255,7 +254,7 @@ export default function HomeScreen() {
             <View><Text style={styles.bookSectionTitle}>الكتب والكوميك الرائجة</Text></View>
             <Pressable onPress={() => navigation.navigate('Search')}><Text style={styles.bookSectionMore}>عرض الكل</Text></Pressable>
           </View>
-          {bookTrendingQuery.isLoading && comicTrendingQuery.isLoading && bookItems.length === 0 && comicItems.length === 0 ? <View style={styles.bookLoading}><ActivityIndicator color={colors.accent} size="large" /></View>
+          {bookTrendingQuery.isLoading && comicTrendingQuery.isLoading && bookItems.length === 0 && comicItems.length === 0 ? <PosterSkeletonRow count={4} />
             : bookTrendingQuery.isError && comicTrendingQuery.isError && bookItems.length === 0 && comicItems.length === 0 ? <Pressable onPress={() => { void bookTrendingQuery.refetch(); void comicTrendingQuery.refetch(); }} style={styles.bookError}><Text style={styles.bookErrorText}>تعذر تحميل الكتب والكوميك — اضغط لإعادة المحاولة.</Text></Pressable>
             : <FlatList
                 data={[...bookItems.map((item) => ({ kind: 'book' as const, item })), ...comicItems.map((item) => ({ kind: 'comic' as const, item }))]}
@@ -497,8 +496,7 @@ function FeedReviewCard({
           {replyTarget && <View style={styles.replyingTo}><Text style={styles.replyingToText}>الرد على {replyTarget.name}</Text><Pressable onPress={() => setReplyTarget(null)}><Ionicons name="close-circle" size={17} color={colors.textDim} /></Pressable></View>}
           <TextInput
             value={commentText}
-            onChangeText={setCommentText}
-            placeholder={replyTarget ? `اكتب ردًا على ${replyTarget.name}…` : "اكتب تعليقًا…"}
+            onChangeText={setCommentText}            placeholder={replyTarget ? `اكتب ردًا على ${replyTarget.name}…` : "اكتب تعليقًا…"}
             placeholderTextColor={colors.textFaint}
             selectionColor={colors.accent}
             cursorColor={colors.accent}
