@@ -13,3 +13,26 @@ export function matchesNotificationFilter(kind: NotificationKind, filter: Notifi
   const expectedKind: NotificationKind = filter === 'messages' ? 'message' : filter.slice(0, -1) as NotificationKind;
   return kind === expectedKind;
 }
+
+
+/** Collapse repeated activity from the same person on the same target. */
+export function dedupeNotifications<T extends {
+  id: number;
+  kind: NotificationKind;
+  actorId: number | null;
+  reviewId: number | null;
+  conversationId: number | null;
+}>(items: T[]): T[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const target = item.kind === 'message'
+      ? `conversation:${item.conversationId ?? 'none'}`
+      : item.kind === 'follow'
+        ? 'follow'
+        : `review:${item.reviewId ?? 'none'}`;
+    const key = `${item.kind}:${item.actorId ?? 'system'}:${target}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
