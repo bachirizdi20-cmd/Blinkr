@@ -8,6 +8,7 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Image } from 'expo-image';
 import EmptyState from '../components/EmptyState';
+import FiveStarRating from '../components/FiveStarRating';
 import { ContentStackParamList } from '../navigation/types';
 import { useLibrary } from '../context/LibraryContext';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
@@ -222,7 +223,7 @@ export default function ProfileScreen() {
                         {poster ? <Image source={{ uri: poster }} style={styles.publishedReviewPoster} contentFit="cover" /> : <View style={[styles.publishedReviewPoster, styles.publishedPosterFallback]}><Ionicons name={mediaType === 'book' ? 'book-outline' : 'film-outline'} size={22} color={colors.textFaint} /></View>}
                         <View style={styles.publishedReviewInfo}>
                           <Text style={styles.publishedReviewTitle} numberOfLines={2}>{review.title}</Text>
-                          {review.rating != null ? <View style={styles.publishedRating}><Ionicons name="star" size={12} color={colors.gold} /><Text style={styles.publishedRatingText}>{review.rating}/10</Text></View> : null}
+                          {review.rating != null ? <FiveStarRating rating={review.rating} size={12} showValue /> : null}
                           <Text style={styles.publishedReviewDate}>{formatProfileDate(review.updatedAt)}</Text>
                         </View>
                       </Pressable>
