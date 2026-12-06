@@ -3,8 +3,8 @@ import { View, FlatList, StyleSheet } from 'react-native';
 import SectionHeader from './SectionHeader';
 import PosterCard from './PosterCard';
 import { NormalizedItem } from '../types/tmdb';
-import { colors, spacing, radius } from '../lib/theme';
-import { PosterSkeletonRow, Skeleton } from './Skeleton';
+import { spacing } from '../lib/theme';
+import { PosterSkeletonRow } from './Skeleton';
 
 interface Props {
   title: string;
@@ -37,10 +37,6 @@ export default function SectionRow({ title, subtitle, data, loading, onSeeAll, o
       )}
     </View>
   );
-}
-
-export function SectionHeaderSkeleton() {
-  return <View style={{ paddingHorizontal: spacing.lg, marginBottom: spacing.sm, flexDirection: 'row', justifyContent: 'space-between' }}><Skeleton width="42%" height={20} /><Skeleton width={52} height={16} /></View>;
 }
 
 const styles = StyleSheet.create({
