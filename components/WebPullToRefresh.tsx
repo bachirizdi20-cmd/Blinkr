@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { colors } from '../lib/theme';
 
-/** Browser pull-to-refresh with a centered, branded indicator. */
+/** Browser pull-to-refresh with a compact, top-anchored social-style indicator. */
 export default function WebPullToRefresh() {
   const queryClient = useQueryClient();
 
@@ -16,7 +16,7 @@ export default function WebPullToRefresh() {
     Object.assign(indicator.style, {
       position: 'fixed',
       zIndex: '2147483000',
-      top: '50%',
+      top: '8px',
       left: '50%',
       width: '24px',
       height: '24px',
@@ -56,7 +56,7 @@ export default function WebPullToRefresh() {
 
     const show = (progress: number) => {
       const amount = Math.max(0, Math.min(1, progress));
-      const travel = Math.max(0, window.innerHeight / 2 - 24);
+      const travel = 44;
       indicator.style.opacity = String(Math.min(1, amount * 1.8));
       indicator.style.top = `${8 + amount * travel}px`;
     };
@@ -74,7 +74,7 @@ export default function WebPullToRefresh() {
       refreshing = true;
       cancelPendingHide();
       show(1);
-      spinner.style.animation = 'blinkr-pull-spin 0.72s linear infinite';
+      spinner.style.animation = 'blinkr-pull-spin 1.25s linear infinite';
       try {
         await queryClient.refetchQueries({ type: 'active' });
         window.dispatchEvent(new CustomEvent('blinkr:pull-refresh'));
