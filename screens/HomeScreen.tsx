@@ -147,6 +147,18 @@ export default function HomeScreen() {
     load();
   }, [load]);
 
+  // The web pull gesture refreshes active React Query data globally.
+  // Home also has TMDB feeds loaded outside React Query, so refresh them here.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleWebPullRefresh = () => {
+      void load();
+      setFeedRefreshToken((value) => value + 1);
+    };
+    window.addEventListener('blinkr:pull-refresh', handleWebPullRefresh);
+    return () => window.removeEventListener('blinkr:pull-refresh', handleWebPullRefresh);
+  }, [load]);
+
   const onRefresh = () => {
     setRefreshing(true);
     load();
