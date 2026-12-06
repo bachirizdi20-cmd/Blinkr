@@ -364,7 +364,7 @@ export default function DetailScreen() {
                       <Text style={styles.reviewAuthor} numberOfLines={1}>{review.author}</Text>
                     </View>
                     {review.rating !== null && (
-                      <View style={styles.reviewRating}><Ionicons name="star" size={13} color={colors.gold} /><Text style={styles.reviewRatingText}>{review.rating}/10</Text></View>
+                      <FiveStarRating rating={review.rating} size={13} showValue />
                     )}
                   </View>
                   <Text style={styles.reviewBody} numberOfLines={7}>{review.content.trim()}</Text>
