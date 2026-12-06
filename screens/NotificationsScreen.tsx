@@ -80,6 +80,7 @@ export default function NotificationsScreen() {
   const unreadCount = notificationItems.filter((item) => item.kind !== 'message' && !item.readAt).length;
   const previousCount = useRef<number | null>(null);
   const [newNotificationId, setNewNotificationId] = useState<number | null>(null);
+  const autoMarkedUnreadRef = useRef(false);
   const arrivalProgress = useRef(new Animated.Value(1)).current;
   const bellProgress = useRef(new Animated.Value(1)).current;
 
@@ -105,7 +106,12 @@ export default function NotificationsScreen() {
   // Opening the notifications screen marks the visible unread batch as read.
   // New items fetched while this screen is open are marked on the next query update.
   useEffect(() => {
-    if (query.isSuccess && unreadCount > 0 && !markRead.isPending) {
+    if (unreadCount === 0) {
+      autoMarkedUnreadRef.current = false;
+      return;
+    }
+    if (query.isSuccess && !autoMarkedUnreadRef.current && !markRead.isPending) {
+      autoMarkedUnreadRef.current = true;
       markRead.mutate();
     }
   }, [query.isSuccess, unreadCount, markRead.isPending]);
