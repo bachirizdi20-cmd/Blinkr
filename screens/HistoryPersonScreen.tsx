@@ -89,6 +89,8 @@ export default function HistoryPersonScreen() {
   if (personQuery.isError || !person) return <SafeAreaView style={styles.safe}><View style={styles.topBar}><Pressable onPress={() => navigation.goBack()}><Ionicons name="arrow-back" size={24} color={colors.text} /></Pressable><Text style={styles.topTitle}>الشخصية التاريخية</Text><View style={{ width: 24 }} /></View><ApiErrorState message="تعذر تحميل بيانات الشخصية من الأرشيف." onRetry={() => void personQuery.refetch()} /></SafeAreaView>;
 
   const portrait = typeof person.portrait === 'string' ? person.portrait : typeof person.image === 'string' ? person.image : null;
+  const imageAttribution = typeof person.imageAttribution === 'string' ? person.imageAttribution : '';
+  const imageLicense = typeof person.imageLicense === 'string' ? person.imageLicense : '';
   const name = person.name ?? person.title ?? 'شخصية تاريخية';
   const summary = person.summary ?? person.description ?? person.articleSummary ?? '';
 
@@ -102,7 +104,8 @@ export default function HistoryPersonScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         {portrait ? <Image source={{ uri: portrait }} style={styles.portrait} contentFit="cover" /> : <View style={[styles.portrait, styles.portraitFallback]}><Ionicons name="person-outline" size={44} color={colors.textFaint} /></View>}
         <Text style={styles.name}>{name}</Text>
-        <Text style={styles.sourceLabel}>HUMANS OF HISTORY</Text>
+        <Text style={styles.sourceLabel}>WIKIDATA · WIKIPEDIA</Text>
+        {portrait && (imageAttribution || imageLicense) ? <Text style={styles.muted}>نسبة الصورة: {imageAttribution || "مساهمو Wikimedia Commons"}{imageLicense ? " · " + imageLicense : ""}</Text> : null}
         {person.era || person.occupation ? <Text style={styles.meta}>{[person.era, displayValue(person.occupation)].filter(Boolean).join(' · ')}</Text> : null}
         {summary ? <Text style={styles.summary}>{summary}</Text> : null}
         {facts.length > 0 ? <View style={styles.section}><Text style={styles.sectionTitle}>معلومات أساسية</Text>{facts.map((fact: string, index: number) => <Text key={index} style={styles.fact}>• {fact}</Text>)}</View> : null}
@@ -122,8 +125,8 @@ export default function HistoryPersonScreen() {
           <TextInput value={review} onChangeText={(value) => { setReview(value.slice(0, 1500)); setSaved(false); }} placeholder="اكتب مراجعتك..." placeholderTextColor={colors.textFaint} multiline textAlignVertical="top" style={styles.reviewInput} />
           <Pressable onPress={saveReview} style={styles.saveButton}><Ionicons name="bookmark-outline" size={17} color={colors.bg} /><Text style={styles.saveText}>{saved ? 'تم الحفظ' : 'حفظ المراجعة'}</Text></Pressable>
         </View>
-        <Pressable onPress={() => person.url ? void Linking.openURL(person.url) : void Linking.openURL('https://humansofhistory.com')} style={styles.originalLink}><Text style={styles.originalLinkText}>فتح السجل الأصلي في Humans of History</Text><Ionicons name="open-outline" size={16} color={colors.accent} /></Pressable>
-        <Text style={styles.disclaimer}>المعلومات والسيرة من Humans of History. يُنسب النص والصور إلى الأرشيف وأصحاب الحقوق كما يحدد الموقع.</Text>
+        <Pressable onPress={() => person.url ? void Linking.openURL(person.url) : void Linking.openURL("https://www.wikidata.org")} style={styles.originalLink}><Text style={styles.originalLinkText}>فتح المقال الأصلي والمصدر</Text><Ionicons name="open-outline" size={16} color={colors.accent} /></Pressable>
+        <Text style={styles.disclaimer}>تُجمع المعلومات من Wikidata وWikipedia. صور Wikimedia Commons قد تخضع لتراخيص مختلفة؛ راجع صفحة مصدر الصورة وشروط الترخيص قبل إعادة استخدامها.</Text>
       </ScrollView>
     </SafeAreaView>
   );
