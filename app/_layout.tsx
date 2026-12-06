@@ -16,6 +16,7 @@ import { trpc, createTRPCClient } from "@/lib/trpc";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { AuthPanel } from "@/components/AuthPanel";
 import { colors, fontSizes, spacing } from "@/lib/theme";
+import WebPullToRefresh from "@/components/WebPullToRefresh";
 
 type ErrorBoundaryState = { error: Error | null };
 
@@ -127,6 +128,7 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <trpc.Provider client={trpcClient} queryClient={queryClient}>
+            <WebPullToRefresh />
             <AuthProvider>
               <MetadataProvider>
                 <SocialProvider>
