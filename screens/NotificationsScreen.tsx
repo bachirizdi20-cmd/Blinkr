@@ -10,7 +10,7 @@ import { useAuth } from '../hooks/use-auth';
 import { ContentStackParamList } from '../navigation/types';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
 import { resolveMediaUrl } from '../lib/media-url';
-import { NOTIFICATION_COPY, type NotificationKind } from '../lib/notification-utils';
+import { NOTIFICATION_COPY, dedupeNotifications, type NotificationKind } from '../lib/notification-utils';
 import { normalizeReviewMediaType, openCatalogItem } from '../lib/catalog-navigation';
 import GeneralErrorState from '../components/GeneralErrorState';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
@@ -76,9 +76,11 @@ export default function NotificationsScreen() {
   const markOneRead = trpc.social.markNotificationRead.useMutation({ onSuccess: () => query.refetch() });
   const followingQuery = trpc.social.following.useQuery(undefined, { enabled: Boolean(user) });
   const followBackMutation = trpc.social.toggleFollow.useMutation({ onSuccess: () => followingQuery.refetch() });
-  const unreadCount = query.data?.filter((item) => item.kind !== 'message' && !item.readAt).length ?? 0;
+  const notificationItems = dedupeNotifications(query.data ?? []);
+  const unreadCount = notificationItems.filter((item) => item.kind !== 'message' && !item.readAt).length;
   const previousCount = useRef<number | null>(null);
   const [newNotificationId, setNewNotificationId] = useState<number | null>(null);
+  const autoMarkedUnreadRef = useRef(false);
   const arrivalProgress = useRef(new Animated.Value(1)).current;
   const bellProgress = useRef(new Animated.Value(1)).current;
 
@@ -99,7 +101,20 @@ export default function NotificationsScreen() {
     previousCount.current = currentCount;
   }, [query.data, arrivalProgress, bellProgress]);
 
-  const filteredNotifications = (query.data ?? []).filter((item) => item.kind !== 'message');
+  const filteredNotifications = notificationItems.filter((item) => item.kind !== 'message');
+
+  // Opening the notifications screen marks the visible unread batch as read.
+  // New items fetched while this screen is open are marked on the next query update.
+  useEffect(() => {
+    if (unreadCount === 0) {
+      autoMarkedUnreadRef.current = false;
+      return;
+    }
+    if (query.isSuccess && !autoMarkedUnreadRef.current && !markRead.isPending) {
+      autoMarkedUnreadRef.current = true;
+      markRead.mutate();
+    }
+  }, [query.isSuccess, unreadCount, markRead.isPending]);
 
   const handleNotificationPress = (item: NotificationItem) => {
     if (!item.readAt) markOneRead.mutate({ notificationId: item.id });
@@ -187,7 +202,7 @@ const styles = StyleSheet.create({
   row: { minHeight: 88, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 4 },
   unread: { borderColor: colors.accentDark },
   rowMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 11 },
-  avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.surfaceHigh },
+  avatar: { width: 48, height: 48, borderRadius: 24, overflow: 'hidden', backgroundColor: colors.surfaceHigh },
   avatarPlaceholder: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceHigh, borderWidth: 1, borderColor: colors.borderLight },
   copy: { flex: 1, minWidth: 0 },
   message: { color: colors.textDim, fontSize: 14, lineHeight: 19 },
