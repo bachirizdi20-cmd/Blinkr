@@ -23,6 +23,7 @@ import SectionRow from '../components/SectionRow';
 import SectionHeader from '../components/SectionHeader';
 import ComicCard from '../components/ComicCard';
 import BookCard from '../components/BookCard';
+import FiveStarRating from '../components/FiveStarRating';
 import ApiErrorState from '../components/ApiErrorState';
 import { ContentStackParamList } from '../navigation/types';
 import {
@@ -411,7 +412,7 @@ function FeedReviewCard({
           <Text style={styles.socialAuthor}>مراجعة جديدة</Text>
           <Text style={styles.socialHandle}>{formatSocialTime(createdAtMs)}</Text>
         </View>
-        <View style={styles.socialRating}><Ionicons name="star" size={13} color={colors.gold} /><Text style={styles.socialRatingText}>{review.rating}/10</Text></View>
+        <FiveStarRating rating={review.rating} size={12} showValue />
         <Pressable onPress={openReviewMenu} accessibilityLabel="خيارات المراجعة"><Ionicons name="ellipsis-vertical" size={20} color={colors.textDim} /></Pressable>
       </View>
       <Pressable style={styles.socialMediaRow} onPress={() => onOpenDetail({ mediaType: review.mediaType, mediaId: review.mediaId, title: review.title, posterPath: review.posterPath })}>
