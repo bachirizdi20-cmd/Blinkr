@@ -112,8 +112,8 @@ export default function WebPullToRefresh() {
         hideIndicator();
         return;
       }
-      pullDistance = Math.min(distance, Math.max(140, window.innerHeight / 2));
-      show(pullDistance / Math.max(140, window.innerHeight / 2));
+      pullDistance = Math.min(distance, 140);
+      show(pullDistance / 140);
       if (distance > 8) event.preventDefault();
     };
     const onTouchEnd = () => {
