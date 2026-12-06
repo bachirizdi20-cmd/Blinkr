@@ -124,7 +124,8 @@ export default function WebPullToRefresh() {
       pullDistance = 0;
     };
     const onNavigateAway = () => {
-      if (!refreshing) hideIndicator();
+      hideIndicator();
+      spinner.style.animation = 'none';
       tracking = false;
       pullDistance = 0;
       activeScroller = null;
