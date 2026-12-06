@@ -1,15 +1,47 @@
-const API_BASE = "https://humansofhistory.com/api/v1";
-const CACHE_TTL_MS = 10 * 60 * 1000;
-const MAX_CACHE_ENTRIES = 160;
+const CACHE_TTL_MS = 15 * 60 * 1000;
+const MAX_CACHE_ENTRIES = 240;
 const cache = new Map<string, { expiresAt: number; value: unknown }>();
 const pending = new Map<string, Promise<unknown>>();
+const WIKIS = ["en", "ar"] as const;
 
-export class HumansOfHistoryError extends Error {
-  constructor(message: string, readonly status: number | null = null) {
-    super(message);
-    this.name = "HumansOfHistoryError";
-  }
-}
+type WikiLang = (typeof WIKIS)[number];
+type WikiSearchPage = {
+  id: number;
+  key: string;
+  title: string;
+  description?: string | null;
+  excerpt?: string;
+  thumbnail?: { url?: string; width?: number; height?: number } | null;
+};
+type WikiSearchResponse = { pages?: WikiSearchPage[] };
+type WikiSummary = {
+  title?: string;
+  displaytitle?: string;
+  description?: string;
+  extract?: string;
+  thumbnail?: { source?: string; width?: number; height?: number };
+  originalimage?: { source?: string; width?: number; height?: number };
+  content_urls?: { desktop?: { page?: string } };
+  lang?: string;
+  dir?: string;
+};
+
+export type HistoryPerson = {
+  id?: string | number;
+  slug: string;
+  name: string;
+  title?: string;
+  description?: string;
+  summary?: string;
+  portrait?: string;
+  image?: string;
+  era?: string;
+  occupation?: string;
+  url: string;
+  imageSourceUrl?: string;
+  language?: string;
+  [key: string]: unknown;
+};
 
 function cached<T>(key: string): T | null {
   const entry = cache.get(key);
@@ -28,100 +60,97 @@ function putCache(key: string, value: unknown) {
   cache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
 }
 
-async function request<T>(path: string): Promise<T> {
-  const key = path;
-  const hit = cached<T>(key);
+async function request<T>(url: string): Promise<T> {
+  const hit = cached<T>(url);
   if (hit !== null) return hit;
-  const existing = pending.get(key);
+  const existing = pending.get(url);
   if (existing) return existing as Promise<T>;
   const task = (async () => {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 9_000);
+    const timeout = setTimeout(() => controller.abort(), 10_000);
     try {
-      const response = await fetch(`${API_BASE}${path}`, {
-        headers: { Accept: "application/json", "User-Agent": "Blinkr/1.0 (historical discovery)" },
+      const response = await fetch(url, {
+        headers: { Accept: "application/json", "User-Agent": "Blinkr/1.0 (historical people discovery)" },
         signal: controller.signal,
       });
-      if (!response.ok) throw new HumansOfHistoryError(
-        response.status === 404 ? "لم نعثر على هذه الشخصية." :
-        response.status === 429 ? "وصلنا إلى الحد المؤقت لطلبات الأرشيف. حاول بعد قليل." :
-        "تعذر الاتصال بأرشيف Humans of History.",
-        response.status,
-      );
+      if (!response.ok) throw new Error(`Wikimedia request failed: ${response.status}`);
       const body = await response.json() as T;
-      putCache(key, body);
+      putCache(url, body);
       return body;
-    } catch (error) {
-      if (error instanceof HumansOfHistoryError) throw error;
-      if (error instanceof Error && error.name === "AbortError") throw new HumansOfHistoryError("انتهت مهلة الاتصال بالأرشيف.");
-      throw new HumansOfHistoryError("تعذر الاتصال بأرشيف Humans of History.");
     } finally {
       clearTimeout(timeout);
-      pending.delete(key);
+      pending.delete(url);
     }
   })();
-  pending.set(key, task);
+  pending.set(url, task);
   return task;
 }
 
-export type HistoryPerson = {
-  id?: string | number;
-  slug: string;
-  name: string;
-  description?: string;
-  summary?: string;
-  era?: string;
-  occupation?: string | string[];
-  categories?: unknown[];
-  portrait?: string;
-  image?: string;
-  url: string;
-  [key: string]: unknown;
-};
-
-function unwrapPeople(value: unknown): HistoryPerson[] {
-  if (Array.isArray(value)) return value as HistoryPerson[];
-  if (!value || typeof value !== "object") return [];
-  const body = value as Record<string, unknown>;
-  for (const key of ["people", "results", "items", "data"]) {
-    const candidate = body[key];
-    if (Array.isArray(candidate)) return candidate as HistoryPerson[];
-    if (candidate && typeof candidate === "object") {
-      const nested = candidate as Record<string, unknown>;
-      for (const nestedKey of ["people", "results", "items"]) {
-        if (Array.isArray(nested[nestedKey])) return nested[nestedKey] as HistoryPerson[];
-      }
-    }
-  }
-  return [];
+function wikiBase(language: WikiLang) {
+  return `https://${language}.wikipedia.org`;
 }
 
-function normalizePerson(person: HistoryPerson): HistoryPerson {
-  const slug = typeof person.slug === "string" ? person.slug : String(person.id ?? "");
-  const name = typeof person.name === "string" ? person.name : typeof person.title === "string" ? person.title : "شخصية تاريخية";
+function toPerson(page: WikiSearchPage, language: WikiLang): HistoryPerson {
+  const slug = `${language}:${page.key}`;
+  const portrait = page.thumbnail?.url
+    ? (page.thumbnail.url.startsWith("//") ? `https:${page.thumbnail.url}` : page.thumbnail.url)
+    : undefined;
   return {
-    ...person,
+    id: page.id,
     slug,
-    name,
-    summary: typeof person.summary === "string" ? person.summary : typeof person.description === "string" ? person.description : "",
-    url: `https://humansofhistory.com/person/${encodeURIComponent(slug)}`,
+    name: page.title,
+    title: page.title,
+    description: page.description ?? "",
+    summary: (page.excerpt ?? "").replace(/<[^>]*>/g, "").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&"),
+    portrait,
+    image: portrait,
+    url: `${wikiBase(language)}/wiki/${encodeURIComponent(page.key)}`,
+    imageSourceUrl: portrait ? "https://commons.wikimedia.org/" : undefined,
+    language,
   };
 }
 
 export async function searchHistoryPeople(input: { query?: string; era?: string; occupation?: string; category?: string; page: number; limit: number }) {
-  const params = new URLSearchParams({ page: String(input.page), limit: String(input.limit) });
-  if (input.query) params.set("q", input.query);
-  if (input.era) params.set("era", input.era);
-  if (input.occupation) params.set("occupation", input.occupation);
-  if (input.category) params.set("category", input.category);
-  const raw = await request<unknown>(`/people?${params.toString()}`);
-  return { results: unwrapPeople(raw).map(normalizePerson), page: input.page, limit: input.limit };
+  if (!input.query || input.query.trim().length < 2) return { results: [], page: input.page, limit: input.limit };
+  const start = (input.page - 1) * input.limit;
+  const requests = await Promise.allSettled(WIKIS.map(async (language) => {
+    const params = new URLSearchParams({ q: input.query!.trim(), limit: String(Math.min(50, input.limit + start)) });
+    const url = `${wikiBase(language)}/w/rest.php/v1/search/page?${params.toString()}`;
+    const result = await request<WikiSearchResponse>(url);
+    return (result.pages ?? []).map((page) => toPerson(page, language));
+  }));
+  const merged = requests.flatMap((result) => result.status === "fulfilled" ? result.value : []);
+  const unique = Array.from(new Map(merged.map((person) => [person.name.toLocaleLowerCase(), person])).values());
+  const results = unique.slice(start, start + input.limit);
+  if (!results.length && requests.every((result) => result.status === "rejected")) {
+    throw new Error("تعذر الاتصال بمصادر ويكيبيديا المفتوحة.");
+  }
+  return { results, page: input.page, limit: input.limit };
 }
 
 export async function getHistoryPerson(slug: string) {
-  const raw = await request<unknown>(`/person/${encodeURIComponent(slug)}`);
-  const body = raw && typeof raw === "object" && "person" in raw
-    ? (raw as { person: unknown }).person : raw;
-  if (!body || typeof body !== "object") throw new HumansOfHistoryError("بيانات الشخصية غير متاحة.", 404);
-  return normalizePerson(body as HistoryPerson);
+  const separator = slug.indexOf(":");
+  const language = (separator > 0 ? slug.slice(0, separator) : "en") as WikiLang;
+  const key = separator > 0 ? slug.slice(separator + 1) : slug;
+  if (!WIKIS.includes(language) || !key) throw new Error("الشخصية غير صالحة.");
+  const url = `${wikiBase(language)}/api/rest_v1/page/summary/${encodeURIComponent(key)}`;
+  const summary = await request<WikiSummary>(url);
+  const portrait = summary.originalimage?.source ?? summary.thumbnail?.source;
+  const articleUrl = summary.content_urls?.desktop?.page ?? `${wikiBase(language)}/wiki/${encodeURIComponent(key)}`;
+  return {
+    id: key,
+    slug,
+    name: summary.title ?? summary.displaytitle ?? key.replace(/_/g, " "),
+    title: summary.title ?? key,
+    description: summary.description ?? "",
+    summary: summary.extract ?? "",
+    portrait,
+    image: portrait,
+    url: articleUrl,
+    imageSourceUrl: portrait ? "https://commons.wikimedia.org/" : undefined,
+    language,
+    sections: summary.extract ? [{ heading: "نبذة", text: summary.extract }] : [],
+    facts: [],
+    sources: [{ title: "مقال ويكيبيديا", url: articleUrl }, ...(portrait ? [{ title: "مصدر الصور: Wikimedia Commons", url: "https://commons.wikimedia.org/" }] : [])],
+  } satisfies HistoryPerson;
 }
