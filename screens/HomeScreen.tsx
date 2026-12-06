@@ -421,15 +421,18 @@ function FeedReviewCard({
           )}
         </View>
         <View style={styles.socialAuthorBlock}>
-          <Text style={styles.socialAuthor}>مراجعة جديدة</Text>
-          <Text style={styles.socialHandle}>{formatSocialTime(createdAtMs)}</Text>
+          <Text style={styles.socialAuthor}>{displayName || username || 'مستخدم'}</Text>
+          <Text style={styles.socialHandle}>{username ? `@${username}` : 'مراجعة جديدة'}</Text>
         </View>
-        <FiveStarRating rating={review.rating} size={12} showValue />
         <Pressable onPress={openReviewMenu} accessibilityLabel="خيارات المراجعة"><Ionicons name="ellipsis-vertical" size={20} color={colors.textDim} /></Pressable>
       </View>
       <Pressable style={styles.socialMediaRow} onPress={() => onOpenDetail({ mediaType: review.mediaType, mediaId: review.mediaId, title: review.title, posterPath: review.posterPath })}>
         {poster ? <Image source={{ uri: poster }} style={styles.socialPoster} contentFit="cover" /> : <View style={[styles.socialPoster, styles.socialPosterFallback]}><Ionicons name={review.mediaType === 'book' ? 'book-outline' : 'film-outline'} size={20} color={colors.textFaint} /></View>}
-        <View style={styles.socialMediaInfo}><Text style={styles.socialMediaTitle} numberOfLines={2}>{review.title}</Text></View>
+        <View style={styles.socialMediaInfo}>
+          <Text style={styles.socialMediaTitle} numberOfLines={2}>{review.title}</Text>
+          <FiveStarRating rating={review.rating} size={12} showValue />
+          <Text style={styles.socialMediaMeta}>{formatSocialTime(createdAtMs)}</Text>
+        </View>
       </Pressable>
       <Text style={styles.socialReviewText}>{review.review}</Text>
       <View style={styles.socialActions}>
@@ -617,9 +620,9 @@ const styles = StyleSheet.create({
   socialEmpty: { alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg },
   socialEmptyTitle: { color: colors.text, fontSize: fontSizes.sm, fontWeight: '800', marginTop: spacing.sm },
   socialEmptyText: { color: colors.textDim, fontSize: fontSizes.xs, textAlign: 'center', marginTop: 4 },
-  socialCard: { width: SCREEN_W - spacing.lg * 2 - spacing.sm, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginRight: spacing.sm },
+  socialCard: { width: SCREEN_W - spacing.lg * 2 - spacing.md, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginRight: spacing.md, marginVertical: 2 },
   socialCardHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  socialAvatar: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  socialAvatar: { width: 40, height: 40, borderRadius: 20, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   socialAvatarText: { color: colors.bg, fontSize: fontSizes.md, fontWeight: '800' },
   socialAuthorBlock: { flex: 1 },
   socialAuthor: { color: colors.text, fontSize: fontSizes.sm, fontWeight: '800' },
@@ -629,7 +632,8 @@ const styles = StyleSheet.create({
   socialMediaRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md },
   socialPoster: { width: 46, height: 68, borderRadius: radius.sm, backgroundColor: colors.surfaceHigh },
   socialPosterFallback: { alignItems: 'center', justifyContent: 'center' },
-  socialMediaInfo: { flex: 1 },
+  socialMediaInfo: { flex: 1, alignItems: 'flex-start', gap: 5 },
+  socialMediaMeta: { color: colors.textFaint, fontSize: 11, marginTop: 1 },
   socialMediaTitle: { color: colors.text, fontSize: fontSizes.md, fontWeight: '800' },
   socialMediaHint: { color: colors.accent, fontSize: 11, marginTop: 4, fontWeight: '700' },
   socialReviewText: { color: colors.textDim, fontSize: fontSizes.sm, lineHeight: 20, marginTop: spacing.md },
