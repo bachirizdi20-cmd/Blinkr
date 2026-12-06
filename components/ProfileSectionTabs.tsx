@@ -12,7 +12,7 @@ export function animateProfileTabChange() {
 }
 
 const TABS: Array<{ key: ProfileSectionTab; icon: React.ComponentProps<typeof Ionicons>['name']; activeIcon: React.ComponentProps<typeof Ionicons>['name']; label: string }> = [
-  { key: 'reviews', icon: 'chatbox-ellipses-outline', activeIcon: 'chatbox-ellipses', label: 'المراجعات' },
+  { key: 'reviews', icon: 'create-outline', activeIcon: 'create', label: 'المراجعات' },
   { key: 'saved', icon: 'bookmark-outline', activeIcon: 'bookmark', label: 'المحفوظات' },
   { key: 'completed', icon: 'checkmark-circle-outline', activeIcon: 'checkmark-circle', label: 'المكتمل' },
 ];
