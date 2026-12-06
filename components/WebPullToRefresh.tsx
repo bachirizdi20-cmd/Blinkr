@@ -18,31 +18,30 @@ export default function WebPullToRefresh() {
       zIndex: '2147483000',
       top: '50%',
       left: '50%',
-      width: '58px',
-      height: '58px',
-      marginLeft: '-29px',
-      marginTop: '-29px',
+      width: '24px',
+      height: '24px',
+      marginLeft: '-12px',
+      marginTop: '0',
       borderRadius: '50%',
-      background: 'rgba(12, 24, 20, 0.96)',
-      border: '1px solid rgba(69, 220, 145, 0.48)',
-      boxShadow: '0 0 0 8px rgba(69,220,145,0.07), 0 0 30px rgba(69,220,145,0.24)',
+      background: 'transparent',
+      border: 'none',
+      boxShadow: 'none',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
       opacity: '0',
-      transform: 'scale(0.78)',
-      transition: 'opacity 180ms ease, transform 220ms cubic-bezier(.2,.8,.2,1)',
+      transform: 'none',
+      transition: 'opacity 120ms ease, top 70ms linear',
       pointerEvents: 'none',
     } as CSSStyleDeclaration);
 
     const spinner = document.createElement('div');
     Object.assign(spinner.style, {
-      width: '28px',
-      height: '28px',
+      width: '22px',
+      height: '22px',
       borderRadius: '50%',
-      border: '3px solid rgba(69, 220, 145, 0.18)',
+      border: '2px solid rgba(150, 160, 170, 0.28)',
       borderTopColor: colors.accent,
-      borderRightColor: colors.accent,
       boxSizing: 'border-box',
     } as CSSStyleDeclaration);
     indicator.appendChild(spinner);
@@ -56,12 +55,14 @@ export default function WebPullToRefresh() {
     let hideTimer: number | undefined;
 
     const show = (progress: number) => {
-      indicator.style.opacity = String(Math.min(1, progress));
-      indicator.style.transform = `scale(${0.78 + Math.min(1, progress) * 0.22})`;
+      const amount = Math.max(0, Math.min(1, progress));
+      const travel = Math.max(0, window.innerHeight / 2 - 24);
+      indicator.style.opacity = String(Math.min(1, amount * 1.8));
+      indicator.style.top = `${8 + amount * travel}px`;
     };
     const hideIndicator = () => {
       indicator.style.opacity = '0';
-      indicator.style.transform = 'scale(0.78)';
+      indicator.style.top = '8px';
       spinner.style.animation = 'none';
     };
     const cancelPendingHide = () => {
@@ -111,8 +112,8 @@ export default function WebPullToRefresh() {
         hideIndicator();
         return;
       }
-      pullDistance = Math.min(distance, 112);
-      show(pullDistance / 68);
+      pullDistance = Math.min(distance, Math.max(140, window.innerHeight / 2));
+      show(pullDistance / Math.max(140, window.innerHeight / 2));
       if (distance > 8) event.preventDefault();
     };
     const onTouchEnd = () => {
