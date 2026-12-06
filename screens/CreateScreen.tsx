@@ -138,7 +138,7 @@ export default function CreateScreen() {
         <View><Text style={styles.eyebrow}>إنشاء مراجعة</Text><Text style={styles.title}>شارك رأيك</Text></View>
         <View style={styles.headerButton}><Ionicons name="create-outline" size={20} color={colors.accent} /></View>
       </View>
-      {!searchOpen ? <ScrollView refreshControl={<AppRefreshControl />} contentContainerStyle={styles.editor} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      {!searchOpen ? <ScrollView style={styles.scroll} refreshControl={<AppRefreshControl />} contentContainerStyle={styles.editor} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {selectedItem && selection ? <View style={styles.selectedCard}>
           <Pressable style={{ flex: 1, flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.md }} onPress={() => setSearchOpen(true)}>
             <Image source={{ uri: selection.posterPath ? (selection.mediaType === 'book' || selection.mediaType === 'comic' ? selection.posterPath : `https://image.tmdb.org/t/p/w342${selection.posterPath}`) : undefined }} style={styles.selectedPoster} resizeMode="cover" />
@@ -164,7 +164,7 @@ export default function CreateScreen() {
       ) : failed && (bookMode ? books.length === 0 : comicMode ? comics.length === 0 : items.length === 0) ? (
         <GeneralErrorState title={bookMode ? 'تعذر البحث عن الكتب' : comicMode ? 'تعذر البحث عن الكوميكس' : 'تعذر تحميل العناوين'} message="تحقق من اتصال الإنترنت ثم أعد المحاولة." onRetry={refetch} />
       ) : bookMode ? (
-        <FlatList refreshControl={<AppRefreshControl />} data={books} numColumns={3} keyExtractor={(book) => String(book.workId)} contentContainerStyle={styles.grid} columnWrapperStyle={styles.gridRow} keyboardShouldPersistTaps="handled" onEndReached={loadMore} onEndReachedThreshold={0.65} ListEmptyComponent={!bookQuery.isFetching ? <EmptyState icon="search-outline" title="لم نعثر على كتب" message="جرّب عنوانًا أو اسم مؤلف مختلفًا." /> : null} renderItem={({ item }) => <BookCard book={item} width={CARD_WIDTH} onPress={() => { setSelectedItem(item); setSearchOpen(false); }} />} />
+        <FlatList style={styles.resultsList} refreshControl={<AppRefreshControl />} data={books} numColumns={3} keyExtractor={(book) => String(book.workId)} contentContainerStyle={styles.grid} columnWrapperStyle={styles.gridRow} keyboardShouldPersistTaps="handled" onEndReached={loadMore} onEndReachedThreshold={0.65} ListEmptyComponent={!bookQuery.isFetching ? <EmptyState icon="search-outline" title="لم نعثر على كتب" message="جرّب عنوانًا أو اسم مؤلف مختلفًا." /> : null} renderItem={({ item }) => <BookCard book={item} width={CARD_WIDTH} onPress={() => { setSelectedItem(item); setSearchOpen(false); }} />} />
       ) : comicMode ? (
         <FlatList refreshControl={<AppRefreshControl />} data={comics} numColumns={3} keyExtractor={(comic) => String(comic.id)} contentContainerStyle={styles.grid} columnWrapperStyle={styles.gridRow} keyboardShouldPersistTaps="handled" onEndReached={loadMore} onEndReachedThreshold={0.65} ListEmptyComponent={!comicQuery.isFetching ? <EmptyState icon="search-outline" title="لم نعثر على كوميكس" message="جرّب عنوانًا أو اسم مؤلف مختلفًا." /> : null} renderItem={({ item }) => <ComicCard comic={item} width={CARD_WIDTH} onPress={() => { setSelectedItem(item); setSearchOpen(false); }} />} />
       ) : (
@@ -188,6 +188,8 @@ function CreateCard({ item, onPress }: { item: TmdbItem; onPress: () => void }) 
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
+  scroll: { flex: 1, minHeight: 0, width: '100%' },
+  resultsList: { flex: 1, minHeight: 0, width: '100%' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm },
   eyebrow: { color: colors.accent, fontSize: fontSizes.xs, fontWeight: '900', letterSpacing: 1.1 },
   title: { color: colors.text, fontSize: 28, fontWeight: '900', marginTop: 3 },
