@@ -8,6 +8,7 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import EmptyState from '../components/EmptyState';
 import ApiErrorState from '../components/ApiErrorState';
+import FiveStarRating from '../components/FiveStarRating';
 import { ContentStackParamList } from '../navigation/types';
 import { fetchReviews, profileUrl } from '../lib/tmdb';
 import { TMDBReview } from '../types/tmdb';
@@ -150,7 +151,7 @@ function ReviewCard({ review }: { review: TMDBReview }) {
 
         </View>
         {review.rating !== null && (
-          <View style={styles.rating}><Ionicons name="star" size={14} color={colors.gold} /><Text style={styles.ratingText}>{review.rating}/10</Text></View>
+          <FiveStarRating rating={review.rating} size={14} showValue />
         )}
       </View>
       <Text style={styles.body}>{review.content.trim()}</Text>
