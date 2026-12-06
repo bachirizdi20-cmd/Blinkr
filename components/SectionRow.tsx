@@ -1,9 +1,10 @@
 import React from 'react';
-import { View, FlatList, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, FlatList, StyleSheet } from 'react-native';
 import SectionHeader from './SectionHeader';
 import PosterCard from './PosterCard';
 import { NormalizedItem } from '../types/tmdb';
-import { colors, spacing } from '../lib/theme';
+import { colors, spacing, radius } from '../lib/theme';
+import { PosterSkeletonRow, Skeleton } from './Skeleton';
 
 interface Props {
   title: string;
@@ -19,9 +20,7 @@ export default function SectionRow({ title, subtitle, data, loading, onSeeAll, o
     <View style={styles.container}>
       <SectionHeader title={title} subtitle={subtitle} onSeeAll={onSeeAll} />
       {loading && data.length === 0 ? (
-        <View style={styles.loadingRow}>
-          <ActivityIndicator color={colors.accent} />
-        </View>
+        <PosterSkeletonRow />
       ) : (
         <FlatList
           data={data}
@@ -40,9 +39,12 @@ export default function SectionRow({ title, subtitle, data, loading, onSeeAll, o
   );
 }
 
+export function SectionHeaderSkeleton() {
+  return <View style={{ paddingHorizontal: spacing.lg, marginBottom: spacing.sm, flexDirection: 'row', justifyContent: 'space-between' }}><Skeleton width="42%" height={20} /><Skeleton width={52} height={16} /></View>;
+}
+
 const styles = StyleSheet.create({
   container: { marginBottom: spacing.lg },
   listContent: { paddingHorizontal: spacing.lg, gap: spacing.md },
   cardWrap: { marginRight: spacing.sm },
-  loadingRow: { height: 168, alignItems: 'center', justifyContent: 'center' },
 });
