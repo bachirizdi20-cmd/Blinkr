@@ -9,6 +9,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import UserAvatar from '../components/UserAvatar';
 import EmptyState from '../components/EmptyState';
 import ApiErrorState from '../components/ApiErrorState';
+import FiveStarRating from '../components/FiveStarRating';
 import { ContentStackParamList } from '../navigation/types';
 import { trpc } from '../lib/trpc';
 import { catalogPosterUrl, normalizeReviewMediaType, openCatalogItem } from '../lib/catalog-navigation';
@@ -255,7 +256,7 @@ function RemoteUserProfile({
                     <View key={review.id} style={styles.reviewCard}>
                       <Pressable style={styles.reviewTop} onPress={() => onOpenMedia({ mediaType, mediaId: review.mediaId, title: review.title, posterPath: review.posterPath })} accessibilityRole="button">
                         {poster ? <Image source={{ uri: poster }} style={styles.poster} contentFit="cover" /> : <View style={[styles.poster, styles.posterFallback]}><Ionicons name={mediaType === 'book' ? 'book-outline' : 'film-outline'} size={25} color={colors.textFaint} /></View>}
-                        <View style={styles.reviewInfo}><Text style={styles.reviewTitle} numberOfLines={2}>{review.title}</Text><View style={styles.ratingPill}><Ionicons name="star" size={13} color={colors.gold} /><Text style={styles.ratingText}>{review.rating}/10</Text></View>{reviewDate ? <Text style={styles.reviewDate}>{reviewDate}</Text> : null}</View>
+                        <View style={styles.reviewInfo}><Text style={styles.reviewTitle} numberOfLines={2}>{review.title}</Text><FiveStarRating rating={review.rating} size={12} showValue />{reviewDate ? <Text style={styles.reviewDate}>{reviewDate}</Text> : null}</View>
                         <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
                       </Pressable>
                       <Pressable onPress={() => reportReview(review.id)} hitSlop={8} accessibilityRole="button" accessibilityLabel="الإبلاغ عن المراجعة"><Ionicons name="ellipsis-vertical" size={19} color={colors.textDim} /></Pressable>
