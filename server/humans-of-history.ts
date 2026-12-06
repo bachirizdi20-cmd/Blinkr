@@ -1,6 +1,7 @@
-const API_BASE = "https://humansofhistory.com/api/v1";
+const WIKIDATA_API = "https://www.wikidata.org/w/api.php";
+const WIKIPEDIA_API = "https://en.wikipedia.org/api/rest_v1";
+const COMMONS_API = "https://commons.wikimedia.org/w/api.php";
 const CACHE_TTL_MS = 10 * 60 * 1000;
-const MAX_CACHE_ENTRIES = 160;
 const cache = new Map<string, { expiresAt: number; value: unknown }>();
 const pending = new Map<string, Promise<unknown>>();
 
@@ -11,117 +12,151 @@ export class HumansOfHistoryError extends Error {
   }
 }
 
-function cached<T>(key: string): T | null {
+function readCache<T>(key: string): T | null {
   const entry = cache.get(key);
   if (!entry) return null;
   if (entry.expiresAt <= Date.now()) { cache.delete(key); return null; }
-  cache.delete(key);
-  cache.set(key, entry);
   return entry.value as T;
 }
-
-function putCache(key: string, value: unknown) {
-  if (cache.size >= MAX_CACHE_ENTRIES && !cache.has(key)) {
-    const oldest = cache.keys().next().value;
-    if (oldest) cache.delete(oldest);
-  }
+function writeCache(key: string, value: unknown) {
+  if (cache.size > 180) cache.delete(cache.keys().next().value as string);
   cache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
 }
-
-async function request<T>(path: string): Promise<T> {
-  const key = path;
-  const hit = cached<T>(key);
+async function jsonRequest<T>(url: string): Promise<T> {
+  const hit = readCache<T>(url);
   if (hit !== null) return hit;
-  const existing = pending.get(key);
+  const existing = pending.get(url);
   if (existing) return existing as Promise<T>;
   const task = (async () => {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 9_000);
+    const timeout = setTimeout(() => controller.abort(), 10_000);
     try {
-      const response = await fetch(`${API_BASE}${path}`, {
-        headers: { Accept: "application/json", "User-Agent": "Blinkr/1.0 (historical discovery)" },
+      const response = await fetch(url, {
+        headers: { Accept: "application/json", "Api-User-Agent": "Blinkr/1.0 (historical people discovery)" },
         signal: controller.signal,
       });
       if (!response.ok) throw new HumansOfHistoryError(
-        response.status === 404 ? "لم نعثر على هذه الشخصية." :
-        response.status === 429 ? "وصلنا إلى الحد المؤقت لطلبات الأرشيف. حاول بعد قليل." :
-        "تعذر الاتصال بأرشيف Humans of History.",
+        response.status === 429 ? "مصدر المعلومات مشغول مؤقتاً. حاول بعد قليل." :
+        response.status === 404 ? "لم نعثر على هذه الشخصية." : "تعذر الاتصال بمصادر المعلومات المفتوحة.",
         response.status,
       );
-      const body = await response.json() as T;
-      putCache(key, body);
-      return body;
+      const data = await response.json() as T;
+      writeCache(url, data);
+      return data;
     } catch (error) {
       if (error instanceof HumansOfHistoryError) throw error;
-      if (error instanceof Error && error.name === "AbortError") throw new HumansOfHistoryError("انتهت مهلة الاتصال بالأرشيف.");
-      throw new HumansOfHistoryError("تعذر الاتصال بأرشيف Humans of History.");
+      throw new HumansOfHistoryError(error instanceof Error && error.name === "AbortError" ? "انتهت مهلة الاتصال بمصدر المعلومات." : "تعذر الاتصال بمصادر المعلومات المفتوحة.");
     } finally {
       clearTimeout(timeout);
-      pending.delete(key);
+      pending.delete(url);
     }
   })();
-  pending.set(key, task);
+  pending.set(url, task);
   return task;
 }
-
-export type HistoryPerson = {
-  id?: string | number;
-  slug: string;
-  name: string;
-  description?: string;
-  summary?: string;
-  era?: string;
-  occupation?: string | string[];
-  categories?: unknown[];
-  portrait?: string;
-  image?: string;
-  url: string;
-  [key: string]: unknown;
+type Entity = {
+  id: string;
+  labels?: Record<string, { value: string }>;
+  descriptions?: Record<string, { value: string }>;
+  claims?: Record<string, Array<{ mainsnak?: { datavalue?: { value?: any } } }>>;
+  sitelinks?: Record<string, { title: string }>;
 };
-
-function unwrapPeople(value: unknown): HistoryPerson[] {
-  if (Array.isArray(value)) return value as HistoryPerson[];
-  if (!value || typeof value !== "object") return [];
-  const body = value as Record<string, unknown>;
-  for (const key of ["people", "results", "items", "data"]) {
-    const candidate = body[key];
-    if (Array.isArray(candidate)) return candidate as HistoryPerson[];
-    if (candidate && typeof candidate === "object") {
-      const nested = candidate as Record<string, unknown>;
-      for (const nestedKey of ["people", "results", "items"]) {
-        if (Array.isArray(nested[nestedKey])) return nested[nestedKey] as HistoryPerson[];
-      }
-    }
-  }
-  return [];
+function claimValue(entity: Entity, property: string): any {
+  return entity.claims?.[property]?.[0]?.mainsnak?.datavalue?.value;
 }
-
-function normalizePerson(person: HistoryPerson): HistoryPerson {
-  const slug = typeof person.slug === "string" ? person.slug : String(person.id ?? "");
-  const name = typeof person.name === "string" ? person.name : typeof person.title === "string" ? person.title : "شخصية تاريخية";
+function claimText(entity: Entity, property: string): string | undefined {
+  const value = claimValue(entity, property);
+  if (!value) return undefined;
+  if (typeof value === "string") return value;
+  if (typeof value.time === "string") return value.time.replace(/^\+/, "").slice(0, 11);
+  return undefined;
+}
+function isHuman(entity: Entity): boolean {
+  const types = (entity.claims?.P31 ?? []).map((claim) => claim.mainsnak?.datavalue?.value?.id);
+  return types.includes("Q5");
+}
+async function getEntities(ids: string[]): Promise<Record<string, Entity>> {
+  if (!ids.length) return {};
+  const params = new URLSearchParams({ action: "wbgetentities", ids: ids.join("|"), props: "labels|descriptions|claims|sitelinks", languages: "ar|en", sitefilter: "arwiki|enwiki", format: "json", origin: "*" });
+  const body = await jsonRequest<{ entities?: Record<string, Entity> }>(`${WIKIDATA_API}?${params}`);
+  return body.entities ?? {};
+}
+async function getWikipediaSummary(title: string, language: string): Promise<any | null> {
+  try {
+    const safeTitle = title.split(" ").map(encodeURIComponent).join("_");
+    return await jsonRequest<any>(`https://${language}.wikipedia.org/api/rest_v1/page/summary/${safeTitle}`);
+  } catch { return null; }
+}
+async function getCommonsImage(fileName?: string): Promise<{ url?: string; attribution?: string; license?: string; licenseUrl?: string; sourceUrl?: string } | null> {
+  if (!fileName) return null;
+  const params = new URLSearchParams({ action: "query", titles: `File:${fileName}`, prop: "imageinfo", iiprop: "url|extmetadata", iiurlwidth: "900", format: "json", origin: "*" });
+  try {
+    const body = await jsonRequest<any>(`${COMMONS_API}?${params}`);
+    const page = Object.values(body.query?.pages ?? {})[0] as any;
+    const info = page?.imageinfo?.[0];
+    if (!info) return null;
+    const meta = info.extmetadata ?? {};
+    const clean = (key: string) => String(meta[key]?.value ?? "").replace(/<[^>]*>/g, "").trim();
+    return {
+      url: info.thumburl ?? info.url,
+      attribution: clean("Artist") || clean("Credit"),
+      license: clean("LicenseShortName"),
+      licenseUrl: meta.LicenseUrl?.value,
+      sourceUrl: info.descriptionurl,
+    };
+  } catch { return null; }
+}
+async function normalizeEntity(entity: Entity) {
+  const arTitle = entity.sitelinks?.arwiki?.title;
+  const enTitle = entity.sitelinks?.enwiki?.title;
+  const summary = (arTitle ? await getWikipediaSummary(arTitle, "ar") : null)
+    ?? (enTitle ? await getWikipediaSummary(enTitle, "en") : null);
+  const imageFile = claimText(entity, "P18");
+  const commonsImage = await getCommonsImage(imageFile);
+  const portrait = commonsImage?.url ?? summary?.thumbnail?.source;
+  const label = entity.labels?.ar?.value ?? entity.labels?.en?.value ?? entity.id;
+  const description = entity.descriptions?.ar?.value ?? entity.descriptions?.en?.value ?? "";
+  const occupation = (entity.claims?.P106 ?? []).slice(0, 3).map((claim) => claim.mainsnak?.datavalue?.value?.id).filter(Boolean);
+  const facts = [
+    claimText(entity, "P569") ? { label: "الميلاد", value: claimText(entity, "P569") } : null,
+    claimText(entity, "P570") ? { label: "الوفاة", value: claimText(entity, "P570") } : null,
+    description ? { label: "التعريف", value: description } : null,
+  ].filter(Boolean);
+  const pageUrl = arTitle ? `https://ar.wikipedia.org/wiki/${encodeURIComponent(arTitle.replace(/ /g, "_"))}`
+    : enTitle ? `https://en.wikipedia.org/wiki/${encodeURIComponent(enTitle.replace(/ /g, "_"))}`
+    : `https://www.wikidata.org/wiki/${entity.id}`;
   return {
-    ...person,
-    slug,
-    name,
-    summary: typeof person.summary === "string" ? person.summary : typeof person.description === "string" ? person.description : "",
-    url: `https://humansofhistory.com/person/${encodeURIComponent(slug)}`,
+    id: entity.id, slug: entity.id, name: label,
+    summary: summary?.extract ?? description,
+    description, era: "", occupation: occupation.join(", "),
+    portrait, image: portrait, url: pageUrl,
+    facts, sections: [], sources: [
+      { title: "Wikidata", url: `https://www.wikidata.org/wiki/${entity.id}` },
+      ...(summary?.content_urls?.desktop?.page ? [{ title: "Wikipedia", url: summary.content_urls.desktop.page }] : []),
+      ...(commonsImage?.sourceUrl ? [{ title: "مصدر الصورة على Wikimedia Commons", url: commonsImage.sourceUrl }] : []),
+    ],
+    imageAttribution: commonsImage?.attribution ?? "",
+    imageLicense: commonsImage?.license ?? "",
+    imageLicenseUrl: commonsImage?.licenseUrl ?? "",
+    imageSourceUrl: commonsImage?.sourceUrl ?? "",
+    wikipediaTitle: arTitle ?? enTitle ?? "",
   };
 }
-
 export async function searchHistoryPeople(input: { query?: string; era?: string; occupation?: string; category?: string; page: number; limit: number }) {
-  const params = new URLSearchParams({ page: String(input.page), limit: String(input.limit) });
-  if (input.query) params.set("q", input.query);
-  if (input.era) params.set("era", input.era);
-  if (input.occupation) params.set("occupation", input.occupation);
-  if (input.category) params.set("category", input.category);
-  const raw = await request<unknown>(`/people?${params.toString()}`);
-  return { results: unwrapPeople(raw).map(normalizePerson), page: input.page, limit: input.limit };
+  const query = input.query?.trim();
+  if (!query || query.length < 2) return { results: [], page: input.page, limit: input.limit };
+  const params = new URLSearchParams({ action: "wbsearchentities", search: query, language: "ar", uselang: "ar", type: "item", limit: String(Math.min(input.limit * 2, 50)), format: "json", origin: "*" });
+  const found = await jsonRequest<{ search?: Array<{ id: string }> }>(`${WIKIDATA_API}?${params}`);
+  const entities = await getEntities((found.search ?? []).map((item) => item.id));
+  const humans = Object.values(entities).filter(isHuman).slice(0, input.limit);
+  const results = await Promise.all(humans.map(normalizeEntity));
+  return { results, page: input.page, limit: input.limit };
 }
-
-export async function getHistoryPerson(slug: string) {
-  const raw = await request<unknown>(`/person/${encodeURIComponent(slug)}`);
-  const body = raw && typeof raw === "object" && "person" in raw
-    ? (raw as { person: unknown }).person : raw;
-  if (!body || typeof body !== "object") throw new HumansOfHistoryError("بيانات الشخصية غير متاحة.", 404);
-  return normalizePerson(body as HistoryPerson);
+export async function getHistoryPerson(id: string) {
+  const entityId = id.trim().toUpperCase();
+  if (!/^Q[1-9]\d*$/.test(entityId)) throw new HumansOfHistoryError("معرّف الشخصية غير صالح.", 404);
+  const entities = await getEntities([entityId]);
+  const entity = entities[entityId];
+  if (!entity || !isHuman(entity)) throw new HumansOfHistoryError("لم نعثر على هذه الشخصية.", 404);
+  return normalizeEntity(entity);
 }
