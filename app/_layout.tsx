@@ -17,8 +17,37 @@ import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { AuthPanel } from "@/components/AuthPanel";
 import { colors, fontSizes, spacing } from "@/lib/theme";
 import WebPullToRefresh from "@/components/WebPullToRefresh";
+import { Skeleton, HeroSkeleton, PosterSkeletonRow } from "@/components/Skeleton";
 
 type ErrorBoundaryState = { error: Error | null };
+
+function StartupLoading() {
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: spacing.xl, gap: spacing.xl }}>
+      <View style={{ paddingHorizontal: spacing.lg, flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+        <Skeleton width={28} height={28} radiusValue={14} />
+        <Skeleton width={92} height={16} />
+        <View style={{ flex: 1 }} />
+        <Skeleton width={28} height={28} radiusValue={14} />
+      </View>
+      <HeroSkeleton />
+      <View style={{ gap: spacing.md }}>
+        <View style={{ paddingHorizontal: spacing.lg, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+          <Skeleton width={112} height={16} />
+          <Skeleton width={42} height={12} />
+        </View>
+        <PosterSkeletonRow count={3} />
+      </View>
+      <View style={{ gap: spacing.md }}>
+        <View style={{ paddingHorizontal: spacing.lg, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+          <Skeleton width={96} height={16} />
+          <Skeleton width={42} height={12} />
+        </View>
+        <PosterSkeletonRow count={3} />
+      </View>
+    </View>
+  );
+}
 
 class AppErrorBoundary extends React.Component<React.PropsWithChildren, ErrorBoundaryState> {
   state: ErrorBoundaryState = { error: null };
@@ -46,7 +75,7 @@ function FirstLaunchGate() {
   const { user, loading, error, refresh } = useAuth();
 
   if (loading) {
-    return <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" }}><ActivityIndicator size="large" color={colors.accent} /></View>;
+    return <StartupLoading />;
   }
 
   if (!user) {
@@ -98,7 +127,7 @@ function AuthenticatedTabs() {
               <Text style={{ color: colors.textDim, fontSize: fontSizes.sm }}>تسجيل الخروج</Text>
             </Pressable>
           </>
-        ) : <ActivityIndicator size="large" color={colors.accent} />}
+        ) : <StartupLoading /> }
       </View>
     );
   }
