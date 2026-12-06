@@ -106,13 +106,13 @@ async function getCommonsImage(fileName?: string): Promise<{ url?: string; attri
     };
   } catch { return null; }
 }
-async function normalizeEntity(entity: Entity) {
+async function normalizeEntity(entity: Entity, includeImageMetadata = false) {
   const arTitle = entity.sitelinks?.arwiki?.title;
   const enTitle = entity.sitelinks?.enwiki?.title;
   const summary = (arTitle ? await getWikipediaSummary(arTitle, "ar") : null)
     ?? (enTitle ? await getWikipediaSummary(enTitle, "en") : null);
   const imageFile = claimText(entity, "P18");
-  const commonsImage = await getCommonsImage(imageFile);
+  const commonsImage = includeImageMetadata ? await getCommonsImage(imageFile) : null;
   const portrait = commonsImage?.url ?? summary?.thumbnail?.source;
   const label = entity.labels?.ar?.value ?? entity.labels?.en?.value ?? entity.id;
   const description = entity.descriptions?.ar?.value ?? entity.descriptions?.en?.value ?? "";
@@ -158,5 +158,5 @@ export async function getHistoryPerson(id: string) {
   const entities = await getEntities([entityId]);
   const entity = entities[entityId];
   if (!entity || !isHuman(entity)) throw new HumansOfHistoryError("لم نعثر على هذه الشخصية.", 404);
-  return normalizeEntity(entity);
+  return normalizeEntity(entity, true);
 }
