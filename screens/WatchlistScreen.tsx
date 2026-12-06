@@ -6,6 +6,7 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import PosterCard from '../components/PosterCard';
 import EmptyState from '../components/EmptyState';
+import AppRefreshControl from '../components/AppRefreshControl';
 import { ContentStackParamList } from '../navigation/types';
 import { useLibrary } from '../context/LibraryContext';
 import { openCatalogItem } from '../lib/catalog-navigation';
@@ -34,7 +35,6 @@ export default function WatchlistScreen() {
         <Text style={styles.header}>قائمة المشاهدة والقراءة</Text>
         <Text style={styles.count}>{Object.values(lib.watchlist).length}</Text>
       </View>
-
       <View style={styles.filterRow}>
         {(['all', 'movie', 'tv', 'book'] as Filter[]).map((f) => (
           <Pressable key={f} onPress={() => setFilter(f)} style={[styles.pill, filter === f && styles.pillActive]}>
@@ -44,34 +44,31 @@ export default function WatchlistScreen() {
           </Pressable>
         ))}
       </View>
-
-      {items.length === 0 ? (
-        <EmptyState icon="bookmark-outline" title="قائمة القراءة فارغة" message="أضف أفلامًا أو مسلسلات أو كتبًا للعودة إليها لاحقًا." />
-      ) : (
-        <FlatList
-          data={items}
-          keyExtractor={(item) => `${item.mediaType}-${item.mediaId}`}
-          numColumns={NUM_COLUMNS}
-          contentContainerStyle={styles.grid}
-          columnWrapperStyle={{ gap: GUTTER }}
-          ItemSeparatorComponent={() => <View style={{ height: spacing.lg }} />}
-          renderItem={({ item }) => (
-            <View>
-              <PosterCard
-                item={{ id: item.mediaId, mediaType: item.mediaType, title: item.title, posterPath: item.posterPath, date: item.date, voteAverage: item.voteAverage }}
-                width={CARD_WIDTH}
-                onPress={() => openCatalogItem(navigation, item)}
-              />
-              <Pressable
-                style={styles.removeBtn}
-                onPress={() => lib.toggleWatchlist({ mediaType: item.mediaType, mediaId: item.mediaId, title: item.title, posterPath: item.posterPath })}
-              >
-                <Ionicons name="close" size={14} color="#fff" />
-              </Pressable>
-            </View>
-          )}
-        />
-      )}
+      <FlatList
+        data={items}
+        refreshControl={<AppRefreshControl />}
+        keyExtractor={(item) => `${item.mediaType}-${item.mediaId}`}
+        numColumns={NUM_COLUMNS}
+        contentContainerStyle={[styles.grid, items.length === 0 && styles.emptyGrid]}
+        columnWrapperStyle={items.length ? { gap: GUTTER } : undefined}
+        ItemSeparatorComponent={() => <View style={{ height: spacing.lg }} />}
+        ListEmptyComponent={<EmptyState icon="bookmark-outline" title="قائمة القراءة فارغة" message="أضف أفلامًا أو مسلسلات أو كتبًا للعودة إليها لاحقًا." />}
+        renderItem={({ item }) => (
+          <View>
+            <PosterCard
+              item={{ id: item.mediaId, mediaType: item.mediaType, title: item.title, posterPath: item.posterPath, date: item.date, voteAverage: item.voteAverage }}
+              width={CARD_WIDTH}
+              onPress={() => openCatalogItem(navigation, item)}
+            />
+            <Pressable
+              style={styles.removeBtn}
+              onPress={() => lib.toggleWatchlist({ mediaType: item.mediaType, mediaId: item.mediaId, title: item.title, posterPath: item.posterPath })}
+            >
+              <Ionicons name="close" size={14} color="#fff" />
+            </Pressable>
+          </View>
+        )}
+      />
     </SafeAreaView>
   );
 }
@@ -87,6 +84,7 @@ const styles = StyleSheet.create({
   pillText: { color: colors.textDim, fontSize: fontSizes.sm, fontWeight: '700' },
   pillTextActive: { color: '#04120C' },
   grid: { padding: spacing.lg },
+  emptyGrid: { flexGrow: 1 },
   removeBtn: {
     position: 'absolute',
     top: -6,
