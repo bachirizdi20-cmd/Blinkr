@@ -6,6 +6,7 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import FiveStarRating from '../components/FiveStarRating';
 import EmptyState from '../components/EmptyState';
+import AppRefreshControl from '../components/AppRefreshControl';
 import { ContentStackParamList } from '../navigation/types';
 import { useLibrary, DiaryEntry } from '../context/LibraryContext';
 import { catalogPosterUrl, openCatalogItem } from '../lib/catalog-navigation';
@@ -19,10 +20,7 @@ export default function ReviewsScreen() {
   const entries = lib.diary.filter((e) => !!e.review).sort((a, b) => b.createdAt - a.createdAt);
 
   const renderItem = ({ item }: { item: DiaryEntry }) => (
-    <Pressable
-      style={styles.card}
-      onPress={() => openCatalogItem(navigation, item)}
-    >
+    <Pressable style={styles.card} onPress={() => openCatalogItem(navigation, item)}>
       <View style={styles.cardHeader}>
         <Image source={{ uri: catalogPosterUrl(item.mediaType, item.posterPath, 'w200') ?? undefined }} style={styles.poster} contentFit="cover" />
         <View style={{ flex: 1 }}>
@@ -38,16 +36,14 @@ export default function ReviewsScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <Text style={styles.header}>المراجعات</Text>
-      {entries.length === 0 ? (
-        <EmptyState icon="chatbox-ellipses-outline" title="لا توجد مراجعات بعد" message="اكتب مراجعة عند تسجيل كتاب أو عنوان تشاهده." />
-      ) : (
-        <FlatList
-          data={entries}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
-          renderItem={renderItem}
-        />
-      )}
+      <FlatList
+        data={entries}
+        refreshControl={<AppRefreshControl />}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={[styles.list, entries.length === 0 && styles.emptyList]}
+        ListEmptyComponent={<EmptyState icon="chatbox-ellipses-outline" title="لا توجد مراجعات بعد" message="اكتب مراجعة عند تسجيل كتاب أو عنوان تشاهده." />}
+        renderItem={renderItem}
+      />
     </SafeAreaView>
   );
 }
@@ -55,6 +51,8 @@ export default function ReviewsScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   header: { color: colors.text, fontSize: fontSizes.xxl, fontWeight: '800', paddingHorizontal: spacing.lg, marginBottom: spacing.md },
+  list: { padding: spacing.lg, gap: spacing.md },
+  emptyList: { flexGrow: 1 },
   card: { backgroundColor: colors.surface, borderRadius: radius.md, padding: spacing.md, borderWidth: 1, borderColor: colors.border, marginBottom: spacing.md },
   cardHeader: { flexDirection: 'row', gap: spacing.md, marginBottom: spacing.sm },
   poster: { width: 46, height: 66, borderRadius: radius.sm, backgroundColor: colors.surfaceHigh },
