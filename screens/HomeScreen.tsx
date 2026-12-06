@@ -240,7 +240,7 @@ export default function HomeScreen() {
         <View style={styles.bookSection}>
           <View style={styles.bookSectionHeader}>
             <View><Text style={styles.bookSectionTitle}>الكتب والكوميك الرائجة</Text></View>
-            <Pressable onPress={() => navigation.navigate('Search')}><Text style={styles.bookSectionMore}>عرض الكل</Text></Pressable>
+            <Pressable onPress={() => navigation.navigate('Search', { booksTrending: true, comicsTrending: true })}><Text style={styles.bookSectionMore}>عرض الكل</Text></Pressable>
           </View>
           {bookTrendingQuery.isLoading && comicTrendingQuery.isLoading && bookItems.length === 0 && comicItems.length === 0 ? <View style={styles.bookLoading}><ActivityIndicator color={colors.accent} size="large" /></View>
             : bookTrendingQuery.isError && comicTrendingQuery.isError && bookItems.length === 0 && comicItems.length === 0 ? <Pressable onPress={() => { void bookTrendingQuery.refetch(); void comicTrendingQuery.refetch(); }} style={styles.bookError}><Text style={styles.bookErrorText}>تعذر تحميل الكتب والكوميك — اضغط لإعادة المحاولة.</Text></Pressable>
