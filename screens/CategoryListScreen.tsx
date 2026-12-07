@@ -11,6 +11,7 @@ import { ContentStackParamList } from '../navigation/types';
 import { fetchFeedPage } from '../lib/tmdb';
 import { NormalizedItem } from '../types/tmdb';
 import { colors, spacing } from '../lib/theme';
+import { PosterGridSkeleton } from '../components/Skeleton';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 type RouteT = RouteProp<ContentStackParamList, 'CategoryList'>;
@@ -68,9 +69,7 @@ export default function CategoryListScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
       {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={colors.accent} />
-        </View>
+        <PosterGridSkeleton count={9} columns={NUM_COLUMNS} />
       ) : error && items.length === 0 ? (
         <GeneralErrorState message={error} onRetry={() => { setLoading(true); setError(null); loadPage(1, true); }} />
       ) : items.length === 0 ? (
