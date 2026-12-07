@@ -10,6 +10,7 @@ import { fetchSeasonDetail, backdropUrl } from '../lib/tmdb';
 import { SeasonDetail } from '../types/tmdb';
 import { useLibrary } from '../context/LibraryContext';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
+import { DetailPageSkeleton } from '../components/Skeleton';
 
 type RouteT = RouteProp<ContentStackParamList, 'Season'>;
 
@@ -35,9 +36,7 @@ export default function SeasonScreen() {
   if (loading || !season) {
     return (
       <SafeAreaView style={styles.safe}>
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={colors.accent} />
-        </View>
+        <DetailPageSkeleton />
       </SafeAreaView>
     );
   }
