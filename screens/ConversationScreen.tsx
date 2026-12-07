@@ -306,7 +306,7 @@ export default function ConversationScreen() {
     if (!pendingImage || !authUser || sendImageMutation.isPending) return;
     try {
       setAttachmentError(null);
-      const base64 = await FileSystem.readAsStringAsync(pendingImage.uri, { encoding: FileSystem.EncodingType.Base64 });
+      const base64 = await readUriAsBase64(pendingImage.uri);
       await sendImageMutation.mutateAsync({ otherUserId: numericOtherUserId, base64, mimeType: pendingImage.mimeType === 'image/png' ? 'image/png' : 'image/jpeg', size: pendingImage.fileSize ?? base64.length });
       setPendingImage(null);
       setAttachmentError(null);
@@ -419,11 +419,9 @@ export default function ConversationScreen() {
           />
         )}
 
-        {attachmentError ? <View style={styles.attachmentError}><Ionicons name="warning-outline" size={16} color="#FF8A4C" /><Text style={styles.attachmentErrorText}>{attachmentError}</Text><Pressable onPress={() => failedAudio ? handleRetryAudio() : pendingImage ? handleSendImage() : failedGif ? handleSelectGiphy(failedGif) : undefined} disabled={sendImageMutation.isPending || sendAttachmentMutation.isPending}><Text style={styles.retryAction}>إعادة المحاولة</Text></Pressable></View> : null}
-        {pendingImage ? <View style={styles.previewBar}><Image source={{ uri: pendingImage.uri }} style={styles.previewImage} /><View style={styles.previewCopy}><Text style={styles.previewTitle}>جاهزة للإرسال</Text><Text style={styles.previewMeta}>{pendingImage.width} × {pendingImage.height}</Text></View><Pressable onPress={() => { setPendingImage(null); setAttachmentError(null); }} style={styles.previewCancel}><Ionicons name="close" size={19} color={colors.textDim} /></Pressable><Pressable onPress={handleSendImage} style={styles.previewSend} disabled={sendImageMutation.isPending}><Ionicons name="send" size={16} color="#04120C" /></Pressable></View> : null}
         {(replyTarget || editingMessage) ? <View style={styles.replyComposer}><View style={{ flex: 1 }}><Text style={styles.replyComposerTitle}>{editingMessage ? 'تعديل الرسالة' : 'الرد على رسالة'}</Text><Text style={styles.replyComposerText} numberOfLines={1}>{editingMessage?.text ?? replyTarget?.text ?? 'رسالة'}</Text></View><Pressable onPress={() => { setReplyTarget(null); setEditingMessage(null); setText(''); }}><Ionicons name="close-circle" size={20} color={colors.textDim} /></Pressable></View> : null}
         <View style={styles.inputBar}>
-          <Pressable style={({ pressed }) => [styles.attachBtn, pressed && styles.iconBtnPressed]} onPress={() => setAttachmentOpen(true)} accessibilityLabel="مشاركة محتوى أو GIF">
+          <Pressable style={({ pressed }) => [styles.attachBtn, pressed && styles.iconBtnPressed]} onPress={() => setAttachmentOpen(true)} accessibilityLabel="مشاركة فيلم أو مسلسل">
             <Ionicons name="add" size={24} color={colors.textDim} />
           </Pressable>
           <TextInput
@@ -446,29 +444,14 @@ export default function ConversationScreen() {
       <Modal visible={cardPickerOpen} animationType="slide" transparent onRequestClose={() => setCardPickerOpen(false)}>
         <View style={styles.modalBackdrop}><View style={styles.cardPicker}><View style={styles.modalHeader}><Text style={styles.modalTitle}>مشاركة فيلم أو مسلسل</Text><Pressable onPress={() => setCardPickerOpen(false)}><Ionicons name="close" size={22} color={colors.text} /></Pressable></View><TextInput autoFocus selectionColor={colors.accent} cursorColor={colors.accent} value={cardSearch} onChangeText={setCardSearch} placeholder="ابحث في TMDB…" placeholderTextColor={colors.textFaint} style={styles.cardSearchInput} />{failedCard ? <View style={styles.retryRow}><Text style={styles.retryText}>تعذرت مشاركة العنوان.</Text><Pressable onPress={() => shareMediaMutation.mutate(failedCard)} disabled={shareMediaMutation.isPending}><Text style={styles.retryAction}>إعادة المحاولة</Text></Pressable></View> : null}{cardSearchQuery.isLoading ? <ActivityIndicator color={colors.accent} style={{ marginTop: spacing.lg }} /> : <FlatList data={(((cardSearchQuery.data as any)?.results ?? [])).filter((r: any) => r.media_type === 'movie' || r.media_type === 'tv')} keyExtractor={(item: any) => `${item.media_type}-${item.id}`} contentContainerStyle={{ paddingBottom: spacing.lg }} ListEmptyComponent={cardSearch.length >= 2 ? <EmptyState icon="search-outline" title="لم نعثر على عناوين" message="جرّب عنوانًا آخر." /> : <EmptyState icon="film-outline" title="ابحث عن عنوان" message="اعثر على فيلم أو مسلسل لمشاركته." />} renderItem={({ item }: { item: any }) => <Pressable style={styles.cardResult} disabled={shareMediaMutation.isPending} onPress={() => shareMediaMutation.mutate({ otherUserId: numericOtherUserId, mediaType: item.media_type, mediaId: item.id, title: item.title, posterPath: item.posterPath, rating: item.voteAverage ?? 0, overview: item.overview ?? null })}><Image source={{ uri: item.posterPath ? `https://image.tmdb.org/t/p/w200${item.posterPath}` : undefined }} style={styles.resultPoster} /><View style={styles.resultCopy}><Text style={styles.resultTitle} numberOfLines={2}>{item.title}</Text><Text style={styles.resultMeta}>{item.media_type === 'tv' ? 'مسلسل' : 'فيلم'} · ★ {(item.voteAverage ?? 0).toFixed(1)}</Text></View>{shareMediaMutation.isPending ? <ActivityIndicator color={colors.accent} /> : <Ionicons name="paper-plane-outline" size={18} color={colors.accent} />}</Pressable>} />}</View></View>
       </Modal>
-      <Modal visible={gifPickerOpen} transparent animationType="slide" onRequestClose={() => setGifPickerOpen(false)}>
-        <View style={styles.modalBackdrop}>
-          <View style={styles.gifPicker}>
-            <View style={styles.modalHeader}><Text style={styles.modalTitle}>ابحث عن GIF</Text><Pressable onPress={() => setGifPickerOpen(false)}><Ionicons name="close" size={22} color={colors.text} /></Pressable></View>
-            <View style={styles.gifSearchRow}><TextInput autoFocus selectionColor={colors.accent} cursorColor={colors.accent} value={gifSearch} onChangeText={setGifSearch} onSubmitEditing={handleSearchGifs} placeholder="ابحث في GIPHY…" placeholderTextColor={colors.textFaint} style={styles.gifSearchInput} returnKeyType="search" /><Pressable style={styles.gifSearchButton} onPress={handleSearchGifs}><Ionicons name="search" size={18} color="#04120C" /></Pressable></View>
-            {gifError ? <View style={styles.retryRow}><Text style={styles.retryText}>تعذر تحميل صور GIF.</Text><Pressable onPress={() => loadGifs(gifSearch, 0, true)}><Text style={styles.retryAction}>إعادة المحاولة</Text></Pressable></View> : null}
-            {failedGif ? <View style={styles.retryRow}><Text style={styles.retryText}>تعذر إرسال صورة GIF.</Text><Pressable onPress={() => handleSelectGiphy(failedGif)} disabled={sendAttachmentMutation.isPending}><Text style={styles.retryAction}>{sendAttachmentMutation.isPending ? 'جارٍ الإرسال…' : 'إعادة المحاولة'}</Text></Pressable></View> : null}
-            {gifResults.length === 0 && gifLoading ? <ActivityIndicator color={colors.accent} style={{ marginTop: spacing.lg }} /> : <FlatList data={gifResults} numColumns={2} keyExtractor={(item) => item.id} columnWrapperStyle={styles.gifColumns} contentContainerStyle={styles.gifGrid} onEndReached={() => { if (!gifLoading && gifResults.length > 0) void loadGifs(gifSearch, gifOffset, false); }} onEndReachedThreshold={0.5} ListEmptyComponent={!gifLoading ? <EmptyState icon="images-outline" title="لم نعثر على صور GIF" message="جرّب عبارة بحث أخرى." /> : null} renderItem={({ item }) => <Pressable style={styles.gifResult} onPress={() => handleSelectGiphy(item)} disabled={sendAttachmentMutation.isPending}><Image source={{ uri: item.images.fixed_width.url }} style={styles.gifThumb} resizeMode="cover" />{sendAttachmentMutation.isPending ? <View style={styles.gifSending}><ActivityIndicator color={colors.accent} /></View> : null}</Pressable>} ListFooterComponent={gifLoading && gifResults.length > 0 ? <ActivityIndicator color={colors.accent} style={{ paddingVertical: spacing.md }} /> : null} />}
-            <Text style={styles.giphyAttribution}>بدعم من GIPHY</Text>
-          </View>
-        </View>
-      </Modal>
       <Modal visible={attachmentOpen} transparent animationType="slide" onRequestClose={() => setAttachmentOpen(false)}>
         <View style={styles.attachmentBackdrop}>
-          <Pressable style={styles.attachmentDismiss} onPress={() => setAttachmentOpen(false)} accessibilityLabel="إغلاق قائمة المرفقات" />
+          <Pressable style={styles.attachmentDismiss} onPress={() => setAttachmentOpen(false)} accessibilityLabel="إغلاق قائمة المشاركة" />
           <View style={styles.attachmentSheet}>
             <View style={styles.sheetHandle} />
-            <Text style={styles.sheetTitle}>شارك شيئًا</Text>
+            <Text style={styles.sheetTitle}>شارك عنوانًا</Text>
             <View style={styles.attachmentGrid}>
-              <Pressable style={styles.attachmentItem} onPress={() => { setAttachmentOpen(false); setCardPickerOpen(true); }}><View style={[styles.attachmentIcon, { backgroundColor: 'rgba(53, 211, 153, 0.16)' }]}><Ionicons name="film" size={22} color={colors.accent} /></View><Text style={styles.attachmentLabel}>مشاركة فيلم</Text></Pressable>
-
-              <Pressable style={styles.attachmentItem} onPress={openGifPicker}><View style={[styles.attachmentIcon, { backgroundColor: 'rgba(146, 91, 255, 0.18)' }]}><Text style={styles.gifLabel}>GIF</Text></View><Text style={styles.attachmentLabel}>العثور على GIF</Text></Pressable>
-
+              <Pressable style={styles.attachmentItem} onPress={() => { setAttachmentOpen(false); setCardPickerOpen(true); }}><View style={[styles.attachmentIcon, { backgroundColor: 'rgba(53, 211, 153, 0.16)' }]}><Ionicons name="film" size={22} color={colors.accent} /></View><Text style={styles.attachmentLabel}>مشاركة فيلم أو مسلسل</Text></Pressable>
             </View>
           </View>
         </View>

@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, Pressable, TextInput, RefreshControl } from 'react-native';
+import { ActivityIndicator, View, Text, StyleSheet, FlatList, Pressable, TextInput, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import UserAvatar from '../components/UserAvatar';
 import EmptyState from '../components/EmptyState';
+import ApiErrorState from '../components/ApiErrorState';
 import { ContentStackParamList } from '../navigation/types';
 import { useAuth } from '../hooks/use-auth';
 import { trpc } from '../lib/trpc';
@@ -82,6 +83,10 @@ export default function ChatsScreen() {
 
   const openConversation = (user: MockUser) => navigation.navigate('Conversation', { userId: user.id });
 
+  const retryChats = () => {
+    void Promise.all([conversationsQuery.refetch(), remoteUsersQuery.refetch()]);
+  };
+
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.header}>
@@ -107,7 +112,14 @@ export default function ChatsScreen() {
         )}
       </View>
 
-      <FlatList
+      {conversationsQuery.isLoading || remoteUsersQuery.isLoading ? (
+        <View style={styles.loading}>
+          <ActivityIndicator size="large" color={colors.accent} />
+          <Text style={styles.loadingText}>جارٍ تحميل المحادثات…</Text>
+        </View>
+      ) : conversationsQuery.isError || remoteUsersQuery.isError ? (
+        <ApiErrorState message="تعذر تحميل المحادثات أو قائمة الأشخاص." onRetry={retryChats} />
+      ) : <FlatList
         data={filteredRows}
         keyExtractor={(row) => row.user.id}
         contentContainerStyle={styles.listContent}
@@ -190,7 +202,7 @@ export default function ChatsScreen() {
             </Pressable>
           );
         }}
-      />
+      />}
     </SafeAreaView>
   );
 }
@@ -215,6 +227,8 @@ const styles = StyleSheet.create({
   },
   searchInput: { flex: 1, color: colors.text, fontSize: fontSizes.sm },
   listContent: { paddingBottom: spacing.xxl },
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
+  loadingText: { color: colors.textDim, fontSize: fontSizes.sm },
   section: { marginBottom: spacing.xl, paddingHorizontal: spacing.lg },
   sectionTitle: { color: colors.textDim, fontSize: fontSizes.sm, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: spacing.md },
   followerCard: { alignItems: 'center', width: 78 },
