@@ -13,6 +13,7 @@ import { ContentStackParamList } from '../navigation/types';
 import { fetchReviews, profileUrl } from '../lib/tmdb';
 import { TMDBReview } from '../types/tmdb';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
+import { ReviewListSkeleton } from '../components/Skeleton';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 type RouteT = RouteProp<ContentStackParamList, 'AllReviews'>;
@@ -93,7 +94,7 @@ export default function AllReviewsScreen() {
       </View>
 
       {loading ? (
-        <View style={styles.center}><ActivityIndicator size="large" color={colors.accent} /></View>
+        <ReviewListSkeleton />
       ) : error ? (
         <ApiErrorState message={error} onRetry={load} />
       ) : sortedReviews.length === 0 ? (
