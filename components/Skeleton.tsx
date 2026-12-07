@@ -88,3 +88,46 @@ export function ReviewsSkeleton() {
     </View>
   );
 }
+
+
+export function ChatListSkeleton({ count = 5 }: { count?: number }) {
+  return (
+    <View style={{ paddingTop: spacing.sm }} accessibilityLabel="Loading conversations">
+      {Array.from({ length: count }, (_, index) => (
+        <View key={index} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md }}>
+          <Skeleton width={52} height={52} radiusValue={26} />
+          <View style={{ flex: 1, gap: spacing.sm }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md }}>
+              <Skeleton width={index % 2 === 0 ? '42%' : '34%'} height={14} />
+              <Skeleton width={38} height={10} />
+            </View>
+            <Skeleton width={index % 2 === 0 ? '76%' : '58%'} height={11} />
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export function ChatMessagesSkeleton() {
+  return (
+    <View style={{ flex: 1, justifyContent: 'flex-end', paddingHorizontal: spacing.lg, paddingVertical: spacing.lg, gap: spacing.md }} accessibilityLabel="Loading messages">
+      <View style={{ alignSelf: 'flex-start', width: '72%', gap: spacing.sm }}>
+        <Skeleton height={42} radiusValue={radius.lg} />
+        <Skeleton width="34%" height={9} />
+      </View>
+      <View style={{ alignSelf: 'flex-end', width: '64%', gap: spacing.sm }}>
+        <Skeleton height={54} radiusValue={radius.lg} />
+        <Skeleton width="28%" height={9} style={{ alignSelf: 'flex-end' }} />
+      </View>
+      <View style={{ alignSelf: 'flex-start', width: '58%', gap: spacing.sm }}>
+        <Skeleton height={38} radiusValue={radius.lg} />
+        <Skeleton width="38%" height={9} />
+      </View>
+      <View style={{ alignSelf: 'flex-end', width: '76%', gap: spacing.sm }}>
+        <Skeleton height={48} radiusValue={radius.lg} />
+        <Skeleton width="25%" height={9} style={{ alignSelf: 'flex-end' }} />
+      </View>
+    </View>
+  );
+}
