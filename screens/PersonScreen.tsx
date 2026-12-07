@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import AppRefreshControl from '../components/AppRefreshControl';
-import { View, Text, StyleSheet, FlatList, ActivityIndicator, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, FlatList, Dimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
