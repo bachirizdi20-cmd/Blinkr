@@ -11,6 +11,7 @@ import { ContentStackParamList } from '../navigation/types';
 import { trpc } from '../lib/trpc';
 import { BookSummary } from '../types/books';
 import { colors, fontSizes, spacing } from '../lib/theme';
+import { PosterGridSkeleton } from '../components/Skeleton';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 type RouteT = RouteProp<ContentStackParamList, 'AuthorBooks'>;
