@@ -198,3 +198,22 @@ export function ReviewListSkeleton({ count = 4 }: { count?: number }) {
     </View>
   );
 }
+
+
+export function NotificationListSkeleton({ count = 6 }: { count?: number }) {
+  return (
+    <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.md }} accessibilityLabel="Loading notifications">
+      {[...Array(count)].map((_, index) => (
+        <View key={index} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm }}>
+          <Skeleton width={46} height={46} radiusValue={23} />
+          <View style={{ flex: 1, gap: spacing.sm }}>
+            <Skeleton width={index % 2 === 0 ? '82%' : '68%'} height={13} />
+            <Skeleton width={index % 2 === 0 ? '54%' : '42%'} height={11} />
+            <Skeleton width="24%" height={9} />
+          </View>
+          <Skeleton width={38} height={54} radiusValue={radius.sm} />
+        </View>
+      ))}
+    </View>
+  );
+}
