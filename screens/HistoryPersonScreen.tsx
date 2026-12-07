@@ -8,6 +8,7 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { ContentStackParamList } from '../navigation/types';
 import { trpc } from '../lib/trpc';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
+import { DetailPageSkeleton } from '../components/Skeleton';
 import ApiErrorState from '../components/ApiErrorState';
 
 type RouteT = RouteProp<ContentStackParamList, 'HistoryPerson'>;
@@ -85,7 +86,7 @@ export default function HistoryPersonScreen() {
     } catch { setSaved(false); }
   };
 
-  if (personQuery.isLoading) return <SafeAreaView style={styles.safe}><View style={styles.center}><ActivityIndicator size="large" color={colors.accent} /><Text style={styles.muted}>جارٍ تحميل السيرة التاريخية…</Text></View></SafeAreaView>;
+  if (personQuery.isLoading) return <SafeAreaView style={styles.safe}><DetailPageSkeleton /></SafeAreaView>;
   if (personQuery.isError || !person) return <SafeAreaView style={styles.safe}><View style={styles.topBar}><Pressable onPress={() => navigation.goBack()}><Ionicons name="arrow-back" size={24} color={colors.text} /></Pressable><Text style={styles.topTitle}>الشخصية التاريخية</Text><View style={{ width: 24 }} /></View><ApiErrorState message="تعذر تحميل بيانات الشخصية من الأرشيف." onRetry={() => void personQuery.refetch()} /></SafeAreaView>;
 
   const portrait = typeof person.portrait === 'string' ? person.portrait : typeof person.image === 'string' ? person.image : null;
