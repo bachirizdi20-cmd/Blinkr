@@ -25,6 +25,7 @@ import { ContentStackParamList } from '../navigation/types';
 import { ChatMessage, MockUser } from '../types/social';
 import { formatMessageTime } from '../lib/format';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
+import { ChatMessagesSkeleton, ProfileSkeleton } from '../components/Skeleton';
 import { resolveMediaUrl } from '../lib/media-url';
 import { catalogPosterUrl, normalizeReviewMediaType, openCatalogItem } from '../lib/catalog-navigation';
 import * as ImagePicker from 'expo-image-picker';
@@ -127,7 +128,7 @@ export default function ConversationScreen() {
           <Text style={styles.headerName}>المحادثة</Text>
         </View>
         {remoteProfileQuery.isLoading ? (
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm }}><ActivityIndicator color={colors.accent} /><Text style={{ color: colors.textDim, fontSize: fontSizes.sm }}>جارٍ تحميل الملف…</Text></View>
+          <ProfileSkeleton />
         ) : remoteProfileQuery.isError ? (
           <ApiErrorState message="تعذر تحميل بيانات المستخدم." onRetry={() => void remoteProfileQuery.refetch()} />
         ) : (
@@ -367,7 +368,7 @@ export default function ConversationScreen() {
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }} keyboardVerticalOffset={90}>
         {messagesQuery.isLoading ? (
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm }}><ActivityIndicator color={colors.accent} /><Text style={{ color: colors.textDim, fontSize: fontSizes.sm }}>جارٍ تحميل الرسائل…</Text></View>
+          <ChatMessagesSkeleton />
         ) : messagesQuery.isError && !messagesQuery.data ? (
           <ApiErrorState message="تعذر تحميل الرسائل." onRetry={() => void messagesQuery.refetch()} />
         ) : data.length === 0 ? (
