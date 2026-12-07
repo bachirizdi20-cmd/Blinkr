@@ -12,6 +12,7 @@ import { trpc } from '../lib/trpc';
 import { MockUser } from '../types/social';
 import { formatRelativeTime } from '../lib/format';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
+import { ChatListSkeleton } from '../components/Skeleton';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 
@@ -158,7 +159,7 @@ export default function ChatsScreen() {
           </View>
         }
         ListEmptyComponent={
-          newFollowers.length === 0 && filteredStartable.length === 0 ? (
+          conversationsQuery.isLoading || remoteUsersQuery.isLoading ? <ChatListSkeleton /> : newFollowers.length === 0 && filteredStartable.length === 0 ? (
             <EmptyState
               icon="chatbubbles-outline"
               title="لا توجد محادثات بعد"
