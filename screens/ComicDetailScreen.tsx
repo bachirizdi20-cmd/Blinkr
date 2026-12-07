@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import AppRefreshControl from '../components/AppRefreshControl';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -17,6 +17,7 @@ import { useAuth } from '../hooks/use-auth';
 import { useLibrary } from '../context/LibraryContext';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
 import { readPersistentCache, writePersistentCache } from '../lib/persistent-cache';
+import { DetailPageSkeleton } from '../components/Skeleton';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 type RouteT = RouteProp<ContentStackParamList, 'ComicDetail'>;
@@ -68,7 +69,7 @@ export default function ComicDetailScreen() {
   const info = useMemo(() => [comic?.issueNumber ? `العدد ${comic.issueNumber}` : null, comic?.publishDate, comic?.publisher].filter(Boolean), [comic]);
 
   if (!validId) return <View style={styles.safe}><ApiErrorState message="معرّف الكوميك غير صالح. أعد فتحه من القائمة." onRetry={() => navigation.goBack()} /></View>;
-  if (detailQuery.isLoading && !comic) return <View style={styles.center}><ActivityIndicator color={colors.accent} size="large" /></View>;
+  if (detailQuery.isLoading && !comic) return <DetailPageSkeleton />;
   if (detailQuery.isError && !comic) return <View style={styles.safe}><ApiErrorState message="تعذر تحميل تفاصيل الكوميك الآن." onRetry={() => void detailQuery.refetch()} /></View>;
   if (!comic) return <View style={styles.safe}><ApiErrorState message="بيانات الكوميك غير مكتملة. أعد المحاولة." onRetry={() => void detailQuery.refetch()} /></View>;
 
