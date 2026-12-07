@@ -131,3 +131,70 @@ export function ChatMessagesSkeleton() {
     </View>
   );
 }
+
+
+export function DetailPageSkeleton() {
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.bg, padding: spacing.lg, gap: spacing.lg }} accessibilityLabel="Loading details">
+      <Skeleton height={230} radiusValue={radius.lg} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+        <Skeleton width={92} height={132} radiusValue={radius.md} />
+        <View style={{ flex: 1, gap: spacing.sm }}>
+          <Skeleton width="84%" height={19} />
+          <Skeleton width="56%" height={12} />
+          <Skeleton width="68%" height={12} />
+          <Skeleton width="42%" height={12} />
+        </View>
+      </View>
+      <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+        <Skeleton height={42} radiusValue={radius.md} />
+        <Skeleton height={42} radiusValue={radius.md} />
+        <Skeleton height={42} radiusValue={radius.md} />
+      </View>
+      <Skeleton width="34%" height={17} />
+      <Skeleton height={12} />
+      <Skeleton height={12} width="94%" />
+      <Skeleton height={12} width="72%" />
+      <Skeleton width="38%" height={17} />
+      <PosterSkeletonRow count={3} />
+    </View>
+  );
+}
+
+export function PosterGridSkeleton({ count = 9, columns = 3 }: { count?: number; columns?: number }) {
+  const rows = Math.ceil(count / columns);
+  return (
+    <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.lg }} accessibilityLabel="Loading content">
+      {Array.from({ length: rows }, (_, row) => (
+        <View key={row} style={{ flexDirection: 'row', gap: spacing.md }}>
+          {Array.from({ length: columns }, (_, col) => (
+            <View key={col} style={{ flex: 1, gap: spacing.sm }}>
+              <Skeleton height={150} radiusValue={radius.md} />
+              <Skeleton height={12} width="88%" />
+              <Skeleton height={10} width="58%" />
+            </View>
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export function ReviewListSkeleton({ count = 4 }: { count?: number }) {
+  return (
+    <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.md }} accessibilityLabel="Loading reviews">
+      {Array.from({ length: count }, (_, index) => (
+        <View key={index} style={{ padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: spacing.sm }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+            <Skeleton width={38} height={38} radiusValue={19} />
+            <View style={{ flex: 1, gap: 5 }}><Skeleton width="42%" height={12} /><Skeleton width="24%" height={9} /></View>
+            <Skeleton width={48} height={11} />
+          </View>
+          <Skeleton height={12} />
+          <Skeleton width="92%" height={12} />
+          <Skeleton width="64%" height={12} />
+        </View>
+      ))}
+    </View>
+  );
+}
