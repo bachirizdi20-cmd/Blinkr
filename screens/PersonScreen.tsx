@@ -12,6 +12,7 @@ import { ContentStackParamList } from '../navigation/types';
 import { fetchPersonCredits, fetchPersonDetail, profileUrl } from '../lib/tmdb';
 import { NormalizedItem } from '../types/tmdb';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
+import { DetailPageSkeleton } from '../components/Skeleton';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 type RouteT = RouteProp<ContentStackParamList, 'Person'>;
@@ -48,9 +49,7 @@ export default function PersonScreen() {
   if (loading) {
     return (
       <SafeAreaView style={styles.safe}>
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={colors.accent} />
-        </View>
+        <DetailPageSkeleton />
       </SafeAreaView>
     );
   }
