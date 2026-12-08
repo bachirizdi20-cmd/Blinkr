@@ -167,12 +167,13 @@ export default function HomeScreen() {
   const mixedBookComicItems = useMemo(() => {
     const books = bookItems.map((item) => ({ kind: 'book' as const, item }));
     const comics = comicItems.map((item) => ({ kind: 'comic' as const, item }));
-    // Preserve each catalog's popularity order without forcing strict alternation.
+    // Both providers expose a 0–5 rating. Use it as a shared ordering signal;
+    // book rating volume breaks ties, so the list is not forced into alternation.
     const ranked = [
-      ...books.map((entry, index) => ({ ...entry, rank: books.length > 1 ? index / (books.length - 1) : 0 })),
-      ...comics.map((entry, index) => ({ ...entry, rank: comics.length > 1 ? index / (comics.length - 1) : 0 })),
+      ...books.map((entry) => ({ ...entry, score: entry.item.ratingsAverage ?? 0, tieBreak: entry.item.ratingsCount ?? 0 })),
+      ...comics.map((entry) => ({ ...entry, score: entry.item.rating ?? 0, tieBreak: 0 })),
     ];
-    return ranked.sort((a, b) => a.rank - b.rank);
+    return ranked.sort((a, b) => b.score - a.score || b.tieBreak - a.tieBreak);
   }, [bookItems, comicItems]);
   const hero = visibleTrending.find((item) => item.mediaType === 'movie') ?? visibleTrending[0];
   const trendingTvItems = useMemo(() => {
