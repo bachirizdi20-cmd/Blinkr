@@ -20,7 +20,7 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import SectionRow from '../components/SectionRow';
 import SectionHeader from '../components/SectionHeader';
-import { HeroSkeleton, PosterSkeletonRow } from '../components/Skeleton';
+import { HeroSkeleton, PosterSkeletonRow, ReviewsSkeleton } from '../components/Skeleton';
 import ComicCard from '../components/ComicCard';
 import BookCard from '../components/BookCard';
 import FiveStarRating from '../components/FiveStarRating';
@@ -306,7 +306,7 @@ function SocialReviewFeed({ onOpenDetail, enabled, refreshToken }: { onOpenDetai
       {!enabled ? (
         <View style={styles.socialEmpty}><Ionicons name="people-outline" size={24} color={colors.textFaint} /><Text style={styles.socialEmptyTitle}>سجّل الدخول لمتابعة المراجعات</Text><Text style={styles.socialEmptyText}>ستظهر هنا مراجعات الأشخاص الذين تتابعهم.</Text></View>
       ) : feedQuery.isLoading ? (
-        <View style={styles.socialEmpty}><Text style={styles.socialEmptyText}>جارٍ تحميل المراجعات…</Text></View>
+        <ReviewsSkeleton />
       ) : feedQuery.isError ? (
         <ApiErrorState message="تعذر تحميل مراجعات المتابعين." onRetry={() => feedQuery.refetch()} />
       ) : rows.length === 0 ? (
