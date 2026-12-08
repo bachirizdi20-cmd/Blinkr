@@ -23,7 +23,6 @@ import SectionHeader from '../components/SectionHeader';
 import { HeroSkeleton, PosterSkeletonRow, ReviewsSkeleton } from '../components/Skeleton';
 import BookCard from '../components/BookCard';
 import ComicCard from '../components/ComicCard';
-import FiveStarRating from '../components/FiveStarRating';
 import ApiErrorState from '../components/ApiErrorState';
 import { ContentStackParamList } from '../navigation/types';
 import {
@@ -214,7 +213,7 @@ export default function HomeScreen() {
               <View style={styles.heroContent}>
                 <View style={styles.trendingTag}><Ionicons name="flame" size={12} color={colors.accent2} /><Text style={styles.trendingTagText}>الرائج اليوم</Text></View>
                 <Text style={styles.heroTitle} numberOfLines={2}>{hero.title}</Text>
-                <View style={styles.heroMetaRow}><Ionicons name="star" size={13} color={colors.gold} /><Text style={styles.heroMetaText}>{hero.voteAverage.toFixed(1)}</Text><Text style={styles.heroDot}>•</Text><Text style={styles.heroMetaText}>{hero.date?.slice(0, 4)}</Text><Text style={styles.heroDot}>•</Text><Text style={styles.heroMetaText}>{hero.mediaType === 'movie' ? 'فيلم' : 'مسلسل'}</Text></View>
+                <View style={styles.heroMetaRow}><Text style={styles.heroMetaText}>{hero.date?.slice(0, 4)}</Text><Text style={styles.heroDot}>•</Text><Text style={styles.heroMetaText}>{hero.mediaType === 'movie' ? 'فيلم' : 'مسلسل'}</Text></View>
               </View>
             </Pressable>
           ) : null}
