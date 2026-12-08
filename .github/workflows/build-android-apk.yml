@@ -41,6 +41,7 @@ jobs:
     env:
       CI: "true"
       EXPO_PUBLIC_API_BASE_URL: https://blinkr-5o8q.onrender.com
+      EXPO_PUBLIC_AUTH_BYPASS: ${{ github.event_name == 'pull_request' && 'true' || 'false' }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
