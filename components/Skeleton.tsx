@@ -354,3 +354,55 @@ export function SeasonEpisodesSkeleton() {
     </View>
   );
 }
+
+
+export function ListItemSearchSkeleton({ count = 4 }: { count?: number }) {
+  return (
+    <View style={{ padding: spacing.md, gap: spacing.md }} accessibilityLabel="Loading list search results">
+      {Array.from({ length: count }, (_, index) => <View key={index} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.md }}>
+        <View style={{ flex: 1, alignItems: 'flex-end', gap: spacing.sm }}>
+          <Skeleton width={index % 2 ? '58%' : '72%'} height={13} />
+          <Skeleton width="34%" height={10} />
+        </View>
+        <Skeleton width={22} height={22} radiusValue={11} />
+      </View>)}
+    </View>
+  );
+}
+
+export function MediaDetailSkeleton() {
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.bg }} accessibilityLabel="Loading movie or series details">
+      <Skeleton height={230} radiusValue={0} />
+      <View style={{ padding: spacing.lg, gap: spacing.lg }}>
+        <View style={{ flexDirection: 'row-reverse', alignItems: 'flex-start', gap: spacing.md }}>
+          <Skeleton width={124} height={184} radiusValue={radius.md} />
+          <View style={{ flex: 1, alignItems: 'flex-end', gap: spacing.sm }}>
+            <Skeleton width="88%" height={20} />
+            <Skeleton width="54%" height={13} />
+            <Skeleton width="68%" height={12} />
+            <Skeleton width="42%" height={12} />
+            <Skeleton width="62%" height={12} />
+          </View>
+        </View>
+        <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: spacing.xs }}>
+          {[0,1,2,3].map((item) => <Skeleton key={item} width={item % 2 ? 72 : 88} height={26} radiusValue={radius.pill} />)}
+        </View>
+        <Skeleton width="48%" height={13} style={{ alignSelf: 'flex-end' }} />
+        <View style={{ padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: spacing.md }}>
+          <View style={{ flexDirection: 'row-reverse', gap: spacing.xs }}>{[0,1,2].map((item) => <View key={item} style={{ flex: 1, gap: spacing.sm, alignItems: 'center' }}><Skeleton width={24} height={24} radiusValue={12} /><Skeleton width="86%" height={10} /></View>)}</View>
+          <View style={{ alignItems: 'center', paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.border }}><View style={{ flexDirection: 'row', gap: 7 }}>{[0,1,2,3,4].map((item) => <Skeleton key={item} width={22} height={22} radiusValue={11} />)}</View></View>
+        </View>
+        <View style={{ gap: spacing.sm }}>
+          <Skeleton width="26%" height={18} style={{ alignSelf: 'flex-end' }} />
+          <Skeleton height={12} /><Skeleton width="94%" height={12} /><Skeleton width="76%" height={12} />
+        </View>
+        <View style={{ gap: spacing.md }}>
+          <Skeleton width="30%" height={18} style={{ alignSelf: 'flex-end' }} />
+          <View style={{ flexDirection: 'row-reverse', gap: spacing.md }}>{[0,1,2].map((item) => <View key={item} style={{ width: 72, gap: spacing.xs }}><Skeleton width={64} height={64} radiusValue={32} /><Skeleton width="100%" height={10} /></View>)}</View>
+        </View>
+        <View style={{ gap: spacing.md }}><Skeleton width="34%" height={18} style={{ alignSelf: 'flex-end' }} /><PosterSkeletonRow count={3} /></View>
+      </View>
+    </View>
+  );
+}
