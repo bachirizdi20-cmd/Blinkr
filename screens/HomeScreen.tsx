@@ -21,7 +21,6 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import SectionRow from '../components/SectionRow';
 import SectionHeader from '../components/SectionHeader';
 import { HeroSkeleton, PosterSkeletonRow, ReviewsSkeleton } from '../components/Skeleton';
-import ComicCard from '../components/ComicCard';
 import BookCard from '../components/BookCard';
 import FiveStarRating from '../components/FiveStarRating';
 import ApiErrorState from '../components/ApiErrorState';
@@ -39,7 +38,6 @@ import { useAuth } from '../hooks/use-auth';
 import { trpc } from '../lib/trpc';
 import { colors, fontSizes, spacing, radius } from '../lib/theme';
 import { resolveMediaUrl } from '../lib/media-url';
-import { ComicSummary } from '../types/comics';
 import { BookSummary } from '../types/books';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
 import { readPersistentCache, writePersistentCache } from '../lib/persistent-cache';
@@ -60,13 +58,11 @@ function interleaveLists<T>(...lists: T[][]): T[] {
 export default function HomeScreen() {
   const navigation = useNavigation<Nav>();
   const { user } = useAuth();
-  const comicTrendingQuery = trpc.comics.trending.useQuery({ limit: 20 }, { retry: 1, staleTime: 10 * 60 * 1000 });
   const bookTrendingQuery = trpc.books.trending.useQuery({ limit: 20 }, { retry: 1, staleTime: 10 * 60 * 1000 });
   const [refreshing, setRefreshing] = useState(false);
   const [feedRefreshToken, setFeedRefreshToken] = useState(0);
   const [cachedTrending, setCachedTrending] = useState<NormalizedItem[]>([]);
   const [cachedBooks, setCachedBooks] = useState<BookSummary[]>([]);
-  const [cachedComics, setCachedComics] = useState<ComicSummary[]>([]);
   const [trending, setTrending] = useState<NormalizedItem[]>([]);
   const [moviePopular, setMoviePopular] = useState<NormalizedItem[]>([]);
   const [tvPopular, setTvPopular] = useState<NormalizedItem[]>([]);
@@ -79,7 +75,6 @@ export default function HomeScreen() {
     void Promise.all([
       readPersistentCache<NormalizedItem[]>('home:trending').then((value) => { if (value?.length) setCachedTrending(value); }),
       readPersistentCache<BookSummary[]>('home:books').then((value) => { if (value?.length) setCachedBooks(value); }),
-      readPersistentCache<ComicSummary[]>('home:comics').then((value) => { if (value?.length) setCachedComics(value); }),
     ]);
   }, []);
 
@@ -91,13 +86,6 @@ export default function HomeScreen() {
       void writePersistentCache('home:books', books);
     }
   }, [bookTrendingQuery.data]);
-  useEffect(() => {
-    if (comicTrendingQuery.data?.length) {
-      const comics = comicTrendingQuery.data as ComicSummary[];
-      setCachedComics(comics);
-      void writePersistentCache('home:comics', comics);
-    }
-  }, [comicTrendingQuery.data]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -152,7 +140,6 @@ export default function HomeScreen() {
   const onRefresh = () => {
     setRefreshing(true);
     load();
-    void comicTrendingQuery.refetch();
     void bookTrendingQuery.refetch();
     setFeedRefreshToken((value) => value + 1);
   };
@@ -163,12 +150,15 @@ export default function HomeScreen() {
 
   const visibleTrending = trending.length ? trending : cachedTrending;
   const bookItems = ((bookTrendingQuery.data ?? cachedBooks) as BookSummary[]).filter((book) => Boolean(book.coverUrl));
-  const comicItems = ((comicTrendingQuery.data ?? cachedComics) as ComicSummary[]).filter((comic) => Boolean(comic.coverUrl));
   const hero = visibleTrending.find((item) => item.mediaType === 'movie') ?? visibleTrending[0];
-  const mixedMediaItems = useMemo(() => {
-    const mixed = interleaveLists(moviePopular, tvPopular, animeMovie, animeTv);
+  const trendingTvItems = useMemo(() => {
+    const mixed = interleaveLists(tvPopular, animeTv);
     return Array.from(new Map(mixed.map((item) => [item.mediaType + '-' + item.id, item])).values());
-  }, [moviePopular, tvPopular, animeMovie, animeTv]);
+  }, [tvPopular, animeTv]);
+  const trendingMovieItems = useMemo(() => {
+    const mixed = interleaveLists(moviePopular, animeMovie);
+    return Array.from(new Map(mixed.map((item) => [item.mediaType + '-' + item.id, item])).values());
+  }, [moviePopular, animeMovie]);
 
 
 
@@ -208,31 +198,33 @@ export default function HomeScreen() {
 
         <View style={styles.bookSection}>
           <View style={styles.bookSectionHeader}>
-            <View><Text style={styles.bookSectionTitle}>الكتب والكوميك الرائجة</Text></View>
+            <View><Text style={styles.bookSectionTitle}>الكتب الرائجة</Text></View>
             <Pressable onPress={() => navigation.navigate('Search')}><Text style={styles.bookSectionMore}>عرض الكل</Text></Pressable>
           </View>
-          {bookTrendingQuery.isLoading && comicTrendingQuery.isLoading && bookItems.length === 0 && comicItems.length === 0 ? <PosterSkeletonRow count={4} />
-            : bookTrendingQuery.isError && comicTrendingQuery.isError && bookItems.length === 0 && comicItems.length === 0 ? <Pressable onPress={() => { void bookTrendingQuery.refetch(); void comicTrendingQuery.refetch(); }} style={styles.bookError}><Text style={styles.bookErrorText}>تعذر تحميل الكتب والكوميك — اضغط لإعادة المحاولة.</Text></Pressable>
+          {bookTrendingQuery.isLoading && bookItems.length === 0 ? <PosterSkeletonRow count={4} />
+            : bookTrendingQuery.isError && bookItems.length === 0 ? <Pressable onPress={() => { void bookTrendingQuery.refetch(); }} style={styles.bookError}><Text style={styles.bookErrorText}>تعذر تحميل الكتب — اضغط لإعادة المحاولة.</Text></Pressable>
             : <FlatList
-                data={interleaveLists<{ kind: 'book'; item: BookSummary } | { kind: 'comic'; item: ComicSummary }>(
-                  bookItems.map((item) => ({ kind: 'book' as const, item })),
-                  comicItems.map((item) => ({ kind: 'comic' as const, item }))
-                )}
+                data={bookItems}
                 horizontal
                 showsHorizontalScrollIndicator={false}
-                keyExtractor={(entry) => entry.kind === 'book' ? `book-${entry.item.workId}` : `comic-${entry.item.id}`}
+                keyExtractor={(book) => `book-${book.workId}`}
                 contentContainerStyle={styles.bookList}
-                ListEmptyComponent={<View style={styles.bookLoading}><Text style={styles.bookLoadingText}>لا توجد كتب أو كوميك بأغلفة متاحة حاليًا.</Text></View>}
-                renderItem={({ item: entry }) => entry.kind === 'book'
-                  ? <BookCard book={entry.item} width={112} onPress={() => navigation.navigate('BookDetail', { workId: entry.item.workId, book: entry.item })} />
-                  : <ComicCard comic={entry.item} width={112} onPress={() => navigation.navigate('ComicDetail', { id: entry.item.id, comic: entry.item })} />}
+                ListEmptyComponent={<View style={styles.bookLoading}><Text style={styles.bookLoadingText}>لا توجد كتب بأغلفة متاحة حاليًا.</Text></View>}
+                renderItem={({ item }) => <BookCard book={item} width={112} onPress={() => navigation.navigate('BookDetail', { workId: item.workId, book: item })} />}
               />}
         </View>
 
         {error ? <ApiErrorState message={error} onRetry={load} /> : null}
         <SectionRow
-          title="الأفلام والمسلسلات والأنمي"
-          data={mixedMediaItems}
+          title="العروض التلفزيونية الرائجة"
+          data={trendingTvItems}
+          loading={loading}
+          onSeeAll={() => navigation.navigate('Search')}
+          onItemPress={openDetail}
+        />
+        <SectionRow
+          title="الأفلام الرائجة"
+          data={trendingMovieItems}
           loading={loading}
           onSeeAll={() => navigation.navigate('Search')}
           onItemPress={openDetail}
