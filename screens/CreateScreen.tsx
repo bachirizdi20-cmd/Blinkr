@@ -15,6 +15,7 @@ import { colors, fontSizes, radius, spacing } from '../lib/theme';
 import { useAuth } from '../hooks/use-auth';
 import { useLibrary } from '../context/LibraryContext';
 import FiveStarRating from '../components/FiveStarRating';
+import { PosterGridSkeleton } from '../components/Skeleton';
 
 type Category = 'all' | 'movie' | 'tv' | 'anime' | 'book' | 'comic';
 type TmdbItem = { id: number; media_type?: 'movie' | 'tv'; title?: string; name?: string; poster_path?: string | null; posterPath?: string | null; overview?: string; vote_average?: number; voteAverage?: number; first_air_date?: string; release_date?: string; genre_ids?: number[]; original_language?: string };
@@ -160,7 +161,7 @@ export default function CreateScreen() {
       {(bookMode || comicMode) && !searching ? (
         <EmptyState icon={bookMode ? 'book-outline' : 'albums-outline'} title={bookMode ? 'ابحث عن كتاب' : 'ابحث عن كوميك'} message={bookMode ? 'اكتب اسم كتاب أو مؤلف للعثور على بياناته وغلافه من Hardcover.' : 'اكتب اسم كوميك أو مؤلف للعثور على الأعمال المتاحة.'} />
       ) : loading && (bookMode ? books.length === 0 : comicMode ? comics.length === 0 : items.length === 0) ? (
-        <View style={styles.loading}><ActivityIndicator color={colors.accent} size="large" /><Text style={styles.loadingText}>{bookMode ? 'جارٍ البحث عن الكتب…' : comicMode ? 'جارٍ البحث عن الكوميكس…' : searching ? 'جارٍ البحث عن العناوين…' : 'جارٍ تحميل العناوين الرائجة…'}</Text></View>
+        <PosterGridSkeleton count={9} columns={3} />
       ) : failed && (bookMode ? books.length === 0 : comicMode ? comics.length === 0 : items.length === 0) ? (
         <GeneralErrorState title={bookMode ? 'تعذر البحث عن الكتب' : comicMode ? 'تعذر البحث عن الكوميكس' : 'تعذر تحميل العناوين'} message="تحقق من اتصال الإنترنت ثم أعد المحاولة." onRetry={refetch} />
       ) : bookMode ? (
