@@ -22,7 +22,7 @@ import { ProfileMediaGrid } from '../components/ProfileMediaGrid';
 import { animateProfileTabChange, ProfileSectionTabs, ProfileSectionTab } from '../components/ProfileSectionTabs';
 import { ProfileMediaItem, ProfileMediaStatus, mergeProfileMediaItems } from '../lib/profile-media';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
-import { ProfileSkeleton } from '../components/Skeleton';
+import { PosterSkeletonRow, ProfileSkeleton, ReviewsSkeleton } from '../components/Skeleton';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 type RouteT = RouteProp<ContentStackParamList, 'UserProfile'>;
@@ -228,7 +228,7 @@ function RemoteUserProfile({
 
         <View style={styles.favoritesSection}>
           <View style={styles.favoritesHeader}><Text style={styles.sectionTitle}>المفضلات</Text></View>
-          {publicLibraryQuery.isLoading ? <View style={styles.reviewLoading}><ProfileSkeleton /></View> : publicLibraryQuery.isError ? (
+          {publicLibraryQuery.isLoading ? <View style={styles.reviewLoading}><PosterSkeletonRow count={4} /></View> : publicLibraryQuery.isError ? (
             <View style={styles.inlineError}><Text style={styles.emptyText}>تعذر تحميل المفضلات.</Text><Pressable onPress={() => void publicLibraryQuery.refetch()}><Text style={styles.retryText}>إعادة المحاولة</Text></Pressable></View>
           ) : favoriteItems.length ? (
             <ProfileFavoriteRail items={favoriteItems} onOpen={onOpenMedia} horizontalPadding={0} availableWidthPadding={spacing.lg} />
@@ -240,7 +240,7 @@ function RemoteUserProfile({
         {activeTab === 'reviews' ? (
           <View>
             {reviewsQuery.isLoading ? (
-              <View style={styles.reviewLoading}><ProfileSkeleton /></View>
+              <View style={styles.reviewLoading}><ReviewsSkeleton /></View>
             ) : reviewsQuery.isError ? (
               <View style={styles.inlineError}><Text style={styles.emptyText}>تعذر تحميل المراجعات.</Text><Pressable onPress={() => void reviewsQuery.refetch()}><Text style={styles.retryText}>إعادة المحاولة</Text></Pressable></View>
             ) : !reviewsQuery.data?.length ? (
