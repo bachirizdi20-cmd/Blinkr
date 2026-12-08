@@ -23,6 +23,7 @@ import SectionHeader from '../components/SectionHeader';
 import { HeroSkeleton, PosterSkeletonRow, ReviewsSkeleton } from '../components/Skeleton';
 import BookCard from '../components/BookCard';
 import ComicCard from '../components/ComicCard';
+import FiveStarRating from '../components/FiveStarRating';
 import ApiErrorState from '../components/ApiErrorState';
 import { ContentStackParamList } from '../navigation/types';
 import {
