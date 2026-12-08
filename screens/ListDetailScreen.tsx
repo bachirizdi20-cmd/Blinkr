@@ -14,7 +14,7 @@ import { searchMulti } from '../lib/tmdb';
 import { NormalizedItem } from '../types/tmdb';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
-import { PosterGridSkeleton } from '../components/Skeleton';
+import { ListItemSearchSkeleton } from '../components/Skeleton';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 type RouteT = RouteProp<ContentStackParamList, 'ListDetail'>;
@@ -103,7 +103,7 @@ export default function ListDetailScreen() {
           />
           {query.trim().length > 0 && (
             <View style={styles.resultsBox}>
-              {query.trim().length < 2 ? <Text style={styles.searchMessage}>اكتب حرفين على الأقل لبدء البحث.</Text> : searchError ? <View style={styles.searchMessageRow}><Text style={styles.searchError}>تعذر البحث الآن. تحقق من الاتصال وحاول مجددًا.</Text><Pressable onPress={() => setRetryNumber((value) => value + 1)}><Text style={styles.retryText}>إعادة المحاولة</Text></Pressable></View> : searching || query.trim() !== debouncedQuery ? <PosterGridSkeleton count={6} columns={3} /> : results.length === 0 ? <Text style={styles.searchMessage}>لا توجد نتائج. جرّب كلمات أخرى.</Text> : results.slice(0, 6).map((item) => {
+              {query.trim().length < 2 ? <Text style={styles.searchMessage}>اكتب حرفين على الأقل لبدء البحث.</Text> : searchError ? <View style={styles.searchMessageRow}><Text style={styles.searchError}>تعذر البحث الآن. تحقق من الاتصال وحاول مجددًا.</Text><Pressable onPress={() => setRetryNumber((value) => value + 1)}><Text style={styles.retryText}>إعادة المحاولة</Text></Pressable></View> : searching || query.trim() !== debouncedQuery ? <ListItemSearchSkeleton count={4} /> : results.length === 0 ? <Text style={styles.searchMessage}>لا توجد نتائج. جرّب كلمات أخرى.</Text> : results.slice(0, 6).map((item) => {
                 const included = lib.isItemInList(list.id, item.mediaType, item.id);
                 return (
                   <Pressable
