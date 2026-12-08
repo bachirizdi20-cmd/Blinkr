@@ -48,13 +48,13 @@ type Nav = NativeStackNavigationProp<ContentStackParamList>;
 
 const { width: SCREEN_W } = Dimensions.get('window');
 
-interface SectionData {
-  key: string;
-  title: string;
-  subtitle?: string;
-  data: NormalizedItem[];
-  loading: boolean;
-  seeAll: () => void;
+function interleaveLists<T>(...lists: T[][]): T[] {
+  const result: T[] = [];
+  const longest = Math.max(0, ...lists.map((list) => list.length));
+  for (let index = 0; index < longest; index += 1) {
+    lists.forEach((list) => { if (index < list.length) result.push(list[index]); });
+  }
+  return result;
 }
 
 export default function HomeScreen() {
@@ -70,8 +70,6 @@ export default function HomeScreen() {
   const [trending, setTrending] = useState<NormalizedItem[]>([]);
   const [moviePopular, setMoviePopular] = useState<NormalizedItem[]>([]);
   const [tvPopular, setTvPopular] = useState<NormalizedItem[]>([]);
-  const [tvTop, setTvTop] = useState<NormalizedItem[]>([]);
-  const [tvAiring, setTvAiring] = useState<NormalizedItem[]>([]);
   const [animeTv, setAnimeTv] = useState<NormalizedItem[]>([]);
   const [animeMovie, setAnimeMovie] = useState<NormalizedItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -121,20 +119,12 @@ export default function HomeScreen() {
       ]);
       const primaryFailures = applyBatch(primary, [setMoviePopular, setTvPopular, (items) => setTrending(items)]);
 
-      // Load only the remaining series and anime collections. Anime is merged
-      // into its matching movie/series row below, rather than shown separately.
-      const secondary = await Promise.allSettled([
-        fetchTVList('top_rated', 1),
-        fetchTVList('airing_today', 1),
-        fetchAnime('tv', 1),
-        fetchAnime('movie', 1),
-      ]);
-      const secondaryFailures = applyBatch(secondary, [
-        setTvTop, setTvAiring, setAnimeTv, setAnimeMovie,
-      ]);
+      // Load anime alongside popular movies and series.
+      const secondary = await Promise.allSettled([fetchAnime('tv', 1), fetchAnime('movie', 1)]);
+      const secondaryFailures = applyBatch(secondary, [setAnimeTv, setAnimeMovie]);
       setLoading(false);
       setRefreshing(false);
-      if (primaryFailures + secondaryFailures === 7) setError('تعذر تحميل العناوين الآن. اسحب الشاشة لإعادة المحاولة.');
+      if (primaryFailures + secondaryFailures === 5) setError('تعذر تحميل العناوين الآن. اسحب الشاشة لإعادة المحاولة.');
       else if (primaryFailures + secondaryFailures > 0) setError('تعذر تحميل بعض الأقسام؛ ستبقى الأقسام المتاحة ظاهرة. اسحب الشاشة لإعادة المحاولة.');
     } catch {
       setError('تعذر الاتصال بخدمة العناوين الآن.');
@@ -175,44 +165,11 @@ export default function HomeScreen() {
   const bookItems = ((bookTrendingQuery.data ?? cachedBooks) as BookSummary[]).filter((book) => Boolean(book.coverUrl));
   const comicItems = ((comicTrendingQuery.data ?? cachedComics) as ComicSummary[]).filter((comic) => Boolean(comic.coverUrl));
   const hero = visibleTrending.find((item) => item.mediaType === 'movie') ?? visibleTrending[0];
-  const movieItems = useMemo(() => Array.from(new Map([...moviePopular, ...animeMovie].map((item) => [item.id, item])).values()), [moviePopular, animeMovie]);
-  const seriesItems = useMemo(() => Array.from(new Map([...tvPopular, ...animeTv].map((item) => [item.id, item])).values()), [tvPopular, animeTv]);
+  const mixedMediaItems = useMemo(() => {
+    const mixed = interleaveLists(moviePopular, tvPopular, animeMovie, animeTv);
+    return Array.from(new Map(mixed.map((item) => [item.mediaType + '-' + item.id, item])).values());
+  }, [moviePopular, tvPopular, animeMovie, animeTv]);
 
-  const sections: SectionData[] = useMemo(
-    () => [
-      {
-        key: 'movie_popular',
-        title: 'الأفلام الرائجة',
-        data: movieItems,
-        loading,
-        seeAll: () => navigation.navigate('CategoryList', { title: 'الأفلام الرائجة', feed: { kind: 'moviesAndAnime' } }),
-      },
-      {
-        key: 'tv_popular',
-        title: 'المسلسلات الرائجة',
-        data: seriesItems,
-        loading,
-        seeAll: () => navigation.navigate('CategoryList', { title: 'المسلسلات الرائجة', feed: { kind: 'seriesAndAnime' } }),
-      },
-      {
-        key: 'tv_top',
-        title: 'المسلسلات الأعلى تقييمًا',
-        data: tvTop,
-        loading,
-        seeAll: () => navigation.navigate('CategoryList', { title: 'المسلسلات الأعلى تقييمًا', feed: { kind: 'tvList', list: 'top_rated' } }),
-      },
-      {
-        key: 'tv_airing',
-        title: 'يُعرض اليوم',
-        data: tvAiring,
-        loading,
-        seeAll: () => navigation.navigate('CategoryList', { title: 'يُعرض اليوم', feed: { kind: 'tvList', list: 'airing_today' } }),
-      },
-    ],
-    [movieItems, seriesItems, tvTop, tvAiring, loading]
-  );
-
-  const visibleSections = sections;
 
 
   return (
@@ -257,7 +214,10 @@ export default function HomeScreen() {
           {bookTrendingQuery.isLoading && comicTrendingQuery.isLoading && bookItems.length === 0 && comicItems.length === 0 ? <PosterSkeletonRow count={4} />
             : bookTrendingQuery.isError && comicTrendingQuery.isError && bookItems.length === 0 && comicItems.length === 0 ? <Pressable onPress={() => { void bookTrendingQuery.refetch(); void comicTrendingQuery.refetch(); }} style={styles.bookError}><Text style={styles.bookErrorText}>تعذر تحميل الكتب والكوميك — اضغط لإعادة المحاولة.</Text></Pressable>
             : <FlatList
-                data={[...bookItems.map((item) => ({ kind: 'book' as const, item })), ...comicItems.map((item) => ({ kind: 'comic' as const, item }))]}
+                data={interleaveLists(
+                  bookItems.map((item) => ({ kind: 'book' as const, item })),
+                  comicItems.map((item) => ({ kind: 'comic' as const, item }))
+                )}
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 keyExtractor={(entry) => entry.kind === 'book' ? `book-${entry.item.workId}` : `comic-${entry.item.id}`}
@@ -270,13 +230,13 @@ export default function HomeScreen() {
         </View>
 
         {error ? <ApiErrorState message={error} onRetry={load} /> : null}
-        {visibleSections.filter((section) => section.key === 'movie_popular' || section.key === 'tv_popular').map((s) => (
-          <SectionRow key={s.key} title={s.title} data={s.data} loading={s.loading} onSeeAll={s.seeAll} onItemPress={openDetail} />
-        ))}
-
-        {visibleSections.filter((section) => section.key !== 'movie_popular' && section.key !== 'tv_popular').map((s) => (
-          <SectionRow key={s.key} title={s.title} data={s.data} loading={s.loading} onSeeAll={s.seeAll} onItemPress={openDetail} />
-        ))}
+        <SectionRow
+          title="الأفلام والمسلسلات والأنمي"
+          data={mixedMediaItems}
+          loading={loading}
+          onSeeAll={() => navigation.navigate('Search')}
+          onItemPress={openDetail}
+        />
 
         <View style={{ height: spacing.xxl }} />
       </ScrollView>
