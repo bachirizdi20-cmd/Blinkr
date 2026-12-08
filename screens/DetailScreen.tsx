@@ -21,7 +21,7 @@ import GenreChips from '../components/GenreChips';
 import FiveStarRating from '../components/FiveStarRating';
 import ContentDetailHero from '../components/ContentDetailHero';
 import DetailActionBar from '../components/DetailActionBar';
-import LoadingView from '../components/LoadingView';
+import { MediaDetailSkeleton } from '../components/Skeleton';
 import EmptyState from '../components/EmptyState';
 import ApiErrorState from '../components/ApiErrorState';
 import { ContentStackParamList } from '../navigation/types';
@@ -137,7 +137,7 @@ export default function DetailScreen() {
     [detail, mediaType, id]
   );
 
-  if (loading) return <LoadingView />;
+  if (loading) return <MediaDetailSkeleton />;
   if (error || !detail) {
     return (
       <View style={styles.stateScreen}>
