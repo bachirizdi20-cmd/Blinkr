@@ -48,13 +48,65 @@ type Nav = NativeStackNavigationProp<ContentStackParamList>;
 
 const { width: SCREEN_W } = Dimensions.get('window');
 
-function interleaveLists<T>(...lists: T[][]): T[] {
-  const result: T[] = [];
-  const longest = Math.max(0, ...lists.map((list) => list.length));
-  for (let index = 0; index < longest; index += 1) {
-    lists.forEach((list) => { if (index < list.length) result.push(list[index]); });
+function catalogKey(value: string): string {
+  return value.toLocaleLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+    .replace(/&/g, 'and').replace(/[^a-z0-9\\s]/g, ' ').replace(/\\b(season|series|volume|vol|part|episode|issue)\\s*\\d*\\b/g, ' ')
+    .replace(/\\s+\\d+$/, '').replace(/\\s+/g, ' ').trim();
+}
+
+function diversifyMedia(items: NormalizedItem[]): NormalizedItem[] {
+  const seen = new Set<string>();
+  const familyCounts = new Map<string, number>();
+  const result: NormalizedItem[] = [];
+  const ranked = [...items].sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0) || b.voteCount - a.voteCount);
+  for (const item of ranked) {
+    const titleKey = catalogKey(item.title);
+    const uniqueKey = `${item.mediaType}:${item.id}`;
+    if (seen.has(uniqueKey)) continue;
+    const familyKey = `${item.mediaType}:${titleKey}`;
+    const familyCount = familyCounts.get(familyKey) ?? 0;
+    if (titleKey && familyCount >= 2) continue;
+    seen.add(uniqueKey);
+    familyCounts.set(familyKey, familyCount + 1);
+    result.push(item);
   }
   return result;
+}
+
+function mergeRankedCatalogs<T>(...lists: T[][]): T[] {
+  const entries = lists.flatMap((list, sourceIndex) => list.map((item, rank) => ({
+    item,
+    sourceIndex,
+    rank: (rank + 1) / Math.max(1, list.length),
+  })));
+  return entries.sort((a, b) => a.rank - b.rank || a.sourceIndex - b.sourceIndex).map((entry) => entry.item);
+}
+
+function diversifyBooksAndComics(items: Array<{ kind: 'book' | 'comic'; item: BookSummary | ComicSummary }>) {
+  const authorCounts = new Map<string, number>();
+  const seriesCounts = new Map<string, number>();
+  const seen = new Set<string>();
+  return items.filter((entry) => {
+    const isBook = entry.kind === 'book';
+    const item = entry.item;
+    const id = isBook ? `book:${(item as BookSummary).workId}` : `comic:${(item as ComicSummary).id}`;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    const creator = isBook
+      ? (item as BookSummary).authorNames[0]
+      : (item as ComicSummary).creators[0];
+    const creatorKey = creator ? catalogKey(creator) : id;
+    const seriesName = isBook
+      ? catalogKey((item as BookSummary).title)
+      : catalogKey((item as ComicSummary).volumeName || (item as ComicSummary).title);
+    const creatorCount = authorCounts.get(creatorKey) ?? 0;
+    const seriesCount = seriesCounts.get(seriesName) ?? 0;
+    if (creator && creatorCount >= 2) return false;
+    if (seriesName && seriesCount >= 2) return false;
+    if (creator) authorCounts.set(creatorKey, creatorCount + 1);
+    if (seriesName) seriesCounts.set(seriesName, seriesCount + 1);
+    return true;
+  });
 }
 
 export default function HomeScreen() {
@@ -167,22 +219,18 @@ export default function HomeScreen() {
   const mixedBookComicItems = useMemo(() => {
     const books = bookItems.map((item) => ({ kind: 'book' as const, item }));
     const comics = comicItems.map((item) => ({ kind: 'comic' as const, item }));
-    // Both providers expose a 0–5 rating. Use it as a shared ordering signal;
-    // book rating volume breaks ties, so the list is not forced into alternation.
-    const ranked = [
-      ...books.map((entry) => ({ ...entry, score: entry.item.ratingsAverage ?? 0, tieBreak: entry.item.ratingsCount ?? 0 })),
-      ...comics.map((entry) => ({ ...entry, score: entry.item.rating ?? 0, tieBreak: 0 })),
-    ];
-    return ranked.sort((a, b) => b.score - a.score || b.tieBreak - a.tieBreak);
+    // Preserve each provider's own trending order, merge by relative rank, then
+    // cap repeated authors and comic volumes so one creator/franchise cannot flood the row.
+    return diversifyBooksAndComics(mergeRankedCatalogs(books, comics));
   }, [bookItems, comicItems]);
   const hero = visibleTrending.find((item) => item.mediaType === 'movie') ?? visibleTrending[0];
   const trendingTvItems = useMemo(() => {
-    const mixed = interleaveLists(tvPopular, animeTv);
-    return Array.from(new Map(mixed.map((item) => [item.mediaType + '-' + item.id, item])).values());
+    const merged = mergeRankedCatalogs(tvPopular, animeTv);
+    return diversifyMedia(Array.from(new Map(merged.map((item) => [item.mediaType + '-' + item.id, item])).values()));
   }, [tvPopular, animeTv]);
   const trendingMovieItems = useMemo(() => {
-    const mixed = interleaveLists(moviePopular, animeMovie);
-    return Array.from(new Map(mixed.map((item) => [item.mediaType + '-' + item.id, item])).values());
+    const merged = mergeRankedCatalogs(moviePopular, animeMovie);
+    return diversifyMedia(Array.from(new Map(merged.map((item) => [item.mediaType + '-' + item.id, item])).values()));
   }, [moviePopular, animeMovie]);
 
 
