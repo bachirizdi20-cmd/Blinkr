@@ -296,3 +296,61 @@ export function ContentDetailSkeleton({ kind }: { kind: 'book' | 'comic' }) {
     </View>
   );
 }
+
+
+export function SearchAllSkeleton() {
+  return (
+    <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.xl }} accessibilityLabel="Loading search results">
+      <View style={{ gap: spacing.md }}>
+        <Skeleton width="24%" height={17} style={{ alignSelf: 'flex-end' }} />
+        {[0, 1].map((item) => <View key={item} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.md }}>
+          <Skeleton width={42} height={42} radiusValue={21} />
+          <View style={{ flex: 1, alignItems: 'flex-end', gap: spacing.sm }}><Skeleton width={item ? '42%' : '56%'} height={13} /><Skeleton width="72%" height={10} /></View>
+        </View>)}
+      </View>
+      {[0, 1].map((section) => <View key={section} style={{ gap: spacing.md }}>
+        <Skeleton width="30%" height={17} style={{ alignSelf: 'flex-end' }} />
+        <View style={{ flexDirection: 'row-reverse', gap: spacing.md }}>
+          {[0, 1, 2].map((item) => <View key={item} style={{ flex: 1, gap: spacing.sm }}><Skeleton height={142} radiusValue={radius.md} /><Skeleton width="90%" height={11} /><Skeleton width="62%" height={9} /></View>)}
+        </View>
+      </View>)}
+      <ReviewsSkeleton />
+    </View>
+  );
+}
+
+export function PersonFilmographySkeleton() {
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.bg, padding: spacing.lg, gap: spacing.lg }} accessibilityLabel="Loading person filmography">
+      <View style={{ alignItems: 'center', gap: spacing.md }}>
+        <Skeleton width={120} height={120} radiusValue={60} />
+        <Skeleton width="48%" height={20} />
+        <Skeleton width="88%" height={12} />
+        <Skeleton width="72%" height={12} />
+      </View>
+      <Skeleton width="34%" height={18} />
+      <PosterGridSkeleton count={9} columns={3} />
+    </View>
+  );
+}
+
+export function SeasonEpisodesSkeleton() {
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.bg }} accessibilityLabel="Loading season episodes">
+      <View style={{ paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+        <Skeleton width="42%" height={13} />
+        <Skeleton width="62%" height={21} />
+        <Skeleton width="94%" height={12} />
+        <Skeleton width="76%" height={12} />
+        <Skeleton width={148} height={34} radiusValue={radius.md} />
+      </View>
+      <View style={{ padding: spacing.lg, gap: spacing.md }}>
+        {[0, 1, 2, 3, 4].map((item) => <View key={item} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
+          <Skeleton width={100} height={62} radiusValue={radius.sm} />
+          <View style={{ flex: 1, gap: spacing.sm }}><Skeleton width="34%" height={10} /><Skeleton width="82%" height={13} /><Skeleton width="46%" height={10} /></View>
+          <Skeleton width={26} height={26} radiusValue={13} />
+        </View>)}
+      </View>
+    </View>
+  );
+}
