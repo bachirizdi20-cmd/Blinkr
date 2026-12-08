@@ -39,7 +39,6 @@ export function ProfileFavoriteRail<T extends ProfileMediaItem>({
             }}
             width={cardWidth}
             onPress={() => onOpen(item)}
-            showRating={false}
             showMetadata={false}
           />
         </View>
