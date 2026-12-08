@@ -214,7 +214,7 @@ export default function HomeScreen() {
           {bookTrendingQuery.isLoading && comicTrendingQuery.isLoading && bookItems.length === 0 && comicItems.length === 0 ? <PosterSkeletonRow count={4} />
             : bookTrendingQuery.isError && comicTrendingQuery.isError && bookItems.length === 0 && comicItems.length === 0 ? <Pressable onPress={() => { void bookTrendingQuery.refetch(); void comicTrendingQuery.refetch(); }} style={styles.bookError}><Text style={styles.bookErrorText}>تعذر تحميل الكتب والكوميك — اضغط لإعادة المحاولة.</Text></Pressable>
             : <FlatList
-                data={interleaveLists(
+                data={interleaveLists<{ kind: 'book'; item: BookSummary } | { kind: 'comic'; item: ComicSummary }>(
                   bookItems.map((item) => ({ kind: 'book' as const, item })),
                   comicItems.map((item) => ({ kind: 'comic' as const, item }))
                 )}
