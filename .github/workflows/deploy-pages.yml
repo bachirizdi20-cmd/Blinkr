@@ -51,5 +51,3 @@ jobs:
       - name: Deploy to Pages
         id: deployment
         uses: actions/deploy-pages@v4
-        with:
-          # Use the default artifact name produced by upload-pages-artifact.
