@@ -236,3 +236,63 @@ export function NotificationListSkeleton({ count = 6 }: { count?: number }) {
     </View>
   );
 }
+
+
+export function ContentDetailSkeleton({ kind }: { kind: 'book' | 'comic' }) {
+  const isBook = kind === 'book';
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.bg }} accessibilityLabel={isBook ? 'Loading book details' : 'Loading comic details'}>
+      <View style={{ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+        <Skeleton width={40} height={40} radiusValue={20} />
+        <Skeleton width={isBook ? 112 : 118} height={16} />
+        <Skeleton width={40} height={40} radiusValue={20} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <View style={{ padding: spacing.lg, paddingBottom: spacing.xl * 2 }}>
+          <View style={{ flexDirection: 'row-reverse', alignItems: 'flex-start', gap: spacing.md, minHeight: 184 }}>
+            <Skeleton width={124} height={184} radiusValue={radius.md} />
+            <View style={{ flex: 1, alignItems: 'flex-end', gap: spacing.sm, paddingTop: 2 }}>
+              <Skeleton width="88%" height={19} />
+              <Skeleton width="66%" height={19} />
+              <Skeleton width="54%" height={13} />
+              <Skeleton width="76%" height={12} />
+              <Skeleton width="48%" height={12} />
+              <Skeleton width="62%" height={12} />
+              <Skeleton width="72%" height={11} />
+            </View>
+          </View>
+          <View style={{ marginTop: spacing.lg, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: spacing.md }}>
+            <View style={{ flexDirection: 'row-reverse', gap: spacing.xs }}>
+              {[0, 1, 2].map((item) => <View key={item} style={{ flex: 1, minHeight: 78, padding: 4, alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: radius.md, backgroundColor: colors.surfaceHigh, borderWidth: 1, borderColor: colors.borderLight }}><Skeleton width={25} height={25} radiusValue={13} /><Skeleton width="82%" height={10} /></View>)}
+            </View>
+            <View style={{ alignItems: 'center', gap: spacing.sm, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border }}>
+              <View style={{ flexDirection: 'row', gap: 7 }}>{[0,1,2,3,4].map((item) => <Skeleton key={item} width={22} height={22} radiusValue={11} />)}</View>
+            </View>
+            <Skeleton height={42} radiusValue={radius.md} />
+          </View>
+          <View style={{ marginTop: spacing.lg, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, gap: spacing.sm }}>
+            <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between' }}><Skeleton width="26%" height={16} /><Skeleton width="34%" height={13} /></View>
+            <Skeleton width="96%" height={12} />
+            <Skeleton width="72%" height={12} />
+          </View>
+          <View style={{ marginTop: spacing.xl, gap: spacing.md }}>
+            <Skeleton width="24%" height={18} style={{ alignSelf: 'flex-end' }} />
+            <Skeleton height={13} />
+            <Skeleton width="96%" height={13} />
+            <Skeleton width="78%" height={13} />
+          </View>
+          {isBook ? <View style={{ marginTop: spacing.xl, gap: spacing.sm }}>
+            <Skeleton width="30%" height={18} style={{ alignSelf: 'flex-end' }} />
+            <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: spacing.xs }}>
+              {[0,1,2,3,4].map((item) => <Skeleton key={item} width={item % 2 ? 74 : 92} height={28} radiusValue={radius.pill} />)}
+            </View>
+          </View> : null}
+          <View style={{ marginTop: spacing.xl, gap: spacing.md }}>
+            <Skeleton width="34%" height={18} style={{ alignSelf: 'flex-end' }} />
+            <PosterSkeletonRow count={3} />
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}
