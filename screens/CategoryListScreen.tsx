@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import AppRefreshControl from '../components/AppRefreshControl';
-import { View, StyleSheet, FlatList, ActivityIndicator, Dimensions } from 'react-native';
+import { View, StyleSheet, FlatList, Dimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -91,7 +91,7 @@ export default function CategoryListScreen() {
           )}
           onEndReachedThreshold={0.5}
           onEndReached={handleEnd}
-          ListFooterComponent={loadingMore ? <ActivityIndicator style={{ marginVertical: spacing.lg }} color={colors.accent} /> : error ? <GeneralErrorState title="More results unavailable" message={error} retryLabel="Retry" onRetry={() => { setLoadingMore(true); setError(null); loadPage(page + 1, false); }} /> : null}
+          ListFooterComponent={loadingMore ? <PosterGridSkeleton count={3} columns={NUM_COLUMNS} /> : error ? <GeneralErrorState title="More results unavailable" message={error} retryLabel="Retry" onRetry={() => { setLoadingMore(true); setError(null); loadPage(page + 1, false); }} /> : null}
         />
       )}
     </SafeAreaView>
