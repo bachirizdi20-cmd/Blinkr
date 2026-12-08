@@ -49,9 +49,9 @@ type Nav = NativeStackNavigationProp<ContentStackParamList>;
 const { width: SCREEN_W } = Dimensions.get('window');
 
 function catalogKey(value: string): string {
-  return value.toLocaleLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
-    .replace(/&/g, 'and').replace(/[^a-z0-9\\s]/g, ' ').replace(/\\b(season|series|volume|vol|part|episode|issue)\\s*\\d*\\b/g, ' ')
-    .replace(/\\s+\\d+$/, '').replace(/\\s+/g, ' ').trim();
+  return value.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/&/g, 'and').replace(/[^a-z0-9\s]/g, ' ').replace(/\b(season|series|volume|vol|part|episode|issue)\s*\d*\b/g, ' ')
+    .replace(/\s+\d+$/, '').replace(/\s+/g, ' ').trim();
 }
 
 function diversifyMedia(items: NormalizedItem[]): NormalizedItem[] {
@@ -217,11 +217,21 @@ export default function HomeScreen() {
   const bookItems = ((bookTrendingQuery.data ?? cachedBooks) as BookSummary[]).filter((book) => Boolean(book.coverUrl));
   const comicItems = ((comicTrendingQuery.data ?? cachedComics) as ComicSummary[]).filter((comic) => Boolean(comic.coverUrl));
   const mixedBookComicItems = useMemo(() => {
-    const books = bookItems.map((item) => ({ kind: 'book' as const, item }));
-    const comics = comicItems.map((item) => ({ kind: 'comic' as const, item }));
-    // Preserve each provider's own trending order, merge by relative rank, then
-    // cap repeated authors and comic volumes so one creator/franchise cannot flood the row.
-    return diversifyBooksAndComics(mergeRankedCatalogs(books, comics));
+    const maxBookSignal = Math.max(1, ...bookItems.map((item) => Math.log1p(item.ratingsCount ?? 0)));
+    const rankedBooks = bookItems.map((item, index) => ({
+      kind: 'book' as const,
+      item,
+      rankScore: (index + 1) / Math.max(1, bookItems.length) - (Math.log1p(item.ratingsCount ?? 0) / maxBookSignal) * 0.08,
+    }));
+    const rankedComics = comicItems.map((item, index) => ({
+      kind: 'comic' as const,
+      item,
+      rankScore: (index + 1) / Math.max(1, comicItems.length) - ((item.rating ?? 0) / 5) * 0.08,
+    }));
+    // Keep each source's trending order, use its popularity signals only to
+    // resolve close ranks, then cap repeated authors and comic volumes.
+    const ranked = [...rankedBooks, ...rankedComics].sort((a, b) => a.rankScore - b.rankScore);
+    return diversifyBooksAndComics(ranked);
   }, [bookItems, comicItems]);
   const hero = visibleTrending.find((item) => item.mediaType === 'movie') ?? visibleTrending[0];
   const trendingTvItems = useMemo(() => {
