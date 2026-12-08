@@ -84,7 +84,7 @@ export default function RootTabNavigator() {
         name="Create"
         options={{
           title: 'إنشاء',
-          tabBarIcon: () => <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent, marginTop: -8, borderWidth: 3, borderColor: colors.bg }}><Ionicons name="add" size={22} color={colors.bg} /></View>,
+          tabBarIcon: () => <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent, marginTop: -8, borderWidth: 3, borderColor: colors.bgElevated }}><Ionicons name="add" size={22} color={colors.bg} /></View>,
         }}
         component={CreateStackScreen}
       />
