@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
+import { PosterSkeletonRow } from './Skeleton';
 import FiveStarRating from './FiveStarRating';
 import { catalogPosterUrl } from '../lib/catalog-navigation';
 import { ReviewMediaType } from '../types/tmdb';
@@ -41,7 +42,7 @@ export function ProfileTopReviews({
         <Ionicons name="sparkles-outline" size={21} color={colors.gold} />
       </View>
       {loading ? (
-        <View style={styles.state}><ActivityIndicator color={colors.accent} /><Text style={styles.stateText}>جارٍ تحميل الاختيارات…</Text></View>
+        <PosterSkeletonRow count={4} />
       ) : error ? (
         <View style={[styles.state, styles.empty]}><Text style={styles.stateText}>تعذر تحميل الاختيارات.</Text>{onRetry ? <Pressable onPress={onRetry}><Text style={styles.retry}>إعادة المحاولة</Text></Pressable> : null}</View>
       ) : items.length ? (
