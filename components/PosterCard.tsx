@@ -44,11 +44,6 @@ export default function PosterCard({ item, onPress, width, uniform = false, show
             <Ionicons name={item.mediaType === 'book' ? 'book-outline' : 'film-outline'} size={28} color={colors.textFaint} />
           </View>
         )}
-        {item.isAnime && (
-          <View style={styles.animeBadge}>
-            <Text style={styles.animeBadgeText}>ANIME</Text>
-          </View>
-        )}
       </View>
       {showMetadata ? (
         <>
@@ -71,16 +66,6 @@ const styles = StyleSheet.create({
   },
   poster: { width: '100%', height: '100%' },
   posterFallback: { alignItems: 'center', justifyContent: 'center' },
-  animeBadge: {
-    position: 'absolute',
-    top: 6,
-    left: 6,
-    backgroundColor: colors.accent3,
-    borderRadius: radius.pill,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-  },
-  animeBadgeText: { color: '#04121B', fontSize: 8, fontWeight: '800', letterSpacing: 0.3 },
   title: { color: colors.text, fontSize: fontSizes.sm, fontWeight: '700', marginTop: spacing.xs, lineHeight: 18 },
   uniformTitle: { minHeight: 36, textAlign: 'center' },
   year: { color: colors.textDim, fontSize: 12, lineHeight: 16, marginTop: 1 },
