@@ -13,6 +13,7 @@ import { useAuth } from '../hooks/use-auth';
 import { trpc } from '../lib/trpc';
 import { PeopleFilter } from '../types/social';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
+import { PeopleListSkeleton } from '../components/Skeleton';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 type RouteT = RouteProp<ContentStackParamList, 'People'>;
@@ -103,7 +104,7 @@ export default function PeopleScreen() {
       {!user ? (
         <EmptyState icon="person-outline" title="سجّل الدخول" message="سجّل الدخول لاكتشاف مستخدمي Blinkr وملفاتهم الشخصية." />
       ) : remoteUsers.isLoading ? (
-        <View style={styles.loading}><ActivityIndicator size="large" color={colors.accent} /><Text style={styles.loadingText}>جارٍ تحميل الأشخاص…</Text></View>
+        <PeopleListSkeleton count={7} />
       ) : remoteUsers.isError ? (
         <ApiErrorState message="تعذر تحميل الأشخاص الآن." onRetry={() => remoteUsers.refetch()} />
       ) : filtered.length === 0 ? (
