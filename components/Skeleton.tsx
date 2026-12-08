@@ -90,6 +90,25 @@ export function ReviewsSkeleton() {
 }
 
 
+
+export function PeopleListSkeleton({ count = 6 }: { count?: number }) {
+  return (
+    <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.md }} accessibilityLabel="Loading people">
+      {Array.from({ length: count }, (_, index) => (
+        <View key={index} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
+          <Skeleton width={46} height={46} radiusValue={23} />
+          <View style={{ flex: 1, gap: spacing.sm }}>
+            <Skeleton width={index % 2 === 0 ? '48%' : '36%'} height={13} />
+            <Skeleton width="72%" height={10} />
+          </View>
+          <Skeleton width={64} height={30} radiusValue={radius.pill} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+
 export function ChatListSkeleton({ count = 5 }: { count?: number }) {
   return (
     <View style={{ paddingTop: spacing.sm }} accessibilityLabel="Loading conversations">
