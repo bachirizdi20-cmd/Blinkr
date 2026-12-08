@@ -316,7 +316,7 @@ function PublicMediaSection({
   onRetry: () => void;
   onOpen: (item: CatalogItemLink) => void;
 }) {
-  if (loading) return <View style={styles.reviewLoading}><ActivityIndicator color={colors.accent} /><Text style={styles.loadingText}>جارٍ تحميل مكتبة المشاهدة…</Text></View>;
+  if (loading) return <View style={styles.reviewLoading}><PosterSkeletonRow count={4} /></View>;
   if (error) return <View style={styles.inlineError}><Text style={styles.emptyText}>تعذر تحميل مكتبة المشاهدة.</Text><Pressable onPress={onRetry}><Text style={styles.retryText}>إعادة المحاولة</Text></Pressable></View>;
 
   const saved = tab === 'saved';
