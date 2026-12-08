@@ -10,7 +10,7 @@ import { fetchSeasonDetail, backdropUrl } from '../lib/tmdb';
 import { SeasonDetail } from '../types/tmdb';
 import { useLibrary } from '../context/LibraryContext';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
-import { DetailPageSkeleton } from '../components/Skeleton';
+import { SeasonEpisodesSkeleton } from '../components/Skeleton';
 
 type RouteT = RouteProp<ContentStackParamList, 'Season'>;
 
@@ -36,7 +36,7 @@ export default function SeasonScreen() {
   if (loading || !season) {
     return (
       <SafeAreaView style={styles.safe}>
-        <DetailPageSkeleton />
+        <SeasonEpisodesSkeleton />
       </SafeAreaView>
     );
   }
