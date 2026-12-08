@@ -20,13 +20,11 @@ interface Props {
   item: PosterItem;
   onPress: () => void;
   width?: number;
-  showRating?: boolean;
   uniform?: boolean;
   showMetadata?: boolean;
 }
 
-
-export default function PosterCard({ item, onPress, width, showRating = true, uniform = false, showMetadata = true }: Props) {
+export default function PosterCard({ item, onPress, width, uniform = false, showMetadata = true }: Props) {
   const cardWidth = width ?? 108;
   const uri = catalogPosterUrl(item.mediaType, item.posterPath, 'w342');
   const year = item.date ? item.date.slice(0, 4) : '';
@@ -51,12 +49,6 @@ export default function PosterCard({ item, onPress, width, showRating = true, un
             <Text style={styles.animeBadgeText}>ANIME</Text>
           </View>
         )}
-        {showRating && !!item.voteAverage && item.voteAverage > 0 && (
-          <View style={styles.ratingBadge}>
-            <Ionicons name="star" size={10} color={colors.gold} />
-            <Text style={styles.ratingText}>{item.voteAverage.toFixed(1)}</Text>
-          </View>
-        )}
       </View>
       {showMetadata ? (
         <>
@@ -79,19 +71,6 @@ const styles = StyleSheet.create({
   },
   poster: { width: '100%', height: '100%' },
   posterFallback: { alignItems: 'center', justifyContent: 'center' },
-  ratingBadge: {
-    position: 'absolute',
-    top: 6,
-    right: 6,
-    backgroundColor: 'rgba(10,13,18,0.85)',
-    borderRadius: radius.pill,
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-  },
-  ratingText: { color: colors.text, fontSize: 10, fontWeight: '700' },
   animeBadge: {
     position: 'absolute',
     top: 6,
