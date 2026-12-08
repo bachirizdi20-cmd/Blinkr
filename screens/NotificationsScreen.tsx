@@ -14,6 +14,7 @@ import { NOTIFICATION_COPY, dedupeNotifications, type NotificationKind } from '.
 import { normalizeReviewMediaType, openCatalogItem } from '../lib/catalog-navigation';
 import GeneralErrorState from '../components/GeneralErrorState';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
+import { NotificationListSkeleton } from '../components/Skeleton';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 type NotificationItem = {
@@ -131,7 +132,7 @@ export default function NotificationsScreen() {
     Alert.alert('إعدادات الإشعارات', 'تعرض هذه الشاشة إشعارات نشاطك داخل Blinkr. إعدادات إشعارات الجهاز غير متاحة حاليًا.', [{ text: 'حسنًا' }]);
   };
 
-  if (query.isLoading) return <SafeAreaView style={styles.safe}><ActivityIndicator color={colors.accent} style={styles.loader} /></SafeAreaView>;
+  if (query.isLoading) return <SafeAreaView style={styles.safe}><NotificationListSkeleton count={7} /></SafeAreaView>;
   if (query.isError) return <SafeAreaView style={styles.safe}><GeneralErrorState title="تعذر تحميل الإشعارات" message="تحقق من اتصالك بالإنترنت ثم أعد المحاولة." onRetry={() => query.refetch()} /></SafeAreaView>;
 
   return (
