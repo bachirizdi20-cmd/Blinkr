@@ -22,6 +22,7 @@ import { ProfileMediaGrid } from '../components/ProfileMediaGrid';
 import { animateProfileTabChange, ProfileSectionTabs, ProfileSectionTab } from '../components/ProfileSectionTabs';
 import { ProfileMediaItem, ProfileMediaStatus, mergeProfileMediaItems } from '../lib/profile-media';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
+import { ProfileSkeleton } from '../components/Skeleton';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 type RouteT = RouteProp<ContentStackParamList, 'UserProfile'>;
@@ -152,7 +153,7 @@ function RemoteUserProfile({
   };
 
   if (profileQuery.isLoading) {
-    return <ProfileState onBack={onBack}><View style={styles.loading}><ActivityIndicator size="large" color={colors.accent} /><Text style={styles.loadingText}>جارٍ تحميل الملف الشخصي…</Text></View></ProfileState>;
+    return <ProfileState onBack={onBack}><ProfileSkeleton /></ProfileState>;
   }
 
   if (profileQuery.isError) {
@@ -227,7 +228,7 @@ function RemoteUserProfile({
 
         <View style={styles.favoritesSection}>
           <View style={styles.favoritesHeader}><Text style={styles.sectionTitle}>المفضلات</Text></View>
-          {publicLibraryQuery.isLoading ? <View style={styles.reviewLoading}><ActivityIndicator color={colors.accent} /><Text style={styles.loadingText}>جارٍ تحميل المفضلات…</Text></View> : publicLibraryQuery.isError ? (
+          {publicLibraryQuery.isLoading ? <View style={styles.reviewLoading}><ProfileSkeleton /></View> : publicLibraryQuery.isError ? (
             <View style={styles.inlineError}><Text style={styles.emptyText}>تعذر تحميل المفضلات.</Text><Pressable onPress={() => void publicLibraryQuery.refetch()}><Text style={styles.retryText}>إعادة المحاولة</Text></Pressable></View>
           ) : favoriteItems.length ? (
             <ProfileFavoriteRail items={favoriteItems} onOpen={onOpenMedia} horizontalPadding={0} availableWidthPadding={spacing.lg} />
@@ -239,7 +240,7 @@ function RemoteUserProfile({
         {activeTab === 'reviews' ? (
           <View>
             {reviewsQuery.isLoading ? (
-              <View style={styles.reviewLoading}><ActivityIndicator color={colors.accent} /><Text style={styles.loadingText}>جارٍ تحميل المراجعات…</Text></View>
+              <View style={styles.reviewLoading}><ProfileSkeleton /></View>
             ) : reviewsQuery.isError ? (
               <View style={styles.inlineError}><Text style={styles.emptyText}>تعذر تحميل المراجعات.</Text><Pressable onPress={() => void reviewsQuery.refetch()}><Text style={styles.retryText}>إعادة المحاولة</Text></Pressable></View>
             ) : !reviewsQuery.data?.length ? (
