@@ -18,8 +18,7 @@ import BookCard from '../components/BookCard';
 import DetailActionBar from '../components/DetailActionBar';
 import FiveStarRating from '../components/FiveStarRating';
 import ContentDetailHero from '../components/ContentDetailHero';
-import LoadingView from '../components/LoadingView';
-import { PosterSkeletonRow } from '../components/Skeleton';
+import { ContentDetailSkeleton, PosterSkeletonRow } from '../components/Skeleton';
 import { readPersistentCache, writePersistentCache } from '../lib/persistent-cache';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
@@ -118,7 +117,7 @@ export default function BookDetailScreen() {
   });
 
   if (!validWorkId) return <SafeAreaView style={styles.safe}><ApiErrorState message="معرّف الكتاب غير صالح. أعد فتحه من القائمة." onRetry={() => navigation.goBack()} /></SafeAreaView>;
-  if (detailQuery.isLoading && !fallbackBook) return <LoadingView />;
+  if (detailQuery.isLoading && !fallbackBook) return <SafeAreaView style={styles.safe} edges={['top', 'bottom']}><ContentDetailSkeleton kind="book" /></SafeAreaView>;
 
   if (detailQuery.isError && !fallbackBook) {
     return <SafeAreaView style={styles.safe}><View style={styles.topBar}><Pressable onPress={() => navigation.goBack()} style={styles.iconButton}><Ionicons name="chevron-back" size={22} color={colors.text} /></Pressable></View><ApiErrorState message="تعذر تحميل تفاصيل الكتاب الآن." onRetry={() => void detailQuery.refetch()} /></SafeAreaView>;
