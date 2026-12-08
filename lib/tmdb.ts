@@ -121,6 +121,10 @@ export async function fetchAnime(kind: 'movie' | 'tv', page = 1): Promise<FeedPa
     page,
     with_genres: TMDB_ANIME_GENRE_ID,
     with_original_language: 'ja',
+    // Keep children's/family animation out of the anime rows while still
+    // excluding adult-only explicit titles from the catalog.
+    without_genres: kind === 'tv' ? '10751,10762' : '10751',
+    include_adult: false,
     sort_by: 'popularity.desc',
   });
   return {
