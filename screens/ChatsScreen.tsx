@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, View, Text, StyleSheet, FlatList, Pressable, TextInput, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, FlatList, Pressable, TextInput, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
@@ -112,12 +112,7 @@ export default function ChatsScreen() {
         )}
       </View>
 
-      {conversationsQuery.isLoading || remoteUsersQuery.isLoading ? (
-        <View style={styles.loading}>
-          <ActivityIndicator size="large" color={colors.accent} />
-          <Text style={styles.loadingText}>جارٍ تحميل المحادثات…</Text>
-        </View>
-      ) : conversationsQuery.isError || remoteUsersQuery.isError ? (
+      {conversationsQuery.isError || remoteUsersQuery.isError ? (
         <ApiErrorState message="تعذر تحميل المحادثات أو قائمة الأشخاص." onRetry={retryChats} />
       ) : <FlatList
         data={filteredRows}
@@ -227,8 +222,6 @@ const styles = StyleSheet.create({
   },
   searchInput: { flex: 1, color: colors.text, fontSize: fontSizes.sm },
   listContent: { paddingBottom: spacing.xxl },
-  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
-  loadingText: { color: colors.textDim, fontSize: fontSizes.sm },
   section: { marginBottom: spacing.xl, paddingHorizontal: spacing.lg },
   sectionTitle: { color: colors.textDim, fontSize: fontSizes.sm, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: spacing.md },
   followerCard: { alignItems: 'center', width: 78 },
