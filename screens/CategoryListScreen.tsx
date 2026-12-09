@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import AppRefreshControl from '../components/AppRefreshControl';
 import { View, StyleSheet, FlatList, Dimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import GeneralErrorState from '../components/GeneralErrorState';
 import { ContentStackParamList } from '../navigation/types';
 import { fetchFeedPage } from '../lib/tmdb';
 import { NormalizedItem } from '../types/tmdb';
+import { FeedDescriptor } from '../lib/tmdb';
 import { colors, spacing } from '../lib/theme';
 import { PosterGridSkeleton } from '../components/Skeleton';
 
@@ -24,7 +25,10 @@ const CARD_WIDTH = (width - spacing.lg * 2 - GUTTER * (NUM_COLUMNS - 1)) / NUM_C
 export default function CategoryListScreen() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteT>();
-  const { feed } = route.params;
+  // Depend on the descriptor's value, not its object identity. Navigation can
+  // recreate params objects during renders; that must not restart the catalog load.
+  const feedKey = JSON.stringify(route.params.feed);
+  const requestIdRef = useRef(0);
 
   const [items, setItems] = useState<NormalizedItem[]>([]);
   const [page, setPage] = useState(1);
@@ -35,30 +39,44 @@ export default function CategoryListScreen() {
 
   const loadPage = useCallback(
     async (pageToLoad: number, replace: boolean) => {
+      const requestId = ++requestIdRef.current;
       try {
-        const data = await fetchFeedPage(feed, pageToLoad);
+        const descriptor = JSON.parse(feedKey) as FeedDescriptor;
+        const data = await fetchFeedPage(descriptor, pageToLoad);
+        if (requestId !== requestIdRef.current) return;
         setError(null);
         setTotalPages(data.totalPages);
-        setItems((prev) => (replace ? data.results : [...prev, ...data.results]));
+        setItems((prev) => {
+          if (replace) return data.results;
+          const merged = new Map(prev.map((item) => [`${item.mediaType}:${item.id}`, item]));
+          for (const item of data.results) merged.set(`${item.mediaType}:${item.id}`, item);
+          return Array.from(merged.values());
+        });
         setPage(data.page);
       } catch (err) {
-        console.warn(err);
-        setError(err instanceof Error ? err.message : 'Unable to load this category.');
+        if (requestId !== requestIdRef.current) return;
+        console.warn('[CategoryList] catalog request failed', err);
+        setError(err instanceof Error ? err.message : 'تعذر تحميل هذا القسم.');
       } finally {
-        setLoading(false);
-        setLoadingMore(false);
+        if (requestId === requestIdRef.current) {
+          setLoading(false);
+          setLoadingMore(false);
+        }
       }
     },
-    [feed]
+    [feedKey]
   );
 
   useEffect(() => {
     setLoading(true);
+    setLoadingMore(false);
     setError(null);
     setItems([]);
     setPage(1);
-    loadPage(1, true);
-  }, [feed, loadPage]);
+    setTotalPages(1);
+    void loadPage(1, true);
+    return () => { requestIdRef.current += 1; };
+  }, [feedKey, loadPage]);
 
   const handleEnd = () => {
     if (error || loadingMore || loading || page >= totalPages) return;
