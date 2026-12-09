@@ -318,19 +318,49 @@ export async function fetchFeedPage(descriptor: FeedDescriptor, page: number): P
     case 'anime':
       return fetchAnime(descriptor.media, page);
     case 'moviesAndAnime': {
-      const [movies, anime] = await Promise.all([fetchMovieList('popular', page), fetchAnime('movie', page)]);
+      const [moviesResult, animeResult] = await Promise.allSettled([
+        fetchMovieList('popular', page),
+        fetchAnime('movie', page),
+      ]);
+      const available = [moviesResult, animeResult]
+        .filter((result): result is PromiseFulfilledResult<FeedPage> => result.status === 'fulfilled')
+        .map((result) => result.value);
+      if (available.length === 0) {
+        throw moviesResult.status === 'rejected' ? moviesResult.reason : (animeResult as PromiseRejectedResult).reason;
+      }
+      const unique = new Map<string, NormalizedItem>();
+      for (const source of available) {
+        for (const item of source.results) unique.set(`${item.mediaType}:${item.id}`, item);
+      }
       return {
-        results: Array.from(new Map([...movies.results, ...anime.results].map((item) => [item.id, item])).values()),
+        results: Array.from(unique.values()).sort(
+          (a, b) => (b.popularity ?? 0) - (a.popularity ?? 0) || (b.voteCount ?? 0) - (a.voteCount ?? 0),
+        ),
         page,
-        totalPages: Math.max(movies.totalPages, anime.totalPages),
+        totalPages: Math.max(...available.map((source) => source.totalPages)),
       };
     }
     case 'seriesAndAnime': {
-      const [series, anime] = await Promise.all([fetchTVList('popular', page), fetchAnime('tv', page)]);
+      const [seriesResult, animeResult] = await Promise.allSettled([
+        fetchTVList('popular', page),
+        fetchAnime('tv', page),
+      ]);
+      const available = [seriesResult, animeResult]
+        .filter((result): result is PromiseFulfilledResult<FeedPage> => result.status === 'fulfilled')
+        .map((result) => result.value);
+      if (available.length === 0) {
+        throw seriesResult.status === 'rejected' ? seriesResult.reason : (animeResult as PromiseRejectedResult).reason;
+      }
+      const unique = new Map<string, NormalizedItem>();
+      for (const source of available) {
+        for (const item of source.results) unique.set(`${item.mediaType}:${item.id}`, item);
+      }
       return {
-        results: Array.from(new Map([...series.results, ...anime.results].map((item) => [item.id, item])).values()),
+        results: Array.from(unique.values()).sort(
+          (a, b) => (b.popularity ?? 0) - (a.popularity ?? 0) || (b.voteCount ?? 0) - (a.voteCount ?? 0),
+        ),
         page,
-        totalPages: Math.max(series.totalPages, anime.totalPages),
+        totalPages: Math.max(...available.map((source) => source.totalPages)),
       };
     }
     case 'genre':
