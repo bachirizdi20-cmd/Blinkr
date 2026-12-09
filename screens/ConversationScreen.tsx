@@ -366,13 +366,13 @@ export default function ConversationScreen() {
       </View>
       {messageSearchOpen ? <View style={styles.messageSearchBar}><Ionicons name="search-outline" size={17} color={colors.textFaint} /><TextInput autoFocus value={messageSearch} onChangeText={setMessageSearch} placeholder="ابحث في هذه المحادثة" placeholderTextColor={colors.textFaint} style={styles.messageSearchInput} returnKeyType="search" /><Pressable onPress={() => { setMessageSearch(''); setMessageSearchOpen(false); }} hitSlop={8}><Ionicons name="close" size={18} color={colors.textDim} /></Pressable></View> : null}
 
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }} keyboardVerticalOffset={90}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.conversationBody} keyboardVerticalOffset={90}>
         {messagesQuery.isLoading ? (
           <ChatMessagesSkeleton />
         ) : messagesQuery.isError && !messagesQuery.data ? (
           <ApiErrorState message="تعذر تحميل الرسائل." onRetry={() => void messagesQuery.refetch()} />
         ) : data.length === 0 ? (
-          <View style={{ flex: 1 }}>
+          <View style={styles.emptyMessages}>
             <EmptyState icon={messageSearch.trim() ? 'search-outline' : 'chatbubble-ellipses-outline'} title={messageSearch.trim() ? 'لا توجد رسائل مطابقة' : `ابدأ المحادثة مع ${user.displayName}`} message={messageSearch.trim() ? 'جرّب كلمات بحث مختلفة.' : user.bio || 'أرسل أول رسالة لبدء الحديث.'} />
           </View>
         ) : (
@@ -477,6 +477,8 @@ const styles = StyleSheet.create({
   headerStatus: { color: colors.textFaint, fontSize: 11, marginTop: 1 },
   messageSearchBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginHorizontal: spacing.lg, marginTop: spacing.sm, paddingHorizontal: spacing.md, height: 42, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   messageSearchInput: { flex: 1, color: colors.text, fontSize: fontSizes.sm, paddingVertical: 0 },
+  conversationBody: { flex: 1, minHeight: 0, width: '100%' },
+  emptyMessages: { flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'center' },
   messagesContent: { padding: spacing.lg, gap: spacing.sm },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
   loadingText: { color: colors.textDim, fontSize: fontSizes.sm },
