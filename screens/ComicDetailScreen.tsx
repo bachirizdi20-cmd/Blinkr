@@ -50,22 +50,22 @@ export default function ComicDetailScreen() {
   const { comic: fallback } = route.params;
   const { user } = useAuth();
   const lib = useLibrary();
-  const [cachedComic, setCachedComic] = useState<Partial<ComicSummary> | undefined>(fallback);
+  const [cachedComic, setCachedComic] = useState<Partial<ComicSummary> | undefined>(undefined);
   const validId = Number.isInteger(id) && id > 0;
-  const detailQuery = trpc.comics.detail.useQuery({ id }, { enabled: validId, retry: 1 });
+  const detailQuery = trpc.comics.detail.useQuery({ id }, { enabled: validId, retry: 2, staleTime: 30 * 60 * 1000 });
   useEffect(() => {
     void readPersistentCache<Partial<ComicSummary>>(`comic-detail:${id}`).then((value) => { if (value) setCachedComic((current) => current ?? value); });
   }, [id]);
   useEffect(() => {
     if (detailQuery.data) void writePersistentCache(`comic-detail:${id}`, detailQuery.data);
   }, [id, detailQuery.data]);
-  const comic = useMemo(() => normalizeComic(detailQuery.data ?? cachedComic), [detailQuery.data, cachedComic]);
+  const comic = useMemo(() => normalizeComic(detailQuery.data ?? cachedComic ?? fallback), [detailQuery.data, cachedComic, fallback]);
   const statusQuery = trpc.library.getStatus.useQuery({ mediaType: 'comic', mediaId: id }, { enabled: Boolean(user), retry: false });
   const setStatusMutation = trpc.library.setStatus.useMutation();
   const removeStatusMutation = trpc.library.removeStatus.useMutation();
   const saveReviewMutation = trpc.reviews.save.useMutation();
   const myReviewQuery = trpc.reviews.getMine.useQuery({ mediaType: 'comic', mediaId: id }, { enabled: Boolean(user), retry: false });
-  const similarQuery = trpc.comics.similar.useQuery({ id, title: comic?.title ?? '', publisher: comic?.publisher ?? null, limit: 8 }, { enabled: validId && Boolean(comic), retry: 1 });
+  const similarQuery = trpc.comics.similar.useQuery({ id, title: comic?.title ?? '', publisher: comic?.publisher ?? null, limit: 8 }, { enabled: validId && Boolean(comic) && !detailQuery.isFetching, retry: 1, staleTime: 10 * 60 * 1000 });
   const info = useMemo(() => [comic?.issueNumber ? `العدد ${comic.issueNumber}` : null, comic?.publishDate, comic?.publisher].filter(Boolean), [comic]);
 
   if (!validId) return <View style={styles.safe}><ApiErrorState message="معرّف الكوميك غير صالح. أعد فتحه من القائمة." onRetry={() => navigation.goBack()} /></View>;
