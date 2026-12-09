@@ -31,10 +31,10 @@ export default function BookDetailScreen() {
   const { book: fallback } = route.params;
   const { user } = useAuth();
   const lib = useLibrary();
-  const [cachedBook, setCachedBook] = useState<Partial<BookSummary> | undefined>(fallback);
+  const [cachedBook, setCachedBook] = useState<Partial<BookSummary> | undefined>(undefined);
   const mediaSource = 'hardcover' as const;
   const validWorkId = Number.isInteger(workId) && workId > 0;
-  const detailQuery = trpc.books.detail.useQuery({ workId }, { enabled: validWorkId, retry: 1 });
+  const detailQuery = trpc.books.detail.useQuery({ workId }, { enabled: validWorkId, retry: 2, staleTime: 30 * 60 * 1000 });
   useEffect(() => {
     void readPersistentCache<Partial<BookSummary>>(`book-detail:${workId}`).then((value) => { if (value) setCachedBook((current) => current ?? value); });
   }, [workId]);
@@ -47,12 +47,12 @@ export default function BookDetailScreen() {
   const removeStatusMutation = trpc.library.removeStatus.useMutation();
   const saveReviewMutation = trpc.reviews.save.useMutation();
 
-  const fallbackBook = fallback ?? cachedBook;
+  const fallbackBook = cachedBook ?? fallback;
   const detailCompatible = isBookDetailCompatible(fallbackBook, detailQuery.data);
   const book = useMemo(() => mergeBookDetails(workId, fallbackBook, detailCompatible ? detailQuery.data : null), [workId, fallbackBook, detailQuery.data, detailCompatible]);
   const similarQuery = trpc.books.similar.useQuery(
     { workId, subjects: book.subjects.slice(0, 5), authorName: book.authorNames[0], limit: 20 },
-    { enabled: validWorkId && Boolean(book.coverUrl), retry: 1 },
+    { enabled: validWorkId && Boolean(book.coverUrl) && !detailQuery.isFetching, retry: 1, staleTime: 10 * 60 * 1000 },
   );
 
   const localRead = lib.isWatched('book', workId);
