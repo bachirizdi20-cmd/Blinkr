@@ -42,7 +42,7 @@ export default function SearchScreen() {
   const { user: authUser } = useAuth();
   const lib = useLibrary();
   const [query, setQuery] = useState('');
-  const [tab, setTab] = useState<Tab>(booksTrending ? 'books' : comicsTrending ? 'comics' : mediaOnly ? 'movies' : 'all');
+  const [tab, setTab] = useState<Tab>(booksTrending && comicsTrending ? 'all' : booksTrending ? 'books' : comicsTrending ? 'comics' : mediaOnly ? 'movies' : 'all');
   const [mediaResults, setMediaResults] = useState<NormalizedItem[]>([]);
   const [mediaLoading, setMediaLoading] = useState(false);
   const [mediaError, setMediaError] = useState<string | null>(null);
@@ -67,8 +67,8 @@ export default function SearchScreen() {
     { query: debouncedQuery, page: bookPage, limit: 20 },
     { enabled: shouldSearch && !mediaOnly && !booksTrending && !comicsTrending && (tab === 'all' || tab === 'books'), retry: 1 },
   );
-  const trendingBooksQuery = trpc.books.trending.useQuery({ limit: 100 }, { enabled: booksTrending, retry: 1 });
-  const trendingComicsQuery = trpc.comics.trending.useQuery({ limit: 20 }, { enabled: comicsTrending, retry: 1 });
+  const trendingBooksQuery = trpc.books.trending.useQuery({ limit: 100 }, { enabled: booksTrending, retry: 1, staleTime: 10 * 60 * 1000 });
+  const trendingComicsQuery = trpc.comics.trending.useQuery({ limit: 20 }, { enabled: comicsTrending, retry: 1, staleTime: 10 * 60 * 1000 });
   const comicsQuery = trpc.comics.search.useQuery({ query: debouncedQuery, page: comicPage, limit: 20 }, { enabled: shouldSearch && !mediaOnly && !comicsTrending && (tab === 'all' || tab === 'comics'), retry: 1 });
   const historyQuery = trpc.history.search.useQuery(
     { query: debouncedQuery.length >= 2 ? debouncedQuery : undefined, page: 1, limit: 25 },
@@ -117,7 +117,7 @@ export default function SearchScreen() {
   const updateQuery = (value: string) => { setQuery(value); setBookPage(1); setComicPage(1); setBookResults([]); setComicResults([]); };
 
   useEffect(() => {
-    setTab(booksTrending ? 'books' : comicsTrending ? 'comics' : mediaOnly ? 'movies' : 'all');
+    setTab(booksTrending && comicsTrending ? 'all' : booksTrending ? 'books' : comicsTrending ? 'comics' : mediaOnly ? 'movies' : 'all');
     setQuery('');
     setDebouncedQuery('');
   }, [mediaOnly, booksTrending, comicsTrending]);
@@ -166,8 +166,8 @@ export default function SearchScreen() {
   const reviews = reviewsQuery.data ?? [];
   const books = booksTrending ? ((trendingBooksQuery.data ?? []) as BookSummary[]).filter((book) => Boolean(book.coverUrl)) : bookResults.filter((book) => Boolean(book.coverUrl));
   const comics = comicsTrending ? ((trendingComicsQuery.data ?? []) as ComicSummary[]).filter((comic) => Boolean(comic.coverUrl)) : comicResults;
-  const isRefreshing = booksTrending ? trendingBooksQuery.isRefetching : comicsTrending ? trendingComicsQuery.isRefetching : tab === 'history' ? historyQuery.isRefetching : tab === 'people' ? peopleQuery.isRefetching : tab === 'reviews' ? reviewsQuery.isRefetching : tab === 'books' ? booksQuery.isRefetching : tab === 'comics' ? comicsQuery.isRefetching : false;
-  const isLoading = booksTrending ? trendingBooksQuery.isLoading : comicsTrending ? trendingComicsQuery.isLoading : tab === 'history' ? historyQuery.isLoading : tab === 'all'
+  const isRefreshing = booksTrending && comicsTrending ? trendingBooksQuery.isRefetching || trendingComicsQuery.isRefetching : booksTrending ? trendingBooksQuery.isRefetching : comicsTrending ? trendingComicsQuery.isRefetching : tab === 'history' ? historyQuery.isRefetching : tab === 'people' ? peopleQuery.isRefetching : tab === 'reviews' ? reviewsQuery.isRefetching : tab === 'books' ? booksQuery.isRefetching : tab === 'comics' ? comicsQuery.isRefetching : false;
+  const isLoading = booksTrending && comicsTrending ? trendingBooksQuery.isLoading || trendingComicsQuery.isLoading : booksTrending ? trendingBooksQuery.isLoading : comicsTrending ? trendingComicsQuery.isLoading : tab === 'history' ? historyQuery.isLoading : tab === 'all'
     ? mediaLoading || (booksQuery.isLoading && books.length === 0) || comicsQuery.isLoading || (Boolean(authUser) && (peopleQuery.isLoading || reviewsQuery.isLoading))
     : tab === 'people' ? peopleQuery.isLoading
       : tab === 'reviews' ? reviewsQuery.isLoading
@@ -182,7 +182,7 @@ export default function SearchScreen() {
     return () => clearTimeout(timer);
   }, [debouncedQuery, tab, isLoading, booksTrending, comicsTrending]);
   const displayLoading = isLoading && !searchTimedOut;
-  const hasError = booksTrending ? trendingBooksQuery.error : comicsTrending ? trendingComicsQuery.error : tab === 'history' ? historyQuery.error : tab === 'people' ? peopleQuery.error
+  const hasError = booksTrending && comicsTrending ? (trendingBooksQuery.error || trendingComicsQuery.error) : booksTrending ? trendingBooksQuery.error : comicsTrending ? trendingComicsQuery.error : tab === 'history' ? historyQuery.error : tab === 'people' ? peopleQuery.error
     : tab === 'reviews' ? reviewsQuery.error
       : tab === 'books' ? booksQuery.error
         : tab === 'comics' ? comicsQuery.error
@@ -192,6 +192,7 @@ export default function SearchScreen() {
   const hasAnySearchResults = media.length > 0 || people.length > 0 || reviews.length > 0 || books.length > 0 || comics.length > 0 || historyPeople.length > 0;
   const fatalSearchError = searchTimedOut || (tab === 'all' ? allHasError && !hasAnySearchResults : Boolean(hasError) && (tab !== 'books' || books.length === 0) && (tab !== 'comics' || comics.length === 0));
   const retrySearch = () => {
+    if (booksTrending && comicsTrending) { void trendingBooksQuery.refetch(); void trendingComicsQuery.refetch(); return; }
     if (booksTrending) { void trendingBooksQuery.refetch(); return; }
     if (comicsTrending) { void trendingComicsQuery.refetch(); return; }
     if (tab === 'history') { void historyQuery.refetch(); return; }
@@ -217,7 +218,7 @@ export default function SearchScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      {booksTrending || comicsTrending ? <Text style={styles.header}>{booksTrending ? 'الكتب الرائجة عالميًا' : 'الكوميكس الرائجة'}</Text> : null}
+      {booksTrending || comicsTrending ? <Text style={styles.header}>{booksTrending && comicsTrending ? 'الكتب والكوميك الرائجة' : booksTrending ? 'الكتب الرائجة عالميًا' : 'الكوميك الرائجة'}</Text> : null}
       {!booksTrending && !comicsTrending ? <View style={styles.searchBar}><Ionicons name="search" size={19} color={colors.textFaint} /><TextInput style={styles.input} placeholder={mediaOnly ? 'ابحث عن فيلم أو مسلسل' : 'ابحث عن فيلم، مسلسل، كتاب، كوميك أو شخص'} placeholderTextColor={colors.textFaint} value={query} onChangeText={updateQuery} onSubmitEditing={() => { commitSearch(query); setTab(mediaOnly ? 'movies' : 'all'); }} returnKeyType="search" autoCorrect={false} selectionColor={colors.accent} cursorColor={colors.accent} />{query ? <Pressable onPress={() => updateQuery('')} hitSlop={8}><Ionicons name="close-circle" size={18} color={colors.textFaint} /></Pressable> : null}</View> : null}
       {trimmed.length >= 2 && !booksTrending && !comicsTrending ? (
         <ScrollView horizontal style={styles.tabsScroll} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
@@ -225,7 +226,7 @@ export default function SearchScreen() {
           {visibleTabs.map((item) => <Pressable key={item.key} onPress={() => setTab(item.key)} style={[styles.tab, tab === item.key && styles.tabActive]}><Ionicons name={item.icon} size={14} color={tab === item.key ? colors.bg : colors.textDim} /><Text style={[styles.tabText, tab === item.key && styles.tabTextActive]}>{item.label}</Text></Pressable>)}
         </ScrollView>
       ) : null}
-      {!shouldSearch && !booksTrending && !comicsTrending ? null : displayLoading ? <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>{tab === 'all' ? <SearchAllSkeleton /> : tab === 'reviews' ? <ReviewsSkeleton /> : tab === 'people' || tab === 'history' ? <PeopleListSkeleton count={7} /> : <PosterGridSkeleton count={9} columns={3} />}</ScrollView> : fatalSearchError ? <ApiErrorState message={searchTimedOut ? 'استغرق البحث وقتًا أطول من المتوقع. تحقق من الاتصال ثم أعد المحاولة.' : tab === 'history' ? 'تعذر تحميل الأرشيف التاريخي. تحقق من الاتصال ثم أعد المحاولة.' : comicsTrending ? 'تعذر تحميل الكوميكس الرائجة. تحقق من الاتصال ثم أعد المحاولة.' : 'تعذر تحميل النتائج الآن. تحقق من الاتصال ثم أعد المحاولة.'} onRetry={retrySearch} /> : (
+      {!shouldSearch && !booksTrending && !comicsTrending ? <View style={styles.initialBrowse}><EmptyState icon="search-outline" title="ابدأ الاستكشاف" message="ابحث عن فيلم أو مسلسل أو كتاب أو كوميك لعرض النتائج والتفاصيل." /></View> : displayLoading ? <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>{tab === 'all' ? <SearchAllSkeleton /> : tab === 'reviews' ? <ReviewsSkeleton /> : tab === 'people' || tab === 'history' ? <PeopleListSkeleton count={7} /> : <PosterGridSkeleton count={9} columns={3} />}</ScrollView> : fatalSearchError ? <ApiErrorState message={searchTimedOut ? 'استغرق البحث وقتًا أطول من المتوقع. تحقق من الاتصال ثم أعد المحاولة.' : tab === 'history' ? 'تعذر تحميل الأرشيف التاريخي. تحقق من الاتصال ثم أعد المحاولة.' : comicsTrending ? 'تعذر تحميل الكوميكس الرائجة. تحقق من الاتصال ثم أعد المحاولة.' : 'تعذر تحميل النتائج الآن. تحقق من الاتصال ثم أعد المحاولة.'} onRetry={retrySearch} /> : (
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={retrySearch} tintColor={colors.accent} />} >
           {tab === 'all' && allHasError ? <View style={styles.partialError}><Text style={styles.partialErrorText}>تعذر تحميل بعض النتائج. يمكنك مراجعة النتائج المتاحة أو إعادة المحاولة.</Text><Pressable onPress={retrySearch} accessibilityRole="button"><Text style={styles.partialRetry}>إعادة المحاولة</Text></Pressable></View> : null}
           {(tab === 'all' || tab === 'people') && people.length > 0 ? <Section title="الأشخاص" action={() => setTab('people')}><View>{people.slice(0, tab === 'people' ? 50 : 5).map((person: any) => <Pressable key={person.id} style={styles.personRow} onPress={() => navigation.navigate('UserProfile', { userId: String(person.id) })}><UserAvatar name={person.name || 'مستخدم Blinkr'} color={colors.accent} size={42} /><View style={styles.resultCopy}><Text style={styles.resultTitle}>{person.name || 'مستخدم Blinkr'}</Text>{person.bio ? <Text style={styles.resultSub} numberOfLines={1}>{person.bio}</Text> : null}</View><Ionicons name="chevron-forward" size={18} color={colors.textFaint} /></Pressable>)}</View></Section> : null}
