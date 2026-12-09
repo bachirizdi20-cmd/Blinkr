@@ -308,14 +308,14 @@ export default function HomeScreen() {
           title="العروض التلفزيونية الرائجة"
           data={trendingTvItems}
           loading={loading}
-          onSeeAll={() => navigation.navigate('Search')}
+          onSeeAll={() => navigation.navigate('CategoryList', { title: 'العروض التلفزيونية الرائجة', feed: { kind: 'seriesAndAnime' } })}
           onItemPress={openDetail}
         />
         <SectionRow
           title="الأفلام الرائجة"
           data={trendingMovieItems}
           loading={loading}
-          onSeeAll={() => navigation.navigate('Search')}
+          onSeeAll={() => navigation.navigate('CategoryList', { title: 'الأفلام الرائجة', feed: { kind: 'moviesAndAnime' } })}
           onItemPress={openDetail}
         />
 
