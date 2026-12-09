@@ -8,9 +8,8 @@ import PosterCard from '../components/PosterCard';
 import EmptyState from '../components/EmptyState';
 import GeneralErrorState from '../components/GeneralErrorState';
 import { ContentStackParamList } from '../navigation/types';
-import { fetchFeedPage } from '../lib/tmdb';
+import { fetchFeedPage, FeedDescriptor } from '../lib/tmdb';
 import { NormalizedItem } from '../types/tmdb';
-import { FeedDescriptor } from '../lib/tmdb';
 import { colors, spacing } from '../lib/theme';
 import { PosterGridSkeleton } from '../components/Skeleton';
 
