@@ -97,7 +97,7 @@ export default function DetailScreen() {
     try {
       const data = await Promise.race([
         fetchDetail(mediaType, id),
-        new Promise<DetailResult>((_, reject) => setTimeout(() => reject(new Error('TMDB detail request timed out')), 15000)),
+        new Promise<DetailResult>((_, reject) => setTimeout(() => reject(new Error('TMDB detail request timed out')), 60000)),
       ]);
       if (version !== loadVersion.current) return;
       setDetail(data);
