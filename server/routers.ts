@@ -36,6 +36,9 @@ function toPublicUser(user: { id: number; openId: string; name: string | null; e
   return { id: user.id, openId: user.openId, name: user.name, email: user.email, loginMethod: user.loginMethod, lastSignedIn: user.lastSignedIn, emailVerifiedAt: user.emailVerifiedAt ?? null };
 }
 
+const tmdbResponseCache = new Map<string, { value: unknown; expiresAt: number }>();
+const tmdbPendingRequests = new Map<string, Promise<unknown>>();
+
 async function fetchTmdbResource(path: string, params: Record<string, string | number | boolean>) {
   if (!ENV.tmdbApiReadToken) {
     throw new TRPCError({ code: "PRECONDITION_FAILED", message: "TMDB is not configured" });
@@ -45,35 +48,62 @@ async function fetchTmdbResource(path: string, params: Record<string, string | n
     language: "en-US",
     ...Object.fromEntries(Object.entries(params).map(([key, value]) => [key, String(value)])),
   });
+  const cacheKey = `${path}?${query.toString()}`;
+  const cached = tmdbResponseCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
+  if (cached) tmdbResponseCache.delete(cacheKey);
+  const pending = tmdbPendingRequests.get(cacheKey);
+  if (pending) return pending;
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10_000);
-  try {
-    const response = await fetch(`https://api.themoviedb.org/3${path}?${query}`, {
-      headers: {
-        Authorization: `Bearer ${ENV.tmdbApiReadToken}`,
-        Accept: "application/json",
-      },
-      signal: controller.signal,
-    });
-
-    const body = (await response.json().catch(() => null)) as { status_message?: string } | null;
-    if (!response.ok) {
-      const message = body?.status_message ?? `TMDB request failed (${response.status})`;
-      throw new TRPCError({
-        code: response.status === 404 ? "NOT_FOUND" : response.status === 429 ? "TOO_MANY_REQUESTS" : "BAD_GATEWAY",
-        message,
+  const request = (async () => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 20_000);
+    try {
+      const response = await fetch(`https://api.themoviedb.org/3${path}?${query}`, {
+        headers: {
+          Authorization: `Bearer ${ENV.tmdbApiReadToken}`,
+          Accept: "application/json",
+        },
+        signal: controller.signal,
       });
+
+      const body = (await response.json().catch(() => null)) as { status_message?: string } | null;
+      if (!response.ok) {
+        console.warn(`[TMDB] ${path} returned HTTP ${response.status}: ${body?.status_message ?? "provider error"}`);
+        const message = body?.status_message ?? `TMDB request failed (${response.status})`;
+        throw new TRPCError({
+          code: response.status === 404 ? "NOT_FOUND" : response.status === 429 ? "TOO_MANY_REQUESTS" : "BAD_GATEWAY",
+          message,
+        });
+      }
+      if (tmdbResponseCache.size >= 500) {
+        const oldestKey = tmdbResponseCache.keys().next().value;
+        if (oldestKey) tmdbResponseCache.delete(oldestKey);
+      }
+      const detailRequest = /^\/(movie|tv)\/\d+$/.test(path);
+      tmdbResponseCache.set(cacheKey, {
+        value: body,
+        expiresAt: Date.now() + (detailRequest ? 6 * 60 * 60 * 1000 : 90 * 1000),
+      });
+      return body;
+    } catch (error) {
+      if (error instanceof TRPCError) throw error;
+      if (error instanceof Error && error.name === "AbortError") {
+        console.warn(`[TMDB] request timed out for ${path}`);
+        throw new TRPCError({ code: "TIMEOUT", message: "TMDB request timed out" });
+      }
+      console.warn(`[TMDB] request failed for ${path}`, error instanceof Error ? error.message : String(error));
+      throw new TRPCError({ code: "BAD_GATEWAY", message: "TMDB is temporarily unavailable" });
+    } finally {
+      clearTimeout(timeout);
     }
-    return body;
-  } catch (error) {
-    if (error instanceof TRPCError) throw error;
-    if (error instanceof Error && error.name === "AbortError") {
-      throw new TRPCError({ code: "TIMEOUT", message: "TMDB request timed out" });
-    }
-    throw new TRPCError({ code: "BAD_GATEWAY", message: "TMDB is temporarily unavailable" });
+  })();
+
+  tmdbPendingRequests.set(cacheKey, request);
+  try {
+    return await request;
   } finally {
-    clearTimeout(timeout);
+    tmdbPendingRequests.delete(cacheKey);
   }
 }
 
@@ -448,7 +478,7 @@ export const appRouter = router({
     }),
     detail: publicProcedure.input(z.object({ id: z.number().int().positive() })).query(async ({ input }) => {
       try { return await getComicVineComic(input.id); }
-      catch (error) { throw new TRPCError({ code: error instanceof ComicVineError && error.status === 404 ? "NOT_FOUND" : "BAD_GATEWAY", message: error instanceof ComicVineError ? error.message : "تعذر جلب تفاصيل الكوميك." }); }
+      catch (error) { console.warn(`[ComicVine] detail request failed: ${error instanceof Error ? error.message : String(error)}`); throw new TRPCError({ code: error instanceof ComicVineError && error.status === 404 ? "NOT_FOUND" : "BAD_GATEWAY", message: error instanceof ComicVineError ? error.message : "تعذر جلب تفاصيل الكوميك." }); }
     }),
     similar: publicProcedure.input(z.object({ id: z.number().int().positive(), title: z.string().min(1), publisher: z.string().nullable().optional(), limit: z.number().int().min(1).max(12).default(8) })).query(async ({ input }) => {
       try { return await getSimilarComicVine(input.id, input.title, input.publisher ?? null, input.limit); }
