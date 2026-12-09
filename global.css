@@ -9,3 +9,15 @@ textarea:focus,
   outline: none !important;
   box-shadow: none !important;
 }
+
+/* Keep the unused browser viewport area consistent with Blinkr's dark shell. */
+html,
+body,
+#root {
+  min-height: 100%;
+  background-color: #0A0D12 !important;
+}
+
+body {
+  margin: 0;
+}
