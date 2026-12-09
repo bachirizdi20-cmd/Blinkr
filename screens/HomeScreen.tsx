@@ -82,7 +82,11 @@ function mergeRankedCatalogs<T>(...lists: T[][]): T[] {
   return entries.sort((a, b) => a.rank - b.rank || a.sourceIndex - b.sourceIndex).map((entry) => entry.item);
 }
 
-function diversifyBooksAndComics(items: Array<{ kind: 'book' | 'comic'; item: BookSummary | ComicSummary }>) {
+type BookComicEntry =
+  | { kind: 'book'; item: BookSummary; rankScore?: number }
+  | { kind: 'comic'; item: ComicSummary; rankScore?: number };
+
+function diversifyBooksAndComics(items: BookComicEntry[]): BookComicEntry[] {
   const authorCounts = new Map<string, number>();
   const seriesCounts = new Map<string, number>();
   const seen = new Set<string>();
