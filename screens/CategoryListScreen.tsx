@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import PosterCard from '../components/PosterCard';
+import { openCatalogItem } from '../lib/catalog-navigation';
 import EmptyState from '../components/EmptyState';
 import GeneralErrorState from '../components/GeneralErrorState';
 import { ContentStackParamList } from '../navigation/types';
@@ -109,7 +110,7 @@ export default function CategoryListScreen() {
             <PosterCard
               item={item}
               width={CARD_WIDTH}
-              onPress={() => navigation.navigate('Detail', { mediaType: item.mediaType, id: item.id })}
+              onPress={() => openCatalogItem(navigation, { mediaType: item.mediaType, mediaId: item.id, title: item.title, posterPath: item.posterPath, date: item.date, voteAverage: item.voteAverage })}
             />
           )}
           onEndReachedThreshold={0.5}
