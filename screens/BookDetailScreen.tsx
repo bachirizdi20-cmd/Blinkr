@@ -7,6 +7,7 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ContentStackParamList } from '../navigation/types';
 import { BookSummary } from '../types/books';
+import { openCatalogItem } from '../lib/catalog-navigation';
 import { trpc } from '../lib/trpc';
 import { isBookDetailCompatible, mergeBookDetails } from '../lib/book-utils';
 import { useAuth } from '../hooks/use-auth';
@@ -166,7 +167,7 @@ export default function BookDetailScreen({ mediaId, book: fallback }: { mediaId:
         {book.subjects.length ? <View style={styles.section}><Text style={styles.sectionTitle}>التصنيفات</Text><View style={styles.subjects}>{book.subjects.slice(0, 8).map((subject) => <View key={subject} style={styles.subject}><Text style={styles.subjectText}>{subject}</Text></View>)}</View></View> : null}
         <View style={styles.similarSection}>
           <Text style={styles.sectionTitle}>كتب مشابهة</Text>
-          {similarQuery.isLoading ? <PosterSkeletonRow count={3} /> : similarQuery.isError ? <Pressable onPress={() => void similarQuery.refetch()}><Text style={styles.muted}>تعذر تحميل الكتب المشابهة — اضغط لإعادة المحاولة.</Text></Pressable> : similarQuery.data?.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.similarList}>{similarQuery.data.filter((item) => Boolean(item.coverUrl)).map((item) => <BookCard key={item.workId} book={item} width={112} onPress={() => navigation.push('Detail', { mediaType: 'book', id: item.workId, book: item })} />)}</ScrollView> : <Text style={styles.muted}>لا توجد كتب مشابهة بأغلفة متاحة حاليًا.</Text>}
+          {similarQuery.isLoading ? <PosterSkeletonRow count={3} /> : similarQuery.isError ? <Pressable onPress={() => void similarQuery.refetch()}><Text style={styles.muted}>تعذر تحميل الكتب المشابهة — اضغط لإعادة المحاولة.</Text></Pressable> : similarQuery.data?.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.similarList}>{similarQuery.data.filter((item) => Boolean(item.coverUrl)).map((item) => <BookCard key={item.workId} book={item} width={112} onPress={() => openCatalogItem(navigation, { mediaType: 'book', mediaId: item.workId, book: item, title: item.title, posterPath: item.coverUrl })} />)}</ScrollView> : <Text style={styles.muted}>لا توجد كتب مشابهة بأغلفة متاحة حاليًا.</Text>}
         </View>
         {detailQuery.isError ? <Pressable onPress={() => void detailQuery.refetch()} accessibilityRole="button"><Text style={styles.muted}>تعذر جلب التفاصيل؛ نعرض البيانات المتاحة. اضغط لإعادة المحاولة.</Text></Pressable> : null}
       </ScrollView>
