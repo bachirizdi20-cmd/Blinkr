@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import BookDetailScreen from './BookDetailScreen';
+import ComicDetailScreen from './ComicDetailScreen';
 import AppRefreshControl from '../components/AppRefreshControl';
 import {
   View,
@@ -27,7 +29,7 @@ import ApiErrorState from '../components/ApiErrorState';
 import { ContentStackParamList } from '../navigation/types';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
 import { fetchDetail, readCachedDetail, posterUrl, backdropUrl, profileUrl } from '../lib/tmdb';
-import { DetailResult } from '../types/tmdb';
+import { DetailResult, MediaType } from '../types/tmdb';
 import { useLibrary, mediaKey } from '../context/LibraryContext';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
 import { trpc } from '../lib/trpc';
@@ -52,10 +54,10 @@ function formatRuntime(mins: number | null) {
   return h > 0 ? `${h.toLocaleString('ar')} س ${m.toLocaleString('ar')} د` : `${m.toLocaleString('ar')} د`;
 }
 
-export default function DetailScreen() {
+function TmdbDetailScreen() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteT>();
-  const { mediaType } = route.params;
+  const mediaType = route.params.mediaType as MediaType;
   const id = Number(route.params.id);
   const lib = useLibrary();
   const { user } = useAuth();
@@ -452,6 +454,13 @@ export default function DetailScreen() {
       </ScrollView>
     </View>
   );
+}
+
+export default function DetailScreen() {
+  const route = useRoute<RouteT>();
+  if (route.params.mediaType === 'book') return <BookDetailScreen />;
+  if (route.params.mediaType === 'comic') return <ComicDetailScreen />;
+  return <TmdbDetailScreen />;
 }
 
 const styles = StyleSheet.create({
