@@ -2,10 +2,11 @@ import React, { useEffect, useMemo, useState } from 'react';
 import AppRefreshControl from '../components/AppRefreshControl';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ContentStackParamList } from '../navigation/types';
 import { ComicSummary } from '../types/comics';
+import { openCatalogItem } from '../lib/catalog-navigation';
 import { trpc } from '../lib/trpc';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
 import ComicCard from '../components/ComicCard';
@@ -20,8 +21,6 @@ import { readPersistentCache, writePersistentCache } from '../lib/persistent-cac
 import { ContentDetailSkeleton, PosterSkeletonRow } from '../components/Skeleton';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
-type RouteT = RouteProp<ContentStackParamList, 'Detail'>;
-
 function normalizeComic(value?: Partial<ComicSummary> | null): ComicSummary | null {
   if (!value) return null;
   const id = Number(value.id);
@@ -43,11 +42,9 @@ function normalizeComic(value?: Partial<ComicSummary> | null): ComicSummary | nu
   };
 }
 
-export default function ComicDetailScreen() {
+export default function ComicDetailScreen({ mediaId, comic: fallback }: { mediaId: number; comic?: Partial<ComicSummary> }) {
   const navigation = useNavigation<Nav>();
-  const route = useRoute<RouteT>();
-  const id = Number(route.params.id);
-  const { comic: fallback } = route.params;
+  const id = Number(mediaId);
   const { user } = useAuth();
   const lib = useLibrary();
   const [cachedComic, setCachedComic] = useState<Partial<ComicSummary> | undefined>(undefined);
@@ -99,7 +96,7 @@ export default function ComicDetailScreen() {
     <DetailActionBar completed={completed} inList={inList} completionLabel="تمت قراءته" listLabel="قائمة القراءة" onReview={() => navigation.navigate('ReviewModal', { mediaType: 'comic', mediaId: id, title: comic.title, posterPath: comic.coverUrl })} onToggleList={() => void syncStatus(inList ? null : 'watchlist')} onToggleCompleted={() => { lib.toggleWatchedQuick(mediaRef); void syncStatus(completed ? null : 'watched'); }} inProgress={isReading} inProgressLabel="أقرأ الآن" startProgressLabel="بدء القراءة" onToggleInProgress={() => void syncStatus(isReading ? null : 'watching')} rating={rating} onRatingChange={(value) => { lib.setQuickRating(mediaRef, value); if (user) void saveReviewMutation.mutateAsync({ mediaType: 'comic', mediaId: id, title: comic.title, posterPath: comic.coverUrl, rating: value, review: myReviewQuery.data?.review ?? '', spoiler: false, watchedDate: myReviewQuery.data?.watchedDate ? new Date(myReviewQuery.data.watchedDate).toISOString() : new Date().toISOString() }).then(() => myReviewQuery.refetch()).catch((error) => Alert.alert('تعذر حفظ التقييم', error instanceof Error ? error.message : 'حاول مرة أخرى.')); }} />
     {myReviewQuery.data ? <Pressable style={styles.ownReviewCard} onPress={() => navigation.navigate('ReviewModal', { mediaType: 'comic', mediaId: id, title: comic.title, posterPath: comic.coverUrl })} accessibilityRole="button"><View style={styles.ownReviewHeader}><Text style={styles.sectionTitle}>مراجعتك</Text><FiveStarRating rating={myReviewQuery.data.rating} size={15} /></View>{myReviewQuery.data.review ? <Text style={styles.description}>{myReviewQuery.data.review}</Text> : <Text style={styles.muted}>اضغط لتعديل تقييمك.</Text>}</Pressable> : null}
     {comic.description || comic.deck ? <View style={styles.section}><Text style={styles.sectionTitle}>نبذة</Text><Text style={styles.description}>{comic.description ?? comic.deck}</Text></View> : null}
-    <View style={styles.section}><Text style={styles.sectionTitle}>كوميك مشابهة</Text>{similarQuery.isLoading ? <PosterSkeletonRow count={3} /> : similarQuery.isError ? <Text style={styles.muted}>تعذر تحميل الكوميك المشابهة.</Text> : (similarQuery.data ?? []).length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.similarList}>{(similarQuery.data ?? []).filter((item) => Boolean(item.coverUrl)).map((item) => <ComicCard key={item.id} comic={item} width={112} onPress={() => navigation.push('Detail', { mediaType: 'comic', id: item.id, comic: item })} />)}</ScrollView> : <Text style={styles.muted}>لا توجد كوميك مشابهة بأغلفة متاحة حاليًا.</Text>}</View>
+    <View style={styles.section}><Text style={styles.sectionTitle}>كوميك مشابهة</Text>{similarQuery.isLoading ? <PosterSkeletonRow count={3} /> : similarQuery.isError ? <Text style={styles.muted}>تعذر تحميل الكوميك المشابهة.</Text> : (similarQuery.data ?? []).length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.similarList}>{(similarQuery.data ?? []).filter((item) => Boolean(item.coverUrl)).map((item) => <ComicCard key={item.id} comic={item} width={112} onPress={() => openCatalogItem(navigation, { mediaType: 'comic', mediaId: item.id, comic: item, title: item.title, posterPath: item.coverUrl })} />)}</ScrollView> : <Text style={styles.muted}>لا توجد كوميك مشابهة بأغلفة متاحة حاليًا.</Text>}</View>
   </ScrollView></View>;
 }
 

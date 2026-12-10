@@ -29,7 +29,7 @@ import ApiErrorState from '../components/ApiErrorState';
 import { ContentStackParamList } from '../navigation/types';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
 import { fetchDetail, readCachedDetail, posterUrl, backdropUrl, profileUrl } from '../lib/tmdb';
-import { DetailResult, MediaType } from '../types/tmdb';
+import { DetailResult, MediaType, ReviewMediaType } from '../types/tmdb';
 import { useLibrary, mediaKey } from '../context/LibraryContext';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
 import { trpc } from '../lib/trpc';
@@ -54,11 +54,8 @@ function formatRuntime(mins: number | null) {
   return h > 0 ? `${h.toLocaleString('ar')} س ${m.toLocaleString('ar')} د` : `${m.toLocaleString('ar')} د`;
 }
 
-function TmdbDetailScreen() {
+function TmdbDetailScreen({ mediaType, id }: { mediaType: MediaType; id: number }) {
   const navigation = useNavigation<Nav>();
-  const route = useRoute<RouteT>();
-  const mediaType = route.params.mediaType as MediaType;
-  const id = Number(route.params.id);
   const lib = useLibrary();
   const { user } = useAuth();
   const setStatusMutation = trpc.library.setStatus.useMutation();
@@ -457,10 +454,18 @@ function TmdbDetailScreen() {
 }
 
 export default function DetailScreen() {
+  const navigation = useNavigation<Nav>();
   const route = useRoute<RouteT>();
-  if (route.params.mediaType === 'book') return <BookDetailScreen />;
-  if (route.params.mediaType === 'comic') return <ComicDetailScreen />;
-  return <TmdbDetailScreen />;
+  const params = route.params;
+  const id = Number(params?.id);
+  const supportedTypes: ReviewMediaType[] = ['movie', 'tv', 'book', 'comic'];
+
+  if (!params || !Number.isInteger(id) || id <= 0 || !supportedTypes.includes(params.mediaType)) {
+    return <View style={styles.stateScreen}><ApiErrorState message="تعذر تحديد هذا العنوان. ارجع إلى القائمة وافتحه من جديد." onRetry={() => navigation.goBack()} /></View>;
+  }
+  if (params.mediaType === 'book') return <BookDetailScreen mediaId={id} book={params.book} />;
+  if (params.mediaType === 'comic') return <ComicDetailScreen mediaId={id} comic={params.comic} />;
+  return <TmdbDetailScreen mediaType={params.mediaType as MediaType} id={id} />;
 }
 
 const styles = StyleSheet.create({
