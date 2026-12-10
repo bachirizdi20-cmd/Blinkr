@@ -1,4 +1,4 @@
-import { ReviewMediaType } from '../types/tmdb';
+import { MediaType, ReviewMediaType } from '../types/tmdb';
 import { FeedDescriptor } from '../lib/tmdb';
 import { PeopleFilter } from '../types/social';
 import { BookSummary } from '../types/books';
