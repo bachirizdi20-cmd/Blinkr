@@ -22,12 +22,12 @@ import { ContentDetailSkeleton, PosterSkeletonRow } from '../components/Skeleton
 import { readPersistentCache, writePersistentCache } from '../lib/persistent-cache';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
-type RouteT = RouteProp<ContentStackParamList, 'BookDetail'>;
+type RouteT = RouteProp<ContentStackParamList, 'Detail'>;
 
 export default function BookDetailScreen() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteT>();
-  const workId = Number(route.params.workId);
+  const workId = Number(route.params.id);
   const { book: fallback } = route.params;
   const { user } = useAuth();
   const lib = useLibrary();
