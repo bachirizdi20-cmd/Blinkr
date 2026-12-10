@@ -298,8 +298,8 @@ export default function HomeScreen() {
                 contentContainerStyle={styles.bookList}
                 ListEmptyComponent={<View style={styles.bookLoading}><Text style={styles.bookLoadingText}>لا توجد عناوين رائجة بأغلفة متاحة حاليًا.</Text></View>}
                 renderItem={({ item }) => item.kind === 'book'
-                  ? <BookCard book={item.item} width={112} onPress={() => navigation.navigate('BookDetail', { workId: item.item.workId, book: item.item })} />
-                  : <ComicCard comic={item.item} width={112} onPress={() => navigation.navigate('ComicDetail', { id: item.item.id, comic: item.item })} />}
+                  ? <BookCard book={item.item} width={112} onPress={() => navigation.navigate('Detail', { mediaType: 'book', id: item.item.workId, book: item.item })} />
+                  : <ComicCard comic={item.item} width={112} onPress={() => navigation.navigate('Detail', { mediaType: 'comic', id: item.item.id, comic: item.item })} />}
               />}
         </View>
 
