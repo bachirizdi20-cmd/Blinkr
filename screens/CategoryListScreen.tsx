@@ -26,7 +26,8 @@ export default function CategoryListScreen() {
   const route = useRoute<RouteT>();
   // Depend on the descriptor's value, not its object identity. Navigation can
   // recreate params objects during renders; that must not restart the catalog load.
-  const feedKey = JSON.stringify(route.params.feed);
+  const feed = route.params?.feed;
+  const feedKey = feed ? JSON.stringify(feed) : '';
   const requestIdRef = useRef(0);
 
   const [items, setItems] = useState<NormalizedItem[]>([]);
@@ -40,18 +41,23 @@ export default function CategoryListScreen() {
     async (pageToLoad: number, replace: boolean) => {
       const requestId = ++requestIdRef.current;
       try {
+        if (!feedKey) throw new Error('بيانات هذا القسم غير مكتملة.');
         const descriptor = JSON.parse(feedKey) as FeedDescriptor;
         const data = await fetchFeedPage(descriptor, pageToLoad);
+        const results = Array.isArray(data?.results)
+          ? data.results.filter((item) => item && Number.isFinite(item.id) && (item.mediaType === 'movie' || item.mediaType === 'tv'))
+          : [];
+        if (!Array.isArray(data?.results)) throw new Error('استجابة المحتوى غير صالحة.');
         if (requestId !== requestIdRef.current) return;
         setError(null);
-        setTotalPages(data.totalPages);
+        setTotalPages(Number.isFinite(data.totalPages) ? Math.max(1, data.totalPages) : 1);
         setItems((prev) => {
-          if (replace) return data.results;
+          if (replace) return results;
           const merged = new Map(prev.map((item) => [`${item.mediaType}:${item.id}`, item]));
-          for (const item of data.results) merged.set(`${item.mediaType}:${item.id}`, item);
+          for (const item of results) merged.set(`${item.mediaType}:${item.id}`, item);
           return Array.from(merged.values());
         });
-        setPage(data.page);
+        setPage(Number.isFinite(data.page) ? data.page : pageToLoad);
       } catch (err) {
         if (requestId !== requestIdRef.current) return;
         console.warn('[CategoryList] catalog request failed', err);
@@ -86,13 +92,13 @@ export default function CategoryListScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
       {loading ? (
-        <PosterGridSkeleton count={9} columns={NUM_COLUMNS} />
+        <View style={styles.fill}><PosterGridSkeleton count={9} columns={NUM_COLUMNS} /></View>
       ) : error && items.length === 0 ? (
-        <GeneralErrorState message={error} onRetry={() => { setLoading(true); setError(null); loadPage(1, true); }} />
+        <View style={styles.fill}><GeneralErrorState message={error} onRetry={() => { setLoading(true); setError(null); loadPage(1, true); }} /></View>
       ) : items.length === 0 ? (
-        <EmptyState icon="film-outline" title="No results" message="Nothing to show here yet." />
+        <View style={styles.fill}><EmptyState icon="film-outline" title="No results" message="Nothing to show here yet." /></View>
       ) : (
-        <FlatList refreshControl={<AppRefreshControl onRefresh={() => { setLoading(true); return loadPage(1, true); }} />}
+        <FlatList style={styles.fill} refreshControl={<AppRefreshControl onRefresh={() => { setLoading(true); return loadPage(1, true); }} />}
           data={items}
           keyExtractor={(item) => `${item.mediaType}-${item.id}`}
           numColumns={NUM_COLUMNS}
@@ -117,6 +123,7 @@ export default function CategoryListScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
+  fill: { flex: 1, minHeight: 0 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   grid: { padding: spacing.lg },
 });
