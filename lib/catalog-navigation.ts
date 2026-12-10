@@ -48,7 +48,7 @@ export function openCatalogItem(
       sourceUrl: "",
       ...item.comic,
     } : undefined;
-    navigation.navigate("ComicDetail", { id: item.mediaId, comic });
+    navigation.navigate("Detail", { mediaType: 'comic', id: item.mediaId, comic });
     return;
   }
   if (item.mediaType === "book") {
@@ -59,10 +59,7 @@ export function openCatalogItem(
       coverUrl: item.posterPath ?? null,
       ...item.book,
     } : undefined;
-    navigation.navigate("BookDetail", {
-      workId: item.mediaId,
-      book: fallback,
-    });
+    navigation.navigate("Detail", { mediaType: 'book', id: item.mediaId, book: fallback });
     return;
   }
 
