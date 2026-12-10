@@ -1,4 +1,4 @@
-import { MediaType, ReviewMediaType } from '../types/tmdb';
+import { ReviewMediaType } from '../types/tmdb';
 import { FeedDescriptor } from '../lib/tmdb';
 import { PeopleFilter } from '../types/social';
 import { BookSummary } from '../types/books';
@@ -10,10 +10,8 @@ export type ContentStackParamList = {
   WatchlistMain: undefined;
   CreateMain: undefined;
   ProfileMain: undefined;
-  Detail: { mediaType: MediaType; id: number };
-  BookDetail: { workId: number; book?: Partial<BookSummary> };
+  Detail: { mediaType: ReviewMediaType; id: number; book?: Partial<BookSummary>; comic?: Partial<ComicSummary> };
   AuthorBooks: { authorName: string; excludeWorkId: number };
-  ComicDetail: { id: number; comic?: Partial<ComicSummary> };
   ComicCreator: { creatorName: string; excludeId?: number };
   Season: { tvId: number; seasonNumber: number; tvName: string };
   Person: { personId: number; name: string };
