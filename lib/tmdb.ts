@@ -92,6 +92,57 @@ export async function fetchTrendingAll(page = 1): Promise<FeedPage> {
   };
 }
 
+async function fetchMixedPopularPage(
+  primaryLoader: () => Promise<FeedPage>,
+  animeLoader: () => Promise<FeedPage>,
+  mediaType: 'movie' | 'tv',
+  page: number,
+): Promise<FeedPage> {
+  const [primaryResult, animeResult] = await Promise.allSettled([
+    primaryLoader(),
+    animeLoader(),
+  ]);
+  const available = [primaryResult, animeResult]
+    .filter((result): result is PromiseFulfilledResult<FeedPage> => result.status === 'fulfilled')
+    .map((result) => result.value);
+
+  if (available.length === 0) {
+    throw primaryResult.status === 'rejected' ? primaryResult.reason : (animeResult as PromiseRejectedResult).reason;
+  }
+
+  const unique = new Map<string, NormalizedItem>();
+  for (const source of available) {
+    for (const item of source.results ?? []) {
+      if (item?.mediaType === mediaType && Number.isFinite(item.id)) {
+        unique.set(`${item.mediaType}:${item.id}`, item);
+      }
+    }
+  }
+
+  let results = Array.from(unique.values()).sort(
+    (a, b) => (b.popularity ?? 0) - (a.popularity ?? 0) || (b.voteCount ?? 0) - (a.voteCount ?? 0),
+  );
+  let totalPages = Math.max(...available.map((source) => source.totalPages ?? 1));
+
+  // If both popular sources return empty data (or one source fails while the
+  // other is empty), recover from TMDB's all-media trending feed.
+  if (results.length === 0) {
+    try {
+      const trending = await fetchTrendingAll(page);
+      results = trending.results.filter((item) => item.mediaType === mediaType);
+      totalPages = Math.max(totalPages, trending.totalPages);
+    } catch (error) {
+      console.warn(`[TMDB] ${mediaType} mixed-feed fallback failed`, error);
+    }
+  }
+
+  if (results.length === 0) {
+    throw new Error(`TMDB returned no ${mediaType} results for this category.`);
+  }
+
+  return { results, page, totalPages };
+}
+
 export async function fetchMovieList(
   list: 'popular' | 'top_rated' | 'now_playing' | 'upcoming',
   page = 1
@@ -317,52 +368,20 @@ export async function fetchFeedPage(descriptor: FeedDescriptor, page: number): P
       return fetchTVList(descriptor.list, page);
     case 'anime':
       return fetchAnime(descriptor.media, page);
-    case 'moviesAndAnime': {
-      const [moviesResult, animeResult] = await Promise.allSettled([
-        fetchMovieList('popular', page),
-        fetchAnime('movie', page),
-      ]);
-      const available = [moviesResult, animeResult]
-        .filter((result): result is PromiseFulfilledResult<FeedPage> => result.status === 'fulfilled')
-        .map((result) => result.value);
-      if (available.length === 0) {
-        throw moviesResult.status === 'rejected' ? moviesResult.reason : (animeResult as PromiseRejectedResult).reason;
-      }
-      const unique = new Map<string, NormalizedItem>();
-      for (const source of available) {
-        for (const item of source.results) unique.set(`${item.mediaType}:${item.id}`, item);
-      }
-      return {
-        results: Array.from(unique.values()).sort(
-          (a, b) => (b.popularity ?? 0) - (a.popularity ?? 0) || (b.voteCount ?? 0) - (a.voteCount ?? 0),
-        ),
+    case 'moviesAndAnime':
+      return fetchMixedPopularPage(
+        () => fetchMovieList('popular', page),
+        () => fetchAnime('movie', page),
+        'movie',
         page,
-        totalPages: Math.max(...available.map((source) => source.totalPages)),
-      };
-    }
-    case 'seriesAndAnime': {
-      const [seriesResult, animeResult] = await Promise.allSettled([
-        fetchTVList('popular', page),
-        fetchAnime('tv', page),
-      ]);
-      const available = [seriesResult, animeResult]
-        .filter((result): result is PromiseFulfilledResult<FeedPage> => result.status === 'fulfilled')
-        .map((result) => result.value);
-      if (available.length === 0) {
-        throw seriesResult.status === 'rejected' ? seriesResult.reason : (animeResult as PromiseRejectedResult).reason;
-      }
-      const unique = new Map<string, NormalizedItem>();
-      for (const source of available) {
-        for (const item of source.results) unique.set(`${item.mediaType}:${item.id}`, item);
-      }
-      return {
-        results: Array.from(unique.values()).sort(
-          (a, b) => (b.popularity ?? 0) - (a.popularity ?? 0) || (b.voteCount ?? 0) - (a.voteCount ?? 0),
-        ),
+      );
+    case 'seriesAndAnime':
+      return fetchMixedPopularPage(
+        () => fetchTVList('popular', page),
+        () => fetchAnime('tv', page),
+        'tv',
         page,
-        totalPages: Math.max(...available.map((source) => source.totalPages)),
-      };
-    }
+      );
     case 'genre':
       return fetchGenreList(descriptor.media, descriptor.genreId, page);
   }
