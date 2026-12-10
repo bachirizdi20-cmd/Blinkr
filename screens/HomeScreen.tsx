@@ -214,7 +214,7 @@ export default function HomeScreen() {
   };
 
   const openDetail = (item: NormalizedItem) => {
-    navigation.navigate('Detail', { mediaType: item.mediaType, id: item.id });
+    openCatalogItem(navigation, { mediaType: item.mediaType, mediaId: item.id, title: item.title, posterPath: item.posterPath, date: item.date, voteAverage: item.voteAverage });
   };
 
   const visibleTrending = trending.length ? trending : cachedTrending;
@@ -298,8 +298,8 @@ export default function HomeScreen() {
                 contentContainerStyle={styles.bookList}
                 ListEmptyComponent={<View style={styles.bookLoading}><Text style={styles.bookLoadingText}>لا توجد عناوين رائجة بأغلفة متاحة حاليًا.</Text></View>}
                 renderItem={({ item }) => item.kind === 'book'
-                  ? <BookCard book={item.item} width={112} onPress={() => navigation.navigate('Detail', { mediaType: 'book', id: item.item.workId, book: item.item })} />
-                  : <ComicCard comic={item.item} width={112} onPress={() => navigation.navigate('Detail', { mediaType: 'comic', id: item.item.id, comic: item.item })} />}
+                  ? <BookCard book={item.item} width={112} onPress={() => openCatalogItem(navigation, { mediaType: 'book', mediaId: item.item.workId, book: item.item, title: item.item.title, posterPath: item.item.coverUrl })} />
+                  : <ComicCard comic={item.item} width={112} onPress={() => openCatalogItem(navigation, { mediaType: 'comic', mediaId: item.item.id, comic: item.item, title: item.item.title, posterPath: item.item.coverUrl })} />}
               />}
         </View>
 
