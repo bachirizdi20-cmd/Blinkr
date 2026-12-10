@@ -2,9 +2,7 @@ import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ContentStackParamList } from './types';
 import DetailScreen from '../screens/DetailScreen';
-import BookDetailScreen from '../screens/BookDetailScreen';
 import AuthorBooksScreen from '../screens/AuthorBooksScreen';
-import ComicDetailScreen from '../screens/ComicDetailScreen';
 import ComicCreatorScreen from '../screens/ComicCreatorScreen';
 import SeasonScreen from '../screens/SeasonScreen';
 import PersonScreen from '../screens/PersonScreen';
@@ -53,9 +51,7 @@ export default function ContentStackNavigator({ initialRouteName, HomeComponent 
       <Stack.Screen name="WatchlistMain" component={HomeComponent} options={{ headerShown: false }} />
       <Stack.Screen name="ProfileMain" component={HomeComponent} options={{ headerShown: false }} />
       <Stack.Screen name="Detail" component={DetailScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="BookDetail" component={BookDetailScreen} options={{ headerShown: false }} />
       <Stack.Screen name="AuthorBooks" component={AuthorBooksScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="ComicDetail" component={ComicDetailScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ComicCreator" component={ComicCreatorScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Season" component={SeasonScreen} options={{ title: '' }} />
       <Stack.Screen name="Person" component={PersonScreen} options={{ title: '' }} />
