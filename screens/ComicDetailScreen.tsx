@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import AppRefreshControl from '../components/AppRefreshControl';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ContentStackParamList } from '../navigation/types';
 import { ComicSummary } from '../types/comics';
@@ -20,8 +20,6 @@ import { readPersistentCache, writePersistentCache } from '../lib/persistent-cac
 import { ContentDetailSkeleton, PosterSkeletonRow } from '../components/Skeleton';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
-type RouteT = RouteProp<ContentStackParamList, 'Detail'>;
-
 function normalizeComic(value?: Partial<ComicSummary> | null): ComicSummary | null {
   if (!value) return null;
   const id = Number(value.id);
@@ -43,11 +41,9 @@ function normalizeComic(value?: Partial<ComicSummary> | null): ComicSummary | nu
   };
 }
 
-export default function ComicDetailScreen() {
+export default function ComicDetailScreen({ mediaId, comic: fallback }: { mediaId: number; comic?: Partial<ComicSummary> }) {
   const navigation = useNavigation<Nav>();
-  const route = useRoute<RouteT>();
-  const id = Number(route.params.id);
-  const { comic: fallback } = route.params;
+  const id = Number(mediaId);
   const { user } = useAuth();
   const lib = useLibrary();
   const [cachedComic, setCachedComic] = useState<Partial<ComicSummary> | undefined>(undefined);
