@@ -3,7 +3,7 @@ import AppRefreshControl from '../components/AppRefreshControl';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ContentStackParamList } from '../navigation/types';
 import { BookSummary } from '../types/books';
@@ -22,13 +22,9 @@ import { ContentDetailSkeleton, PosterSkeletonRow } from '../components/Skeleton
 import { readPersistentCache, writePersistentCache } from '../lib/persistent-cache';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
-type RouteT = RouteProp<ContentStackParamList, 'Detail'>;
-
-export default function BookDetailScreen() {
+export default function BookDetailScreen({ mediaId, book: fallback }: { mediaId: number; book?: Partial<BookSummary> }) {
   const navigation = useNavigation<Nav>();
-  const route = useRoute<RouteT>();
-  const workId = Number(route.params.id);
-  const { book: fallback } = route.params;
+  const workId = Number(mediaId);
   const { user } = useAuth();
   const lib = useLibrary();
   const [cachedBook, setCachedBook] = useState<Partial<BookSummary> | undefined>(undefined);
