@@ -97,7 +97,7 @@ export default function CategoryListScreen() {
       ) : error && items.length === 0 ? (
         <View style={styles.fill}><GeneralErrorState message={error} onRetry={() => { setLoading(true); setError(null); loadPage(1, true); }} /></View>
       ) : items.length === 0 ? (
-        <View style={styles.fill}><EmptyState icon="film-outline" title="No results" message="Nothing to show here yet." /></View>
+        <View style={[styles.fill, styles.emptyFill]}><EmptyState icon="film-outline" title="لا توجد عناوين لعرضها" message="لم تصل نتائج لهذا القسم. يمكنك السحب للتحديث أو المحاولة لاحقًا." /></View>
       ) : (
         <FlatList style={styles.fill} refreshControl={<AppRefreshControl onRefresh={() => { setLoading(true); return loadPage(1, true); }} />}
           data={items}
@@ -125,6 +125,7 @@ export default function CategoryListScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   fill: { flex: 1, minHeight: 0 },
+  emptyFill: { alignItems: 'center', justifyContent: 'center' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   grid: { padding: spacing.lg },
 });
