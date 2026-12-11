@@ -66,7 +66,7 @@ export default function CreateScreen() {
   );
   const comicQuery = trpc.comics.search.useQuery(
     { query: debouncedQuery, page: comicPage, limit: 20 },
-    { retry: false, enabled: false }
+    { retry: false, enabled: false as boolean }
   );
 
   useEffect(() => { setPage(1); setItems([]); setBookPage(1); setBooks([]); setComicPage(1); setComics([]); }, [trimmed]);
