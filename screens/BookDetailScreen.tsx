@@ -23,6 +23,18 @@ import { ContentDetailSkeleton, PosterSkeletonRow } from '../components/Skeleton
 import { readPersistentCache, writePersistentCache } from '../lib/persistent-cache';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
+
+function hasBookDetailContent(book?: Partial<BookSummary> | null) {
+  return Boolean(book && (
+    (Array.isArray(book.authorNames) && book.authorNames.length > 0) ||
+    (Array.isArray(book.subjects) && book.subjects.length > 0) ||
+    Boolean(book.description?.trim()) ||
+    Boolean(book.pageCount) ||
+    Boolean(book.isbn) ||
+    Boolean(book.firstPublishYear)
+  ));
+}
+
 export default function BookDetailScreen({ mediaId, book: fallback }: { mediaId: number; book?: Partial<BookSummary> }) {
   const navigation = useNavigation<Nav>();
   const workId = Number(mediaId);
@@ -33,10 +45,18 @@ export default function BookDetailScreen({ mediaId, book: fallback }: { mediaId:
   const validWorkId = Number.isInteger(workId) && workId > 0;
   const detailQuery = trpc.books.detail.useQuery({ workId }, { enabled: validWorkId, retry: 2, staleTime: 30 * 60 * 1000 });
   useEffect(() => {
-    void readPersistentCache<Partial<BookSummary>>(`book-detail:${workId}`).then((value) => { if (value) setCachedBook((current) => current ?? value); });
+    void readPersistentCache<Partial<BookSummary>>(`book-detail:v2:${workId}`).then((value) => {
+      if (
+        value &&
+        Number(value.workId) === workId &&
+        typeof value.title === 'string' &&
+        value.title.trim() &&
+        hasBookDetailContent(value)
+      ) setCachedBook((current) => current ?? value);
+    });
   }, [workId]);
   useEffect(() => {
-    if (detailQuery.data) void writePersistentCache(`book-detail:${workId}`, detailQuery.data);
+    if (detailQuery.data) void writePersistentCache(`book-detail:v2:${workId}`, detailQuery.data);
   }, [workId, detailQuery.data]);
   const statusQuery = trpc.library.getStatus.useQuery({ mediaType: 'book', mediaId: workId, mediaSource }, { enabled: Boolean(user), retry: false });
   const myReviewQuery = trpc.reviews.getMine.useQuery({ mediaType: 'book', mediaId: workId, mediaSource }, { enabled: Boolean(user), retry: false });
@@ -45,7 +65,9 @@ export default function BookDetailScreen({ mediaId, book: fallback }: { mediaId:
   const saveReviewMutation = trpc.reviews.save.useMutation();
 
   const fallbackBook = cachedBook ?? fallback;
-  const detailCompatible = isBookDetailCompatible(fallbackBook, detailQuery.data);
+  // The selected card is only a lightweight fallback; never let its display
+  // title veto the authoritative Hardcover record returned for this work ID.
+  const detailCompatible = !cachedBook || isBookDetailCompatible(cachedBook, detailQuery.data);
   const book = useMemo(() => mergeBookDetails(workId, fallbackBook, detailCompatible ? detailQuery.data : null), [workId, fallbackBook, detailQuery.data, detailCompatible]);
   const similarQuery = trpc.books.similar.useQuery(
     { workId, subjects: book.subjects.slice(0, 5), authorName: book.authorNames[0], limit: 20 },
@@ -114,10 +136,10 @@ export default function BookDetailScreen({ mediaId, book: fallback }: { mediaId:
   });
 
   if (!validWorkId) return <SafeAreaView style={styles.safe}><ApiErrorState message="معرّف الكتاب غير صالح. أعد فتحه من القائمة." onRetry={() => navigation.goBack()} /></SafeAreaView>;
-  if (detailQuery.isLoading && !fallbackBook) return <SafeAreaView style={styles.safe} edges={['top', 'bottom']}><ContentDetailSkeleton kind="book" /></SafeAreaView>;
+  if (detailQuery.isLoading && !hasBookDetailContent(fallbackBook)) return <SafeAreaView style={styles.safe} edges={['top', 'bottom']}><ContentDetailSkeleton kind="book" /></SafeAreaView>;
 
-  if (detailQuery.isError && !fallbackBook) {
-    return <SafeAreaView style={styles.safe}><View style={styles.topBar}><Pressable onPress={() => navigation.goBack()} style={styles.iconButton}><Ionicons name="chevron-back" size={22} color={colors.text} /></Pressable></View><ApiErrorState message="تعذر تحميل تفاصيل الكتاب الآن." onRetry={() => void detailQuery.refetch()} /></SafeAreaView>;
+  if (detailQuery.isError && !hasBookDetailContent(fallbackBook)) {
+    return <SafeAreaView style={styles.safe}><View style={styles.topBar}><Pressable onPress={() => navigation.goBack()} style={styles.iconButton}><Ionicons name="chevron-back" size={22} color={colors.text} /></Pressable></View><ApiErrorState message="تعذر تحميل تفاصيل الكتاب من Hardcover. تحقق من اتصال الخادم ثم أعد المحاولة." onRetry={() => void detailQuery.refetch()} /></SafeAreaView>;
   }
 
   const info = [
