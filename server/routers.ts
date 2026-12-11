@@ -15,6 +15,7 @@ import { createAuthToken, consumeAuthToken, markEmailVerified, updateUserPasswor
 import { sendAuthEmail } from "./email";
 import { verifyFirebaseIdToken } from "./_core/firebase-auth";
 import { HardcoverError, getHardcoverAuthorBooks, getHardcoverBook, getHardcoverSimilarBooks, getHardcoverTrendingBooks, searchHardcoverBooks } from "./hardcover";
+import type { ComicVineComic, ComicVinePage } from "./comic-vine";
 import { getHistoryPerson, HumansOfHistoryError, searchHistoryPeople } from "./humans-of-history";
 
 const tmdbPathSchema = z.string().regex(
@@ -469,16 +470,16 @@ export const appRouter = router({
   // Comic catalog fetching is intentionally paused. Keep the procedure names
   // stable for older clients, but never call Comic Vine from the production API.
   comics: router({
-    trending: publicProcedure.input(z.object({ limit: z.number().int().min(1).max(20).default(12) }).optional()).query(() => {
+    trending: publicProcedure.input(z.object({ limit: z.number().int().min(1).max(20).default(12) }).optional()).query((): Promise<ComicVineComic[]> => {
       throw new TRPCError({ code: "PRECONDITION_FAILED", message: "جلب الكوميك متوقف حاليًا." });
     }),
-    search: publicProcedure.input(z.object({ query: z.string().trim().min(2).max(120), page: z.number().int().min(1).max(100).default(1), limit: z.number().int().min(1).max(20).default(20) })).query(() => {
+    search: publicProcedure.input(z.object({ query: z.string().trim().min(2).max(120), page: z.number().int().min(1).max(100).default(1), limit: z.number().int().min(1).max(20).default(20) })).query((): Promise<ComicVinePage> => {
       throw new TRPCError({ code: "PRECONDITION_FAILED", message: "البحث عن الكوميك متوقف حاليًا." });
     }),
-    detail: publicProcedure.input(z.object({ id: z.number().int().positive() })).query(() => {
+    detail: publicProcedure.input(z.object({ id: z.number().int().positive() })).query((): Promise<ComicVineComic> => {
       throw new TRPCError({ code: "PRECONDITION_FAILED", message: "تفاصيل الكوميك متوقفة حاليًا." });
     }),
-    similar: publicProcedure.input(z.object({ id: z.number().int().positive(), title: z.string().min(1), publisher: z.string().nullable().optional(), limit: z.number().int().min(1).max(12).default(8) })).query(() => {
+    similar: publicProcedure.input(z.object({ id: z.number().int().positive(), title: z.string().min(1), publisher: z.string().nullable().optional(), limit: z.number().int().min(1).max(12).default(8) })).query((): Promise<ComicVineComic[]> => {
       throw new TRPCError({ code: "PRECONDITION_FAILED", message: "جلب الكوميك المشابهة متوقف حاليًا." });
     }),
   }),
