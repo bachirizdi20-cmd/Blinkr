@@ -141,8 +141,11 @@ export default function BookDetailScreen() {
   if (!validWorkId) return <SafeAreaView style={styles.safe}><ApiErrorState message="معرّف الكتاب غير صالح. أعد فتحه من القائمة." onRetry={() => navigation.goBack()} /></SafeAreaView>;
   if (detailQuery.isLoading && !hasBookDetailContent(fallbackBook)) return <SafeAreaView style={styles.safe} edges={['top', 'bottom']}><ContentDetailSkeleton kind="book" /></SafeAreaView>;
 
-  if (detailQuery.isError && !hasBookDetailContent(fallbackBook)) {
-    return <SafeAreaView style={styles.safe}><View style={styles.topBar}><Pressable onPress={() => navigation.goBack()} style={styles.iconButton}><Ionicons name="chevron-back" size={22} color={colors.text} /></Pressable></View><ApiErrorState message="تعذر تحميل تفاصيل الكتاب من Hardcover. تحقق من اتصال الخادم ثم أعد المحاولة." onRetry={() => void detailQuery.refetch()} /></SafeAreaView>;
+  const bookDetailError = detailQuery.error instanceof Error
+    ? detailQuery.error.message
+    : 'لم يُرجع Hardcover بيانات قابلة للعرض لهذا المعرّف.';
+  if (!detailQuery.isLoading && !hasBookDetailContent(detailQuery.data) && !hasBookDetailContent(fallbackBook)) {
+    return <SafeAreaView style={styles.safe} edges={['top', 'bottom']}><View style={styles.topBar}><Pressable onPress={() => navigation.goBack()} style={styles.iconButton}><Ionicons name="chevron-back" size={22} color={colors.text} /></Pressable><Text style={styles.topTitle}>تعذر عرض تفاصيل الكتاب</Text><View style={styles.iconButton} /></View><ApiErrorState message={detailQuery.isError ? `فشل طلب تفاصيل Hardcover. السبب: ${bookDetailError}` : 'انتهى الطلب دون تفاصيل كافية من Hardcover. تحقق من معرّف الكتاب واستجابة الخادم.'} onRetry={() => void detailQuery.refetch()} /></SafeAreaView>;
   }
 
   const info = [
