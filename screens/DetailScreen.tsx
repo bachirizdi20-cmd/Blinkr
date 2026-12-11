@@ -470,8 +470,8 @@ export default function DetailScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, minHeight: 0, backgroundColor: colors.bg },
-  scroll: { flex: 1, minHeight: 0, width: '100%' },
-  scrollContent: { flexGrow: 1 },
+  scroll: { flex: 1, minHeight: 1, width: '100%' },
+  scrollContent: { flexGrow: 1, minHeight: '100%' },
   stateScreen: { flex: 1, backgroundColor: colors.bg },
   stateTopBar: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
   topBar: { flexDirection: 'row-reverse', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
