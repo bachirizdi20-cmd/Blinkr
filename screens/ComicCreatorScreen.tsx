@@ -21,7 +21,7 @@ export default function ComicCreatorScreen() {
   const { creatorName, excludeId } = useRoute<RouteT>().params;
   const [page, setPage] = useState(1);
   const [items, setItems] = useState<ComicSummary[]>([]);
-  const query = trpc.comics.search.useQuery({ query: creatorName, page, limit: 20 }, { enabled: false, retry: false });
+  const query = trpc.comics.search.useQuery({ query: creatorName, page, limit: 20 }, { enabled: false as boolean, retry: false });
   useEffect(() => {
     if (!query.data || query.data.page !== page) return;
     setItems((current) => page === 1 ? query.data.results : [...current, ...query.data.results.filter((item) => !current.some((existing) => existing.id === item.id))]);
