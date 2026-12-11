@@ -32,24 +32,7 @@ export function openCatalogItem(
   navigation: NativeStackNavigationProp<ContentStackParamList>,
   item: CatalogItemLink,
 ) {
-  if (item.mediaType === "comic") {
-    const comic: Partial<ComicSummary> | undefined = item.comic || item.title || item.posterPath || item.date ? {
-      id: item.mediaId,
-      title: item.title ?? "كوميك",
-      issueNumber: null,
-      volumeName: null,
-      coverUrl: item.posterPath ?? null,
-      description: null,
-      deck: null,
-      publisher: null,
-      publishDate: item.date ?? null,
-      creators: [],
-      rating: item.voteAverage ?? null,
-      sourceUrl: "",
-      ...item.comic,
-    } : undefined;
-    return;
-  }
+  if (item.mediaType === "comic") return;
   if (item.mediaType === "book") {
     const fallback: Partial<BookSummary> | undefined = item.book || item.title || item.posterPath || item.date ? {
       workId: item.mediaId,
