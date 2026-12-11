@@ -17,9 +17,9 @@ describe('Hardcover book images and navigation', () => {
     const navigate = vi.fn();
     const nav = { navigate } as unknown as NativeStackNavigationProp<ContentStackParamList>;
     openCatalogItem(nav, { mediaType: 'book', mediaId: 123, title: 'Hardcover book', posterPath: 'https://assets.hardcover.app/cover.jpg' });
-    expect(navigate).toHaveBeenLastCalledWith('Detail', { mediaType: 'book', id: 123, book: { workId: 123, title: 'Hardcover book', coverUrl: 'https://assets.hardcover.app/cover.jpg' } });
+    expect(navigate).toHaveBeenLastCalledWith('BookDetail', { workId: 123, book: { workId: 123, title: 'Hardcover book', coverUrl: 'https://assets.hardcover.app/cover.jpg' } });
     openCatalogItem(nav, { mediaType: 'book', mediaId: 123 });
-    expect(navigate).toHaveBeenLastCalledWith('Detail', { mediaType: 'book', id: 123, book: undefined });
+    expect(navigate).toHaveBeenLastCalledWith('BookDetail', { workId: 123, book: undefined });
     openCatalogItem(nav, { mediaType: 'movie', mediaId: 42 });
     expect(navigate).toHaveBeenLastCalledWith('Detail', { mediaType: 'movie', id: 42 });
   });
