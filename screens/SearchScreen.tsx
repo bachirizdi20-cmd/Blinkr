@@ -68,8 +68,8 @@ export default function SearchScreen() {
     { enabled: shouldSearch && !mediaOnly && !booksTrending && !comicsTrending && (tab === 'all' || tab === 'books'), retry: 1 },
   );
   const trendingBooksQuery = trpc.books.trending.useQuery({ limit: 100 }, { enabled: booksTrending, retry: 1, staleTime: 10 * 60 * 1000 });
-  const trendingComicsQuery = trpc.comics.trending.useQuery({ limit: 20 }, { enabled: false, retry: false, staleTime: 10 * 60 * 1000 });
-  const comicsQuery = trpc.comics.search.useQuery({ query: debouncedQuery, page: comicPage, limit: 20 }, { enabled: false, retry: false });
+  const trendingComicsQuery = trpc.comics.trending.useQuery({ limit: 20 }, { enabled: false as boolean, retry: false, staleTime: 10 * 60 * 1000 });
+  const comicsQuery = trpc.comics.search.useQuery({ query: debouncedQuery, page: comicPage, limit: 20 }, { enabled: false as boolean, retry: false });
   const historyQuery = trpc.history.search.useQuery(
     { query: debouncedQuery.length >= 2 ? debouncedQuery : undefined, page: 1, limit: 25 },
     { enabled: !mediaOnly && (tab === 'history' || (tab === 'all' && shouldSearch)), retry: 1 },
