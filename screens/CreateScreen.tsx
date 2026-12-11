@@ -25,7 +25,6 @@ const CATEGORIES: { key: Category; label: string; icon: React.ComponentProps<typ
   { key: 'tv', label: 'مسلسلات', icon: 'tv-outline' },
   { key: 'anime', label: 'أنمي', icon: 'color-wand-outline' },
   { key: 'book', label: 'كتب', icon: 'book-outline' },
-  { key: 'comic', label: 'كوميكس', icon: 'albums-outline' },
 ];
 
 export default function CreateScreen() {
@@ -47,7 +46,7 @@ export default function CreateScreen() {
   const trimmed = query.trim();
   const [debouncedQuery, setDebouncedQuery] = useState(trimmed);
   const bookMode = category === 'book';
-  const comicMode = category === 'comic';
+  const comicMode = false;
   const searching = debouncedQuery.length >= 2;
   const bookSearchReady = searching && trimmed === debouncedQuery;
   const path = searching ? '/search/multi' : '/trending/all/week';
@@ -67,7 +66,7 @@ export default function CreateScreen() {
   );
   const comicQuery = trpc.comics.search.useQuery(
     { query: debouncedQuery, page: comicPage, limit: 20 },
-    { retry: 1, enabled: comicMode && searching && trimmed === debouncedQuery },
+    { retry: false, enabled: false }
   );
 
   useEffect(() => { setPage(1); setItems([]); setBookPage(1); setBooks([]); setComicPage(1); setComics([]); }, [trimmed]);
