@@ -10,7 +10,8 @@ export type ContentStackParamList = {
   WatchlistMain: undefined;
   CreateMain: undefined;
   ProfileMain: undefined;
-  Detail: { mediaType: ReviewMediaType; id: number; book?: Partial<BookSummary>; comic?: Partial<ComicSummary> };
+  Detail: { mediaType: MediaType; id: number };
+  BookDetail: { workId: number; book?: Partial<BookSummary> };
   AuthorBooks: { authorName: string; excludeWorkId: number };
   ComicCreator: { creatorName: string; excludeId?: number };
   Season: { tvId: number; seasonNumber: number; tvName: string };
