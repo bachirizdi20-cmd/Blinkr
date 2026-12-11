@@ -22,7 +22,6 @@ import SectionRow from '../components/SectionRow';
 import SectionHeader from '../components/SectionHeader';
 import { HeroSkeleton, PosterSkeletonRow, ReviewsSkeleton } from '../components/Skeleton';
 import BookCard from '../components/BookCard';
-import ComicCard from '../components/ComicCard';
 import FiveStarRating from '../components/FiveStarRating';
 import ApiErrorState from '../components/ApiErrorState';
 import { ContentStackParamList } from '../navigation/types';
@@ -40,7 +39,6 @@ import { trpc } from '../lib/trpc';
 import { colors, fontSizes, spacing, radius } from '../lib/theme';
 import { resolveMediaUrl } from '../lib/media-url';
 import { BookSummary } from '../types/books';
-import { ComicSummary } from '../types/comics';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
 import { readPersistentCache, writePersistentCache } from '../lib/persistent-cache';
 
@@ -82,47 +80,14 @@ function mergeRankedCatalogs<T>(...lists: T[][]): T[] {
   return entries.sort((a, b) => a.rank - b.rank || a.sourceIndex - b.sourceIndex).map((entry) => entry.item);
 }
 
-type BookComicEntry =
-  | { kind: 'book'; item: BookSummary; rankScore?: number }
-  | { kind: 'comic'; item: ComicSummary; rankScore?: number };
-
-function diversifyBooksAndComics(items: BookComicEntry[]): BookComicEntry[] {
-  const authorCounts = new Map<string, number>();
-  const seriesCounts = new Map<string, number>();
-  const seen = new Set<string>();
-  return items.filter((entry) => {
-    const isBook = entry.kind === 'book';
-    const item = entry.item;
-    const id = isBook ? `book:${(item as BookSummary).workId}` : `comic:${(item as ComicSummary).id}`;
-    if (seen.has(id)) return false;
-    seen.add(id);
-    const creator = isBook
-      ? (item as BookSummary).authorNames[0]
-      : (item as ComicSummary).creators[0];
-    const creatorKey = creator ? catalogKey(creator) : id;
-    const seriesName = isBook
-      ? catalogKey((item as BookSummary).title)
-      : catalogKey((item as ComicSummary).volumeName || (item as ComicSummary).title);
-    const creatorCount = authorCounts.get(creatorKey) ?? 0;
-    const seriesCount = seriesCounts.get(seriesName) ?? 0;
-    if (creator && creatorCount >= 2) return false;
-    if (seriesName && seriesCount >= 2) return false;
-    if (creator) authorCounts.set(creatorKey, creatorCount + 1);
-    if (seriesName) seriesCounts.set(seriesName, seriesCount + 1);
-    return true;
-  });
-}
-
 export default function HomeScreen() {
   const navigation = useNavigation<Nav>();
   const { user } = useAuth();
   const bookTrendingQuery = trpc.books.trending.useQuery({ limit: 20 }, { retry: 1, staleTime: 10 * 60 * 1000 });
-  const comicTrendingQuery = trpc.comics.trending.useQuery({ limit: 20 }, { retry: 1, staleTime: 10 * 60 * 1000 });
   const [refreshing, setRefreshing] = useState(false);
   const [feedRefreshToken, setFeedRefreshToken] = useState(0);
   const [cachedTrending, setCachedTrending] = useState<NormalizedItem[]>([]);
   const [cachedBooks, setCachedBooks] = useState<BookSummary[]>([]);
-  const [cachedComics, setCachedComics] = useState<ComicSummary[]>([]);
   const [trending, setTrending] = useState<NormalizedItem[]>([]);
   const [moviePopular, setMoviePopular] = useState<NormalizedItem[]>([]);
   const [tvPopular, setTvPopular] = useState<NormalizedItem[]>([]);
@@ -135,7 +100,6 @@ export default function HomeScreen() {
     void Promise.all([
       readPersistentCache<NormalizedItem[]>('home:trending').then((value) => { if (value?.length) setCachedTrending(value); }),
       readPersistentCache<BookSummary[]>('home:books').then((value) => { if (value?.length) setCachedBooks(value); }),
-      readPersistentCache<ComicSummary[]>('home:comics').then((value) => { if (value?.length) setCachedComics(value); }),
     ]);
   }, []);
 
@@ -147,13 +111,6 @@ export default function HomeScreen() {
       void writePersistentCache('home:books', books);
     }
   }, [bookTrendingQuery.data]);
-  useEffect(() => {
-    if (comicTrendingQuery.data?.length) {
-      const comics = comicTrendingQuery.data as ComicSummary[];
-      setCachedComics(comics);
-      void writePersistentCache('home:comics', comics);
-    }
-  }, [comicTrendingQuery.data]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -209,7 +166,6 @@ export default function HomeScreen() {
     setRefreshing(true);
     load();
     void bookTrendingQuery.refetch();
-    void comicTrendingQuery.refetch();
     setFeedRefreshToken((value) => value + 1);
   };
 
@@ -219,24 +175,6 @@ export default function HomeScreen() {
 
   const visibleTrending = trending.length ? trending : cachedTrending;
   const bookItems = ((bookTrendingQuery.data ?? cachedBooks) as BookSummary[]).filter((book) => Boolean(book.coverUrl));
-  const comicItems = ((comicTrendingQuery.data ?? cachedComics) as ComicSummary[]).filter((comic) => Boolean(comic.coverUrl));
-  const mixedBookComicItems = useMemo(() => {
-    const maxBookSignal = Math.max(1, ...bookItems.map((item) => Math.log1p(item.ratingsCount ?? 0)));
-    const rankedBooks = bookItems.map((item, index) => ({
-      kind: 'book' as const,
-      item,
-      rankScore: (index + 1) / Math.max(1, bookItems.length) - (Math.log1p(item.ratingsCount ?? 0) / maxBookSignal) * 0.08,
-    }));
-    const rankedComics = comicItems.map((item, index) => ({
-      kind: 'comic' as const,
-      item,
-      rankScore: (index + 1) / Math.max(1, comicItems.length) - ((item.rating ?? 0) / 5) * 0.08,
-    }));
-    // Keep each source's trending order, use its popularity signals only to
-    // resolve close ranks, then cap repeated authors and comic volumes.
-    const ranked = [...rankedBooks, ...rankedComics].sort((a, b) => a.rankScore - b.rankScore);
-    return diversifyBooksAndComics(ranked);
-  }, [bookItems, comicItems]);
   const hero = visibleTrending.find((item) => item.mediaType === 'movie') ?? visibleTrending[0];
   const trendingTvItems = useMemo(() => {
     const merged = mergeRankedCatalogs(tvPopular, animeTv);
@@ -285,21 +223,19 @@ export default function HomeScreen() {
 
         <View style={styles.bookSection}>
           <View style={styles.bookSectionHeader}>
-            <View><Text style={styles.bookSectionTitle}>الكتب والكوميك الرائجة</Text></View>
-            <Pressable onPress={() => navigation.navigate('Search', { booksTrending: true, comicsTrending: true })}><Text style={styles.bookSectionMore}>عرض الكل</Text></Pressable>
+            <View><Text style={styles.bookSectionTitle}>الكتب الرائجة</Text></View>
+            <Pressable onPress={() => navigation.navigate('Search', { booksTrending: true })}><Text style={styles.bookSectionMore}>عرض الكل</Text></Pressable>
           </View>
-          {bookTrendingQuery.isLoading && comicTrendingQuery.isLoading && mixedBookComicItems.length === 0 ? <PosterSkeletonRow count={4} />
-            : bookTrendingQuery.isError && comicTrendingQuery.isError && mixedBookComicItems.length === 0 ? <Pressable onPress={() => { void bookTrendingQuery.refetch(); void comicTrendingQuery.refetch(); }} style={styles.bookError}><Text style={styles.bookErrorText}>تعذر تحميل الكتب والكوميك — اضغط لإعادة المحاولة.</Text></Pressable>
+          {bookTrendingQuery.isLoading && bookItems.length === 0 ? <PosterSkeletonRow count={4} />
+            : bookTrendingQuery.isError && bookItems.length === 0 ? <Pressable onPress={() => { void bookTrendingQuery.refetch(); }} style={styles.bookError}><Text style={styles.bookErrorText}>تعذر تحميل الكتب والكوميك — اضغط لإعادة المحاولة.</Text></Pressable>
             : <FlatList
-                data={mixedBookComicItems}
+                data={bookItems}
                 horizontal
                 showsHorizontalScrollIndicator={false}
-                keyExtractor={(entry) => entry.kind === 'book' ? `book-${entry.item.workId}` : `comic-${entry.item.id}`}
+                keyExtractor={(book) => `book-${book.workId}`}
                 contentContainerStyle={styles.bookList}
                 ListEmptyComponent={<View style={styles.bookLoading}><Text style={styles.bookLoadingText}>لا توجد عناوين رائجة بأغلفة متاحة حاليًا.</Text></View>}
-                renderItem={({ item }) => item.kind === 'book'
-                  ? <BookCard book={item.item} width={112} onPress={() => openCatalogItem(navigation, { mediaType: 'book', mediaId: item.item.workId, book: item.item, title: item.item.title, posterPath: item.item.coverUrl })} />
-                  : <ComicCard comic={item.item} width={112} onPress={() => openCatalogItem(navigation, { mediaType: 'comic', mediaId: item.item.id, comic: item.item, title: item.item.title, posterPath: item.item.coverUrl })} />}
+                renderItem={({ item }) => <BookCard book={item} width={112} onPress={() => openCatalogItem(navigation, { mediaType: 'book', mediaId: item.workId, book: item, title: item.title, posterPath: item.coverUrl })} />}
               />}
         </View>
 
