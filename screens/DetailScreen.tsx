@@ -458,7 +458,7 @@ export default function DetailScreen() {
   const id = Number(params?.id);
   const supportedTypes: MediaType[] = ['movie', 'tv'];
 
-  if (!params || !Number.isInteger(id) || id <= 0 || !supportedTypes.includes(params.mediaType)) {
+  if (!params || !Number.isInteger(id) || id <= 0 || !supportedTypes.includes(params.mediaType as MediaType)) {
     return <View style={styles.stateScreen}><ApiErrorState message="تعذر تحديد هذا العنوان. ارجع إلى القائمة وافتحه من جديد." onRetry={() => navigation.goBack()} /></View>;
   }
   return <TmdbDetailScreen mediaType={params.mediaType as MediaType} id={id} />;
