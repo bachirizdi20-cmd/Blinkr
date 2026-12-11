@@ -94,13 +94,21 @@ function TmdbDetailScreen({ mediaType, id }: { mediaType: MediaType; id: number 
     try {
       const data = await Promise.race([
         fetchDetail(mediaType, id),
-        new Promise<DetailResult>((_, reject) => setTimeout(() => reject(new Error('TMDB detail request timed out')), 60000)),
+        new Promise<DetailResult>((_, reject) => setTimeout(() => reject(new Error('انتهت مهلة طلب TMDB بعد 60 ثانية.')), 60000)),
       ]);
       if (version !== loadVersion.current) return;
+      if (!data || typeof data.title !== 'string' || !data.title.trim()) {
+        throw new Error(`استجابة TMDB لا تحتوي على عنوان صالح للعمل (النوع: ${mediaType}، المعرّف: ${id}).`);
+      }
       setDetail(data);
     } catch (err) {
-      console.warn(err);
-      if (!hasCached && version === loadVersion.current) setError('تعذر تحميل بيانات هذا العنوان. تحقق من الاتصال وحاول مجددًا.');
+      console.warn('[DetailScreen] detail load failed', err);
+      const reason = err instanceof Error ? err.message : String(err);
+      if (version === loadVersion.current) {
+        setError(hasCached
+          ? `تعذر تحديث التفاصيل من TMDB. نعرض النسخة المحفوظة. السبب: ${reason}`
+          : `تعذر تحميل التفاصيل من TMDB. النوع: ${mediaType}، المعرّف: ${id}. السبب: ${reason}`);
+      }
     } finally {
       if (version === loadVersion.current) setLoading(false);
     }
@@ -143,7 +151,7 @@ function TmdbDetailScreen({ mediaType, id }: { mediaType: MediaType; id: number 
             <Ionicons name="chevron-back" size={22} color={colors.text} />
           </Pressable>
         </SafeAreaView>
-        <ApiErrorState message={error ?? 'هذا العنوان غير متاح حاليًا.'} onRetry={load} />
+        <ApiErrorState message={error ?? `لم تُرجع TMDB تفاصيل صالحة. النوع: ${mediaType}، المعرّف: ${id}.`} onRetry={load} />
       </View>
     );
   }
