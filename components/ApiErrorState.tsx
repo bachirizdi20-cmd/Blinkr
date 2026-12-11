@@ -12,16 +12,16 @@ export default function ApiErrorState({ message = "We couldn't load this right n
   return (
     <View style={styles.container} accessibilityRole="alert">
       <Ionicons name="cloud-offline-outline" size={38} color={colors.textFaint} />
-      <Text style={styles.title}>Something went wrong</Text>
+      <Text style={styles.title}>تعذر تحميل الصفحة</Text>
       <Text style={styles.message}>{message}</Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Retry loading"
+        accessibilityLabel="إعادة محاولة التحميل"
         onPress={onRetry}
         style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
       >
         <Ionicons name="refresh" size={16} color={colors.bg} />
-        <Text style={styles.buttonText}>Try again</Text>
+        <Text style={styles.buttonText}>إعادة المحاولة</Text>
       </Pressable>
     </View>
   );
