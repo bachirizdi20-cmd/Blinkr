@@ -163,7 +163,7 @@ export default function SearchScreen() {
     return false;
   });
   const people = peopleQuery.data ?? [];
-  const reviews = reviewsQuery.data ?? [];
+  const reviews = (reviewsQuery.data ?? []).filter((row: any) => row.review?.mediaType === 'book' || row.review?.mediaType === 'movie' || row.review?.mediaType === 'tv');
   const books = booksTrending ? ((trendingBooksQuery.data ?? []) as BookSummary[]).filter((book) => Boolean(book.coverUrl)) : bookResults.filter((book) => Boolean(book.coverUrl));
   const comics = comicsTrending ? ((trendingComicsQuery.data ?? []) as ComicSummary[]).filter((comic) => Boolean(comic.coverUrl)) : comicResults;
   const trendingCatalogOnly = booksTrending || comicsTrending;
