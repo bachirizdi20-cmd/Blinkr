@@ -13,7 +13,7 @@ describe('Hardcover book images and navigation', () => {
     expect(catalogPosterUrl('movie', '/poster.jpg', 'w200')).toBe('https://image.tmdb.org/t/p/w200/poster.jpg');
   });
 
-  it('opens books through Hardcover details without inventing another provider key', () => {
+  it('opens books through the dedicated Hardcover detail route', () => {
     const navigate = vi.fn();
     const nav = { navigate } as unknown as NativeStackNavigationProp<ContentStackParamList>;
     openCatalogItem(nav, { mediaType: 'book', mediaId: 123, title: 'Hardcover book', posterPath: 'https://assets.hardcover.app/cover.jpg' });
@@ -23,4 +23,11 @@ describe('Hardcover book images and navigation', () => {
     openCatalogItem(nav, { mediaType: 'movie', mediaId: 42 });
     expect(navigate).toHaveBeenLastCalledWith('Detail', { mediaType: 'movie', id: 42 });
   });
+  it('does not open disabled comic detail routes', () => {
+    const navigate = vi.fn();
+    const nav = { navigate } as unknown as NativeStackNavigationProp<ContentStackParamList>;
+    openCatalogItem(nav, { mediaType: 'comic', mediaId: 77, title: 'Disabled comic' });
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
 });
