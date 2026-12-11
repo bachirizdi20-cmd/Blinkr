@@ -24,7 +24,9 @@ function getBrowserCsrfToken() {
  * Creates the tRPC client with proper configuration.
  * Call this once in your app's root layout.
  */
-export function createTRPCClient() {
+export function createTRPCClient(options: { credentials?: RequestCredentials; includeAuth?: boolean } = {}) {
+  const credentials = options.credentials ?? "include";
+  const includeAuth = options.includeAuth ?? true;
   return trpc.createClient({
     links: [
       httpBatchLink({
@@ -32,6 +34,7 @@ export function createTRPCClient() {
         // tRPC v11: transformer MUST be inside httpBatchLink, not at root
         transformer: superjson,
         async headers() {
+          if (!includeAuth) return {};
           const token = await Auth.getSessionToken();
           const csrf = getBrowserCsrfToken();
           return {
@@ -43,7 +46,7 @@ export function createTRPCClient() {
         fetch(url, options) {
           return fetch(url, {
             ...options,
-            credentials: "include",
+            credentials,
           });
         },
       }),
