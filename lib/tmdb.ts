@@ -12,7 +12,9 @@ import { resolveMediaUrl } from './media-url';
 import { isAnimeItem, TMDB_ANIME_GENRE_ID } from './media-categories';
 import { readPersistentCache, writePersistentCache } from './persistent-cache';
 
-const tmdbClient = createTRPCClient();
+// TMDB is a public read-only API proxy. Do not attach cross-site cookies or auth headers
+// to GitHub Pages -> Render requests; this avoids credentialed-CORS and preflight failures.
+const tmdbClient = createTRPCClient({ credentials: 'omit', includeAuth: false });
 export const IMG_BASE = 'https://image.tmdb.org/t/p/';
 
 export const posterUrl = (path: string | null, size: 'w200' | 'w342' | 'w500' = 'w342') =>
