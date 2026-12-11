@@ -2,6 +2,7 @@ import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ContentStackParamList } from './types';
 import DetailScreen from '../screens/DetailScreen';
+import DetailScreenErrorBoundary from '../components/DetailScreenErrorBoundary';
 import BookDetailScreen from '../screens/BookDetailScreen';
 import AuthorBooksScreen from '../screens/AuthorBooksScreen';
 import ComicCreatorScreen from '../screens/ComicCreatorScreen';
@@ -29,6 +30,14 @@ import { colors } from '../lib/theme';
 
 const Stack = createNativeStackNavigator<ContentStackParamList>();
 
+function MovieOrSeriesDetailRoute() {
+  return <DetailScreenErrorBoundary><DetailScreen /></DetailScreenErrorBoundary>;
+}
+
+function BookDetailRoute() {
+  return <DetailScreenErrorBoundary><BookDetailScreen /></DetailScreenErrorBoundary>;
+}
+
 const headerOptions = {
   headerStyle: { backgroundColor: colors.bg },
   headerTintColor: colors.text,
@@ -51,8 +60,8 @@ export default function ContentStackNavigator({ initialRouteName, HomeComponent 
       <Stack.Screen name="ChatsMain" component={HomeComponent} options={{ headerShown: false }} />
       <Stack.Screen name="WatchlistMain" component={HomeComponent} options={{ headerShown: false }} />
       <Stack.Screen name="ProfileMain" component={HomeComponent} options={{ headerShown: false }} />
-      <Stack.Screen name="Detail" component={DetailScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="BookDetail" component={BookDetailScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="Detail" component={MovieOrSeriesDetailRoute} options={{ headerShown: false }} />
+      <Stack.Screen name="BookDetail" component={BookDetailRoute} options={{ headerShown: false }} />
       <Stack.Screen name="AuthorBooks" component={AuthorBooksScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ComicCreator" component={ComicCreatorScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Season" component={SeasonScreen} options={{ title: '' }} />
