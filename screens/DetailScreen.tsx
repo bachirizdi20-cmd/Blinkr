@@ -1,6 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import BookDetailScreen from './BookDetailScreen';
-import ComicDetailScreen from './ComicDetailScreen';
 import AppRefreshControl from '../components/AppRefreshControl';
 import {
   View,
@@ -458,13 +456,11 @@ export default function DetailScreen() {
   const route = useRoute<RouteT>();
   const params = route.params;
   const id = Number(params?.id);
-  const supportedTypes: ReviewMediaType[] = ['movie', 'tv', 'book'];
+  const supportedTypes: MediaType[] = ['movie', 'tv'];
 
   if (!params || !Number.isInteger(id) || id <= 0 || !supportedTypes.includes(params.mediaType)) {
     return <View style={styles.stateScreen}><ApiErrorState message="تعذر تحديد هذا العنوان. ارجع إلى القائمة وافتحه من جديد." onRetry={() => navigation.goBack()} /></View>;
   }
-  if (params.mediaType === 'book') return <BookDetailScreen mediaId={id} book={params.book} />;
-  if (params.mediaType === 'comic') return <ComicDetailScreen mediaId={id} comic={params.comic} />;
   return <TmdbDetailScreen mediaType={params.mediaType as MediaType} id={id} />;
 }
 
