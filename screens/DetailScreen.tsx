@@ -458,7 +458,7 @@ export default function DetailScreen() {
   const route = useRoute<RouteT>();
   const params = route.params;
   const id = Number(params?.id);
-  const supportedTypes: ReviewMediaType[] = ['movie', 'tv', 'book', 'comic'];
+  const supportedTypes: ReviewMediaType[] = ['movie', 'tv', 'book'];
 
   if (!params || !Number.isInteger(id) || id <= 0 || !supportedTypes.includes(params.mediaType)) {
     return <View style={styles.stateScreen}><ApiErrorState message="تعذر تحديد هذا العنوان. ارجع إلى القائمة وافتحه من جديد." onRetry={() => navigation.goBack()} /></View>;
