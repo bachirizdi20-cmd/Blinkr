@@ -75,6 +75,15 @@ class AppErrorBoundary extends React.Component<React.PropsWithChildren, ErrorBou
 function FirstLaunchGate() {
   const { user, loading, error, refresh } = useAuth();
 
+  // Temporary preview-only bypass: keep the current main UI and isolate local test data.
+  if (process.env.EXPO_PUBLIC_AUTH_BYPASS === "true") {
+    return (
+      <LibraryProvider accountId="blinkr-android-preview">
+        <AuthenticatedTabs />
+      </LibraryProvider>
+    );
+  }
+
   if (loading) {
     return <StartupLoading />;
   }
