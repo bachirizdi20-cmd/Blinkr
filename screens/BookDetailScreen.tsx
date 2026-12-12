@@ -1,13 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import AppRefreshControl from '../components/AppRefreshControl';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ContentStackParamList } from '../navigation/types';
 import { BookSummary } from '../types/books';
-import { openCatalogItem } from '../lib/catalog-navigation';
 import { trpc } from '../lib/trpc';
 import { isBookDetailCompatible, mergeBookDetails } from '../lib/book-utils';
 import { useAuth } from '../hooks/use-auth';
@@ -19,47 +18,28 @@ import BookCard from '../components/BookCard';
 import DetailActionBar from '../components/DetailActionBar';
 import FiveStarRating from '../components/FiveStarRating';
 import ContentDetailHero from '../components/ContentDetailHero';
-import { ContentDetailSkeleton, PosterSkeletonRow } from '../components/Skeleton';
+import LoadingView from '../components/LoadingView';
 import { readPersistentCache, writePersistentCache } from '../lib/persistent-cache';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 type RouteT = RouteProp<ContentStackParamList, 'BookDetail'>;
 
-function hasBookDetailContent(book?: Partial<BookSummary> | null) {
-  return Boolean(book && (
-    (Array.isArray(book.authorNames) && book.authorNames.length > 0) ||
-    (Array.isArray(book.subjects) && book.subjects.length > 0) ||
-    Boolean(book.description?.trim()) ||
-    Boolean(book.pageCount) ||
-    Boolean(book.isbn) ||
-    Boolean(book.firstPublishYear)
-  ));
-}
-
 export default function BookDetailScreen() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteT>();
-  const workId = Number(route.params?.workId);
-  const fallback = route.params?.book;
+  const workId = Number(route.params.workId);
+  const { book: fallback } = route.params;
   const { user } = useAuth();
   const lib = useLibrary();
-  const [cachedBook, setCachedBook] = useState<Partial<BookSummary> | undefined>(undefined);
+  const [cachedBook, setCachedBook] = useState<Partial<BookSummary> | undefined>(fallback);
   const mediaSource = 'hardcover' as const;
   const validWorkId = Number.isInteger(workId) && workId > 0;
-  const detailQuery = trpc.books.detail.useQuery({ workId }, { enabled: validWorkId, retry: 2, staleTime: 30 * 60 * 1000 });
+  const detailQuery = trpc.books.detail.useQuery({ workId }, { enabled: validWorkId, retry: 1 });
   useEffect(() => {
-    void readPersistentCache<Partial<BookSummary>>(`book-detail:v2:${workId}`).then((value) => {
-      if (
-        value &&
-        Number(value.workId) === workId &&
-        typeof value.title === 'string' &&
-        value.title.trim() &&
-        hasBookDetailContent(value)
-      ) setCachedBook((current) => current ?? value);
-    });
+    void readPersistentCache<Partial<BookSummary>>(`book-detail:${workId}`).then((value) => { if (value) setCachedBook((current) => current ?? value); });
   }, [workId]);
   useEffect(() => {
-    if (detailQuery.data) void writePersistentCache(`book-detail:v2:${workId}`, detailQuery.data);
+    if (detailQuery.data) void writePersistentCache(`book-detail:${workId}`, detailQuery.data);
   }, [workId, detailQuery.data]);
   const statusQuery = trpc.library.getStatus.useQuery({ mediaType: 'book', mediaId: workId, mediaSource }, { enabled: Boolean(user), retry: false });
   const myReviewQuery = trpc.reviews.getMine.useQuery({ mediaType: 'book', mediaId: workId, mediaSource }, { enabled: Boolean(user), retry: false });
@@ -67,14 +47,12 @@ export default function BookDetailScreen() {
   const removeStatusMutation = trpc.library.removeStatus.useMutation();
   const saveReviewMutation = trpc.reviews.save.useMutation();
 
-  const fallbackBook = cachedBook ?? fallback;
-  // The selected card is only a lightweight fallback; never let its display
-  // title veto the authoritative Hardcover record returned for this work ID.
-  const detailCompatible = !cachedBook || isBookDetailCompatible(cachedBook, detailQuery.data);
+  const fallbackBook = fallback ?? cachedBook;
+  const detailCompatible = isBookDetailCompatible(fallbackBook, detailQuery.data);
   const book = useMemo(() => mergeBookDetails(workId, fallbackBook, detailCompatible ? detailQuery.data : null), [workId, fallbackBook, detailQuery.data, detailCompatible]);
   const similarQuery = trpc.books.similar.useQuery(
     { workId, subjects: book.subjects.slice(0, 5), authorName: book.authorNames[0], limit: 20 },
-    { enabled: validWorkId && Boolean(book.coverUrl) && !detailQuery.isFetching, retry: 1, staleTime: 10 * 60 * 1000 },
+    { enabled: validWorkId && Boolean(book.coverUrl), retry: 1 },
   );
 
   const localRead = lib.isWatched('book', workId);
@@ -139,13 +117,10 @@ export default function BookDetailScreen() {
   });
 
   if (!validWorkId) return <SafeAreaView style={styles.safe}><ApiErrorState message="معرّف الكتاب غير صالح. أعد فتحه من القائمة." onRetry={() => navigation.goBack()} /></SafeAreaView>;
-  if (detailQuery.isLoading && !hasBookDetailContent(fallbackBook)) return <SafeAreaView style={styles.safe} edges={['top', 'bottom']}><ContentDetailSkeleton kind="book" /></SafeAreaView>;
+  if (detailQuery.isLoading && !fallbackBook) return <LoadingView />;
 
-  const bookDetailError = detailQuery.error instanceof Error
-    ? detailQuery.error.message
-    : 'لم يُرجع Hardcover بيانات قابلة للعرض لهذا المعرّف.';
-  if (!detailQuery.isLoading && !hasBookDetailContent(detailQuery.data) && !hasBookDetailContent(fallbackBook)) {
-    return <SafeAreaView style={styles.safe} edges={['top', 'bottom']}><View style={styles.topBar}><Pressable onPress={() => navigation.goBack()} style={styles.iconButton}><Ionicons name="chevron-back" size={22} color={colors.text} /></Pressable><Text style={styles.topTitle}>تعذر عرض تفاصيل الكتاب</Text><View style={styles.iconButton} /></View><ApiErrorState message={detailQuery.isError ? `فشل طلب تفاصيل Hardcover. السبب: ${bookDetailError}` : 'انتهى الطلب دون تفاصيل كافية من Hardcover. تحقق من معرّف الكتاب واستجابة الخادم.'} onRetry={() => void detailQuery.refetch()} /></SafeAreaView>;
+  if (detailQuery.isError && !fallbackBook) {
+    return <SafeAreaView style={styles.safe}><View style={styles.topBar}><Pressable onPress={() => navigation.goBack()} style={styles.iconButton}><Ionicons name="chevron-back" size={22} color={colors.text} /></Pressable></View><ApiErrorState message="تعذر تحميل تفاصيل الكتاب من Hardcover." onRetry={() => void detailQuery.refetch()} /></SafeAreaView>;
   }
 
   const info = [
@@ -161,14 +136,14 @@ export default function BookDetailScreen() {
         <Text style={styles.topTitle}>تفاصيل الكتاب</Text>
         <Pressable onPress={() => navigation.navigate('People', { shareMedia: { mediaType: 'book', mediaId: workId, mediaSource, title: book.title, posterPath: book.coverUrl, rating, overview: book.description } })} style={styles.iconButton} accessibilityLabel="مشاركة الكتاب"><Ionicons name="share-social-outline" size={19} color={colors.text} /></Pressable>
       </View>
-      <ScrollView style={styles.scroll} refreshControl={<AppRefreshControl />} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView refreshControl={<AppRefreshControl />} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <ContentDetailHero
           title={book.title}
           imageUri={book.coverUrl}
           fallbackIcon="book-outline"
           metadata={info}
           scoreText={book.ratingsAverage != null && book.ratingsCount > 0 ? `${book.ratingsAverage.toFixed(1)} / 5` : null}
-          scoreLabel={book.ratingsCount > 0 ? `تقييمات القراء · ${book.ratingsCount.toLocaleString('ar')}` : undefined}
+          scoreLabel={book.ratingsCount > 0 ? `Hardcover · ${book.ratingsCount.toLocaleString('ar')} تقييم` : undefined}
         >
           {book.authorNames.length > 0 ? <View style={styles.authorRow}>{book.authorNames.map((author) => <Pressable key={author} onPress={() => navigation.navigate('AuthorBooks', { authorName: author, excludeWorkId: workId })} accessibilityRole="button" accessibilityLabel={`عرض كتب ${author}`}><Text style={styles.authors}>{author}</Text></Pressable>)}</View> : <Text style={styles.muted}>المؤلف غير محدد</Text>}
         </ContentDetailHero>
@@ -195,8 +170,10 @@ export default function BookDetailScreen() {
         {book.subjects.length ? <View style={styles.section}><Text style={styles.sectionTitle}>التصنيفات</Text><View style={styles.subjects}>{book.subjects.slice(0, 8).map((subject) => <View key={subject} style={styles.subject}><Text style={styles.subjectText}>{subject}</Text></View>)}</View></View> : null}
         <View style={styles.similarSection}>
           <Text style={styles.sectionTitle}>كتب مشابهة</Text>
-          {similarQuery.isLoading ? <PosterSkeletonRow count={3} /> : similarQuery.isError ? <Pressable onPress={() => void similarQuery.refetch()}><Text style={styles.muted}>تعذر تحميل الكتب المشابهة — اضغط لإعادة المحاولة.</Text></Pressable> : similarQuery.data?.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.similarList}>{similarQuery.data.filter((item) => Boolean(item.coverUrl)).map((item) => <BookCard key={item.workId} book={item} width={112} onPress={() => openCatalogItem(navigation, { mediaType: 'book', mediaId: item.workId, book: item, title: item.title, posterPath: item.coverUrl })} />)}</ScrollView> : <Text style={styles.muted}>لا توجد كتب مشابهة بأغلفة متاحة حاليًا.</Text>}
+          {similarQuery.isLoading ? <Text style={styles.muted}>جارٍ تحميل الكتب المشابهة…</Text> : similarQuery.isError ? <Pressable onPress={() => void similarQuery.refetch()}><Text style={styles.muted}>تعذر تحميل الكتب المشابهة — اضغط لإعادة المحاولة.</Text></Pressable> : similarQuery.data?.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.similarList}>{similarQuery.data.filter((item) => Boolean(item.coverUrl)).map((item) => <BookCard key={item.workId} book={item} width={112} onPress={() => navigation.push('BookDetail', { workId: item.workId, book: item })} />)}</ScrollView> : <Text style={styles.muted}>لا توجد كتب مشابهة بأغلفة متاحة حاليًا.</Text>}
         </View>
+        {book.sourceUrl ? <Pressable onPress={() => Linking.openURL(book.sourceUrl!)} style={styles.sourceLink}><Text style={styles.sourceText}>عرض المصدر على Hardcover</Text><Ionicons name="open-outline" size={15} color={colors.accent} /></Pressable> : null}
+        {!detailCompatible ? <Text style={styles.muted}>تعذر التحقق من مصدر الكتاب المحفوظ؛ نعرض بياناته المحفوظة فقط.</Text> : null}
         {detailQuery.isError ? <Pressable onPress={() => void detailQuery.refetch()} accessibilityRole="button"><Text style={styles.muted}>تعذر جلب التفاصيل؛ نعرض البيانات المتاحة. اضغط لإعادة المحاولة.</Text></Pressable> : null}
       </ScrollView>
     </SafeAreaView>
@@ -208,8 +185,7 @@ const styles = StyleSheet.create({
   topBar: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
   topTitle: { flex: 1, textAlign: 'center', color: colors.text, fontSize: fontSizes.md, fontWeight: '800' },
   iconButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  scroll: { flex: 1, minHeight: 1, width: '100%' },
-  content: { flexGrow: 1, minHeight: '100%', padding: spacing.lg, paddingBottom: spacing.xl * 2 },
+  content: { padding: spacing.lg, paddingBottom: spacing.xl * 2 },
   hero: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: spacing.md },
   coverFrame: { width: 132, height: 194, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.surface },
   cover: { width: '100%', height: '100%' },
@@ -244,5 +220,7 @@ const styles = StyleSheet.create({
   subjects: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   subject: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.sm, paddingVertical: 6, borderRadius: radius.pill },
   subjectText: { color: colors.textDim, fontSize: fontSizes.xs },
+  sourceLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: spacing.xl },
+  sourceText: { color: colors.accent, fontSize: fontSizes.sm, fontWeight: '800' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
 });
