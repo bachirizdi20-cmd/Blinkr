@@ -27,7 +27,7 @@ import ApiErrorState from '../components/ApiErrorState';
 import { ContentStackParamList } from '../navigation/types';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
 import { fetchDetail, readCachedDetail, posterUrl, backdropUrl, profileUrl } from '../lib/tmdb';
-import { DetailResult } from '../types/tmdb';
+import { DetailResult, MediaType } from '../types/tmdb';
 import { useLibrary, mediaKey } from '../context/LibraryContext';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
 import { trpc } from '../lib/trpc';
@@ -55,7 +55,8 @@ function formatRuntime(mins: number | null) {
 export default function DetailScreen() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteT>();
-  const { mediaType } = route.params;
+  // This screen handles TMDB movies and TV only; books have their own detail screen.
+  const mediaType: MediaType = route.params.mediaType === 'tv' ? 'tv' : 'movie';
   const id = Number(route.params.id);
   const lib = useLibrary();
   const { user } = useAuth();
