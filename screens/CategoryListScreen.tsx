@@ -9,7 +9,7 @@ import { openCatalogItem } from '../lib/catalog-navigation';
 import EmptyState from '../components/EmptyState';
 import GeneralErrorState from '../components/GeneralErrorState';
 import { ContentStackParamList } from '../navigation/types';
-import { fetchFeedPage, FeedDescriptor } from '../lib/tmdb';
+import { fetchFeedPage, readCachedFeedPage, FeedDescriptor } from '../lib/tmdb';
 import { NormalizedItem } from '../types/tmdb';
 import { colors, spacing } from '../lib/theme';
 import { PosterGridSkeleton } from '../components/Skeleton';
@@ -74,14 +74,30 @@ export default function CategoryListScreen() {
   );
 
   useEffect(() => {
+    let cancelled = false;
     setLoading(true);
     setLoadingMore(false);
     setError(null);
     setItems([]);
     setPage(1);
     setTotalPages(1);
+
+    // Show the last saved first page immediately; refresh it from the API in parallel.
+    if (feed) {
+      void readCachedFeedPage(feed, 1).then((cached) => {
+        if (cancelled || !cached?.results?.length) return;
+        setItems(cached.results);
+        setPage(cached.page || 1);
+        setTotalPages(Math.max(1, cached.totalPages || 1));
+        setLoading(false);
+        setError(null);
+      });
+    }
     void loadPage(1, true);
-    return () => { requestIdRef.current += 1; };
+    return () => {
+      cancelled = true;
+      requestIdRef.current += 1;
+    };
   }, [feedKey, loadPage]);
 
   const handleEnd = () => {
