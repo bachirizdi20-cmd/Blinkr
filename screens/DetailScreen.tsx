@@ -21,13 +21,13 @@ import GenreChips from '../components/GenreChips';
 import FiveStarRating from '../components/FiveStarRating';
 import ContentDetailHero from '../components/ContentDetailHero';
 import DetailActionBar from '../components/DetailActionBar';
-import { MediaDetailSkeleton } from '../components/Skeleton';
+import LoadingView from '../components/LoadingView';
 import EmptyState from '../components/EmptyState';
 import ApiErrorState from '../components/ApiErrorState';
 import { ContentStackParamList } from '../navigation/types';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
 import { fetchDetail, readCachedDetail, posterUrl, backdropUrl, profileUrl } from '../lib/tmdb';
-import { DetailResult, MediaType, ReviewMediaType } from '../types/tmdb';
+import { DetailResult } from '../types/tmdb';
 import { useLibrary, mediaKey } from '../context/LibraryContext';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
 import { trpc } from '../lib/trpc';
@@ -52,8 +52,11 @@ function formatRuntime(mins: number | null) {
   return h > 0 ? `${h.toLocaleString('ar')} س ${m.toLocaleString('ar')} د` : `${m.toLocaleString('ar')} د`;
 }
 
-function TmdbDetailScreen({ mediaType, id }: { mediaType: MediaType; id: number }) {
+export default function DetailScreen() {
   const navigation = useNavigation<Nav>();
+  const route = useRoute<RouteT>();
+  const { mediaType } = route.params;
+  const id = Number(route.params.id);
   const lib = useLibrary();
   const { user } = useAuth();
   const setStatusMutation = trpc.library.setStatus.useMutation();
@@ -94,21 +97,13 @@ function TmdbDetailScreen({ mediaType, id }: { mediaType: MediaType; id: number 
     try {
       const data = await Promise.race([
         fetchDetail(mediaType, id),
-        new Promise<DetailResult>((_, reject) => setTimeout(() => reject(new Error('انتهت مهلة طلب TMDB بعد 60 ثانية.')), 60000)),
+        new Promise<DetailResult>((_, reject) => setTimeout(() => reject(new Error('TMDB detail request timed out')), 15000)),
       ]);
       if (version !== loadVersion.current) return;
-      if (!data || typeof data.title !== 'string' || !data.title.trim()) {
-        throw new Error(`استجابة TMDB لا تحتوي على عنوان صالح للعمل (النوع: ${mediaType}، المعرّف: ${id}).`);
-      }
       setDetail(data);
     } catch (err) {
-      console.warn('[DetailScreen] detail load failed', err);
-      const reason = err instanceof Error ? err.message : String(err);
-      if (version === loadVersion.current) {
-        setError(hasCached
-          ? `تعذر تحديث التفاصيل من TMDB. نعرض النسخة المحفوظة. السبب: ${reason}`
-          : `تعذر تحميل التفاصيل من TMDB. النوع: ${mediaType}، المعرّف: ${id}. السبب: ${reason}`);
-      }
+      console.warn(err);
+      if (!hasCached && version === loadVersion.current) setError('تعذر تحميل بيانات هذا العنوان. تحقق من الاتصال وحاول مجددًا.');
     } finally {
       if (version === loadVersion.current) setLoading(false);
     }
@@ -142,7 +137,7 @@ function TmdbDetailScreen({ mediaType, id }: { mediaType: MediaType; id: number 
     [detail, mediaType, id]
   );
 
-  if (loading) return <MediaDetailSkeleton />;
+  if (loading) return <LoadingView />;
   if (error || !detail) {
     return (
       <View style={styles.stateScreen}>
@@ -151,7 +146,7 @@ function TmdbDetailScreen({ mediaType, id }: { mediaType: MediaType; id: number 
             <Ionicons name="chevron-back" size={22} color={colors.text} />
           </Pressable>
         </SafeAreaView>
-        <ApiErrorState message={error ?? `لم تُرجع TMDB تفاصيل صالحة. النوع: ${mediaType}، المعرّف: ${id}.`} onRetry={load} />
+        <ApiErrorState message={error ?? 'هذا العنوان غير متاح حاليًا.'} onRetry={load} />
       </View>
     );
   }
@@ -222,7 +217,7 @@ function TmdbDetailScreen({ mediaType, id }: { mediaType: MediaType; id: number 
 
   return (
     <View style={styles.container}>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} refreshControl={<AppRefreshControl />} showsVerticalScrollIndicator={false} bounces={false}>
+      <ScrollView refreshControl={<AppRefreshControl />} showsVerticalScrollIndicator={false} bounces={false}>
         <View style={{ height: BACKDROP_HEIGHT, backgroundColor: colors.surface }}>
           {backdrop && <Image source={{ uri: backdrop }} style={StyleSheet.absoluteFill} contentFit="cover" />}
           <LinearGradient colors={['rgba(6,8,11,0.3)', 'transparent', colors.bg]} style={StyleSheet.absoluteFill} />
@@ -367,9 +362,10 @@ function TmdbDetailScreen({ mediaType, id }: { mediaType: MediaType; id: number 
                     )}
                     <View style={styles.reviewAuthorBlock}>
                       <Text style={styles.reviewAuthor} numberOfLines={1}>{review.author}</Text>
+                      {!!review.authorUsername && <Text style={styles.reviewUsername} numberOfLines={1}>@{review.authorUsername}</Text>}
                     </View>
                     {review.rating !== null && (
-                      <FiveStarRating rating={review.rating} size={13} showValue />
+                      <View style={styles.reviewRating}><Ionicons name="star" size={13} color={colors.gold} /><Text style={styles.reviewRatingText}>{review.rating}/10</Text></View>
                     )}
                   </View>
                   <Text style={styles.reviewBody} numberOfLines={7}>{review.content.trim()}</Text>
@@ -459,23 +455,8 @@ function TmdbDetailScreen({ mediaType, id }: { mediaType: MediaType; id: number 
   );
 }
 
-export default function DetailScreen() {
-  const navigation = useNavigation<Nav>();
-  const route = useRoute<RouteT>();
-  const params = route.params;
-  const id = Number(params?.id);
-  const supportedTypes: MediaType[] = ['movie', 'tv'];
-
-  if (!params || !Number.isInteger(id) || id <= 0 || !supportedTypes.includes(params.mediaType as MediaType)) {
-    return <View style={styles.stateScreen}><ApiErrorState message="تعذر تحديد هذا العنوان. ارجع إلى القائمة وافتحه من جديد." onRetry={() => navigation.goBack()} /></View>;
-  }
-  return <TmdbDetailScreen mediaType={params.mediaType as MediaType} id={id} />;
-}
-
 const styles = StyleSheet.create({
-  container: { flex: 1, minHeight: 0, backgroundColor: colors.bg },
-  scroll: { flex: 1, minHeight: 1, width: '100%' },
-  scrollContent: { flexGrow: 1, minHeight: '100%' },
+  container: { flex: 1, backgroundColor: colors.bg },
   stateScreen: { flex: 1, backgroundColor: colors.bg },
   stateTopBar: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
   topBar: { flexDirection: 'row-reverse', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
