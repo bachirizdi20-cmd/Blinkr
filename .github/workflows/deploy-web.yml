@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -47,9 +48,7 @@ jobs:
         uses: actions/upload-pages-artifact@v4
         with:
           path: dist
-          name: github-pages-${{ github.run_attempt }}
       - name: Deploy to Pages
         id: deployment
         uses: actions/deploy-pages@v4
-        with:
-          artifact_name: github-pages-${{ github.run_attempt }}
+
