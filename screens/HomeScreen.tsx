@@ -112,6 +112,9 @@ export default function HomeScreen() {
       if (savedTv?.length) setTvPopular(savedTv);
       if (savedAnimeTv?.length) setAnimeTv(savedAnimeTv);
       if (savedAnimeMovies?.length) setAnimeMovie(savedAnimeMovies);
+      if (savedTrending?.length || savedBooks?.length || savedMovies?.length || savedTv?.length || savedAnimeTv?.length || savedAnimeMovies?.length) {
+        setLoading(false);
+      }
     });
   }, []);
 
@@ -232,6 +235,12 @@ export default function HomeScreen() {
             </Pressable>
           </View>
         </View>
+        {error ? (
+          <Pressable style={styles.offlineNotice} onPress={load} accessibilityRole="button">
+            <Ionicons name="cloud-offline-outline" size={17} color={colors.accent} />
+            <Text style={styles.offlineNoticeText}>{error} اضغط للمحاولة مجددًا.</Text>
+          </Pressable>
+        ) : null}
 
         <View style={styles.heroSection}>
           {visibleTrending.length === 0 && loading ? (
@@ -268,12 +277,6 @@ export default function HomeScreen() {
               />}
         </View>
 
-        {error ? (
-          <Pressable style={styles.offlineNotice} onPress={load} accessibilityRole="button">
-            <Ionicons name="cloud-offline-outline" size={17} color={colors.accent} />
-            <Text style={styles.offlineNoticeText}>{error} اضغط للمحاولة مجددًا.</Text>
-          </Pressable>
-        ) : null}
         <SectionRow
           title="العروض التلفزيونية الرائجة"
           data={trendingTvItems}
