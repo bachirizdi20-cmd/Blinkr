@@ -97,10 +97,22 @@ export default function HomeScreen() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    // Hydrate every home catalog from persistent storage before relying on the network.
     void Promise.all([
-      readPersistentCache<NormalizedItem[]>('home:trending').then((value) => { if (value?.length) setCachedTrending(value); }),
-      readPersistentCache<BookSummary[]>('home:books').then((value) => { if (value?.length) setCachedBooks(value); }),
-    ]);
+      readPersistentCache<NormalizedItem[]>('home:trending'),
+      readPersistentCache<BookSummary[]>('home:books'),
+      readPersistentCache<NormalizedItem[]>('home:movies:popular:v1'),
+      readPersistentCache<NormalizedItem[]>('home:tv:popular:v1'),
+      readPersistentCache<NormalizedItem[]>('home:anime:tv:v1'),
+      readPersistentCache<NormalizedItem[]>('home:anime:movie:v1'),
+    ]).then(([savedTrending, savedBooks, savedMovies, savedTv, savedAnimeTv, savedAnimeMovies]) => {
+      if (savedTrending?.length) setCachedTrending(savedTrending);
+      if (savedBooks?.length) setCachedBooks(savedBooks);
+      if (savedMovies?.length) setMoviePopular(savedMovies);
+      if (savedTv?.length) setTvPopular(savedTv);
+      if (savedAnimeTv?.length) setAnimeTv(savedAnimeTv);
+      if (savedAnimeMovies?.length) setAnimeMovie(savedAnimeMovies);
+    });
   }, []);
 
   useEffect(() => { if (trending.length) void writePersistentCache('home:trending', trending); }, [trending]);
@@ -115,11 +127,20 @@ export default function HomeScreen() {
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
-    const applyBatch = (results: PromiseSettledResult<{ results: NormalizedItem[] }>[], setters: ((items: NormalizedItem[]) => void)[]) => {
+    const applyBatch = (
+      results: PromiseSettledResult<{ results: NormalizedItem[] }>[],
+      setters: ((items: NormalizedItem[]) => void)[],
+      cacheKeys: string[],
+    ) => {
       let failures = 0;
       results.forEach((result, index) => {
-        if (result.status === 'fulfilled') setters[index](result.value.results);
-        else failures += 1;
+        if (result.status === 'fulfilled') {
+          const items = Array.isArray(result.value.results) ? result.value.results : [];
+          if (items.length) {
+            setters[index](items);
+            void writePersistentCache(cacheKeys[index], items);
+          }
+        } else failures += 1;
       });
       return failures;
     };
@@ -130,11 +151,19 @@ export default function HomeScreen() {
         fetchTVList('popular', 1),
         fetchTrendingAll(1),
       ]);
-      const primaryFailures = applyBatch(primary, [setMoviePopular, setTvPopular, (items) => setTrending(items)]);
+      const primaryFailures = applyBatch(
+        primary,
+        [setMoviePopular, setTvPopular, (items) => setTrending(items)],
+        ['home:movies:popular:v1', 'home:tv:popular:v1', 'home:trending'],
+      );
 
       // Load anime alongside popular movies and series.
       const secondary = await Promise.allSettled([fetchAnime('tv', 1), fetchAnime('movie', 1)]);
-      const secondaryFailures = applyBatch(secondary, [setAnimeTv, setAnimeMovie]);
+      const secondaryFailures = applyBatch(
+        secondary,
+        [setAnimeTv, setAnimeMovie],
+        ['home:anime:tv:v1', 'home:anime:movie:v1'],
+      );
       setLoading(false);
       setRefreshing(false);
       if (primaryFailures + secondaryFailures === 5) setError('تعذر تحميل العناوين الآن. اسحب الشاشة لإعادة المحاولة.');
@@ -209,7 +238,7 @@ export default function HomeScreen() {
             <HeroSkeleton />
           ) : hero ? (
             <Pressable style={styles.hero} onPress={() => openDetail(hero)} accessibilityRole="button" accessibilityLabel={`فتح ${hero.title}`}>
-              <Image source={{ uri: backdropUrl(hero.backdropPath, 'w1280') ?? catalogPosterUrl(hero.mediaType, hero.posterPath, 'w500') ?? undefined }} style={StyleSheet.absoluteFill} contentFit="cover" />
+              <Image source={{ uri: backdropUrl(hero.backdropPath, 'w1280') ?? catalogPosterUrl(hero.mediaType, hero.posterPath, 'w500') ?? undefined }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
               <LinearGradient colors={['transparent', 'rgba(6,8,11,0.55)', colors.bg]} style={StyleSheet.absoluteFill} />
               <View style={styles.heroContent}>
                 <View style={styles.trendingTag}><Ionicons name="flame" size={12} color={colors.accent2} /><Text style={styles.trendingTagText}>الرائج اليوم</Text></View>
@@ -239,7 +268,12 @@ export default function HomeScreen() {
               />}
         </View>
 
-        {error ? <ApiErrorState message={error} onRetry={load} /> : null}
+        {error ? (
+          <Pressable style={styles.offlineNotice} onPress={load} accessibilityRole="button">
+            <Ionicons name="cloud-offline-outline" size={17} color={colors.accent} />
+            <Text style={styles.offlineNoticeText}>{error} اضغط للمحاولة مجددًا.</Text>
+          </Pressable>
+        ) : null}
         <SectionRow
           title="العروض التلفزيونية الرائجة"
           data={trendingTvItems}
@@ -633,6 +667,8 @@ const styles = StyleSheet.create({
   commentComposer: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.sm },
   commentInput: { flex: 1, minHeight: 38, color: colors.text, backgroundColor: colors.bg, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.md, fontSize: fontSizes.sm },
   commentSend: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  offlineNotice: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginHorizontal: spacing.lg, marginBottom: spacing.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  offlineNoticeText: { flex: 1, color: colors.textDim, fontSize: fontSizes.xs, lineHeight: 18 },
   bookSection: { marginBottom: spacing.lg },
   bookSectionHeader: { paddingHorizontal: spacing.lg, marginBottom: spacing.sm, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   bookSectionTitle: { color: colors.text, fontSize: fontSizes.lg, fontWeight: '900' },
