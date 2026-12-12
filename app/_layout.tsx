@@ -75,6 +75,16 @@ class AppErrorBoundary extends React.Component<React.PropsWithChildren, ErrorBou
 function FirstLaunchGate() {
   const { user, loading, error, refresh } = useAuth();
 
+  // Temporary UI-only preview build: skip the sign-in gate and use an isolated local library.
+  // This flag is enabled only for pull-request APK builds, never for main/production builds.
+  if (process.env.EXPO_PUBLIC_AUTH_BYPASS === "true") {
+    return (
+      <LibraryProvider accountId="blinkr-android-preview">
+        <AuthenticatedTabs />
+      </LibraryProvider>
+    );
+  }
+
   if (loading) {
     return <StartupLoading />;
   }
