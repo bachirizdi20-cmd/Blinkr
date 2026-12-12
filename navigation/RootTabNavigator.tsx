@@ -37,8 +37,9 @@ function ProfileStackScreen() {
 
 export default function RootTabNavigator() {
   const insets = useSafeAreaInsets();
-  const bottomInset = Math.min(Math.max(insets.bottom, Platform.OS === 'web' ? 6 : 4), 14);
-  const tabBarHeight = 52 + bottomInset;
+  // Keep the safe-area space, but prevent it from making the navigation bar oversized.
+  const bottomInset = Math.min(Math.max(insets.bottom, Platform.OS === 'web' ? 6 : 4), 10);
+  const tabBarHeight = 46 + bottomInset;
   const { user } = useAuth();
   const conversationsQuery = trpc.social.conversations.useQuery(undefined, { enabled: Boolean(user), retry: 1, refetchInterval: 5000 });
   const totalUnread = conversationsQuery.data?.reduce((total, conversation) => total + conversation.unreadCount, 0) ?? 0;
@@ -62,7 +63,7 @@ export default function RootTabNavigator() {
         tabBarInactiveTintColor: colors.textDim,
         tabBarShowLabel: false,
         tabBarIconStyle: { marginTop: 0 },
-        tabBarItemStyle: { paddingVertical: 0 },
+        tabBarItemStyle: { paddingVertical: 0, justifyContent: 'center', alignItems: 'center' },
         tabBarHideOnKeyboard: true,
       }}
     >
@@ -85,7 +86,7 @@ export default function RootTabNavigator() {
         name="Create"
         options={{
           title: 'إنشاء',
-          tabBarIcon: () => <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent, marginTop: -2, borderWidth: 2, borderColor: colors.bgElevated }}><Ionicons name="add" size={21} color={colors.bg} /></View>,
+          tabBarIcon: () => <View style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent, marginTop: 0, borderWidth: 2, borderColor: colors.bgElevated }}><Ionicons name="add" size={20} color={colors.bg} /></View>,
         }}
         component={CreateStackScreen}
       />
