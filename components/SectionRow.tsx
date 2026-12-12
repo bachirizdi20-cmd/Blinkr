@@ -1,9 +1,10 @@
 import React from 'react';
-import { View, FlatList, StyleSheet } from 'react-native';
+import { View, FlatList, StyleSheet, Text } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import SectionHeader from './SectionHeader';
 import PosterCard from './PosterCard';
 import { NormalizedItem } from '../types/tmdb';
-import { spacing } from '../lib/theme';
+import { colors, fontSizes, spacing } from '../lib/theme';
 import { PosterSkeletonRow } from './Skeleton';
 
 interface Props {
@@ -28,6 +29,7 @@ export default function SectionRow({ title, subtitle, data, loading, onSeeAll, o
           showsHorizontalScrollIndicator={false}
           keyExtractor={(item) => `${item.mediaType}-${item.id}`}
           contentContainerStyle={styles.listContent}
+          ListEmptyComponent={<View style={styles.empty}><Ionicons name="cloud-offline-outline" size={18} color={colors.textFaint} /><Text style={styles.emptyText}>لا توجد بيانات محفوظة لهذا القسم بعد.</Text></View>}
           renderItem={({ item }) => (
             <View style={styles.cardWrap}>
               <PosterCard item={item} onPress={() => onItemPress(item)} width={112} />
@@ -43,4 +45,6 @@ const styles = StyleSheet.create({
   container: { marginBottom: spacing.lg },
   listContent: { paddingHorizontal: spacing.lg, gap: spacing.md },
   cardWrap: { marginRight: spacing.sm },
+  empty: { minHeight: 72, paddingHorizontal: spacing.lg, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  emptyText: { color: colors.textFaint, fontSize: fontSizes.xs },
 });

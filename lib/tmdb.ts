@@ -359,31 +359,56 @@ export type FeedDescriptor =
   | { kind: 'seriesAndAnime' }
   | { kind: 'genre'; media: 'movie' | 'tv'; genreId: number };
 
+function catalogFeedCacheKey(descriptor: FeedDescriptor, page: number) {
+  return `catalog-feed:v1:${JSON.stringify(descriptor)}:${page}`;
+}
+
+export function readCachedFeedPage(descriptor: FeedDescriptor, page: number) {
+  return readPersistentCache<FeedPage>(catalogFeedCacheKey(descriptor, page));
+}
+
 export async function fetchFeedPage(descriptor: FeedDescriptor, page: number): Promise<FeedPage> {
-  switch (descriptor.kind) {
-    case 'trending':
-      return fetchTrendingAll(page);
-    case 'movieList':
-      return fetchMovieList(descriptor.list, page);
-    case 'tvList':
-      return fetchTVList(descriptor.list, page);
-    case 'anime':
-      return fetchAnime(descriptor.media, page);
-    case 'moviesAndAnime':
-      return fetchMixedPopularPage(
-        () => fetchMovieList('popular', page),
-        () => fetchAnime('movie', page),
-        'movie',
-        page,
-      );
-    case 'seriesAndAnime':
-      return fetchMixedPopularPage(
-        () => fetchTVList('popular', page),
-        () => fetchAnime('tv', page),
-        'tv',
-        page,
-      );
-    case 'genre':
-      return fetchGenreList(descriptor.media, descriptor.genreId, page);
+  const cacheKey = catalogFeedCacheKey(descriptor, page);
+  try {
+    let result: FeedPage;
+    switch (descriptor.kind) {
+      case 'trending':
+        result = await fetchTrendingAll(page);
+        break;
+      case 'movieList':
+        result = await fetchMovieList(descriptor.list, page);
+        break;
+      case 'tvList':
+        result = await fetchTVList(descriptor.list, page);
+        break;
+      case 'anime':
+        result = await fetchAnime(descriptor.media, page);
+        break;
+      case 'moviesAndAnime':
+        result = await fetchMixedPopularPage(
+          () => fetchMovieList('popular', page),
+          () => fetchAnime('movie', page),
+          'movie',
+          page,
+        );
+        break;
+      case 'seriesAndAnime':
+        result = await fetchMixedPopularPage(
+          () => fetchTVList('popular', page),
+          () => fetchAnime('tv', page),
+          'tv',
+          page,
+        );
+        break;
+      case 'genre':
+        result = await fetchGenreList(descriptor.media, descriptor.genreId, page);
+        break;
+    }
+    if (result.results.length) void writePersistentCache(cacheKey, result);
+    return result;
+  } catch (error) {
+    const cached = await readPersistentCache<FeedPage>(cacheKey);
+    if (cached?.results?.length) return cached;
+    throw error;
   }
 }

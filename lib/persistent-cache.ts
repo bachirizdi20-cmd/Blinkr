@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const PREFIX = '@blinkr/cache/';
 
-export async function readPersistentCache<T>(key: string, maxAgeMs = 24 * 60 * 60 * 1000): Promise<T | null> {
+export async function readPersistentCache<T>(key: string, maxAgeMs = Number.POSITIVE_INFINITY): Promise<T | null> {
   try {
     const raw = await AsyncStorage.getItem(`${PREFIX}${key}`);
     if (!raw) return null;
