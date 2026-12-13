@@ -27,7 +27,7 @@ import ApiErrorState from '../components/ApiErrorState';
 import { ContentStackParamList } from '../navigation/types';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
 import { fetchDetail, readCachedDetail, posterUrl, backdropUrl, profileUrl } from '../lib/tmdb';
-import { DetailResult } from '../types/tmdb';
+import { DetailResult, MediaType } from '../types/tmdb';
 import { useLibrary, mediaKey } from '../context/LibraryContext';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
 import { trpc } from '../lib/trpc';
@@ -55,7 +55,9 @@ function formatRuntime(mins: number | null) {
 export default function DetailScreen() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteT>();
-  const { mediaType } = route.params;
+  const routeMediaType = route.params.mediaType;
+  const isSupportedMediaType = routeMediaType === 'movie' || routeMediaType === 'tv';
+  const mediaType: MediaType = isSupportedMediaType ? routeMediaType : 'movie';
   const id = Number(route.params.id);
   const lib = useLibrary();
   const { user } = useAuth();
@@ -75,6 +77,11 @@ export default function DetailScreen() {
     let hasCached = false;
     setLoading(true);
     setError(null);
+    if (!isSupportedMediaType) {
+      setLoading(false);
+      setError('نوع المحتوى غير مدعوم في هذه الواجهة. افتح الكتب من واجهة تفاصيل الكتب.');
+      return;
+    }
     if (!Number.isInteger(id) || id <= 0) {
       setLoading(false);
       setError('معرّف هذا العنوان غير صالح. أعد فتحه من القائمة.');
@@ -107,7 +114,7 @@ export default function DetailScreen() {
     } finally {
       if (version === loadVersion.current) setLoading(false);
     }
-  }, [mediaType, id]);
+  }, [mediaType, id, isSupportedMediaType]);
 
   useEffect(() => {
     void load();
