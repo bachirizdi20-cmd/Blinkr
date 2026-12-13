@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
   backdrop: { height: 190, backgroundColor: colors.surface, overflow: 'hidden' },
   topBar: { flexDirection: 'row-reverse', justifyContent: 'flex-start', paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
   errorTopBar: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.sm },
-  iconButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  iconButton: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(10,13,18,0.6)' },
   scroll: { flex: 1, minHeight: 0, width: '100%' },
   content: { flexGrow: 1, padding: spacing.lg, paddingBottom: spacing.xl * 2 },
   hero: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: spacing.md },
