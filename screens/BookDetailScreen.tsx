@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import AppRefreshControl from '../components/AppRefreshControl';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -18,7 +20,7 @@ import BookCard from '../components/BookCard';
 import DetailActionBar from '../components/DetailActionBar';
 import FiveStarRating from '../components/FiveStarRating';
 import ContentDetailHero from '../components/ContentDetailHero';
-import LoadingView from '../components/LoadingView';
+import { ContentDetailSkeleton } from '../components/Skeleton';
 import { readPersistentCache, writePersistentCache } from '../lib/persistent-cache';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
@@ -117,10 +119,10 @@ export default function BookDetailScreen() {
   });
 
   if (!validWorkId) return <SafeAreaView style={styles.safe}><ApiErrorState message="معرّف الكتاب غير صالح. أعد فتحه من القائمة." onRetry={() => navigation.goBack()} /></SafeAreaView>;
-  if (detailQuery.isLoading && !fallbackBook) return <LoadingView />;
+  if (detailQuery.isLoading) return <ContentDetailSkeleton kind="book" />;
 
   if (detailQuery.isError && !fallbackBook) {
-    return <SafeAreaView style={styles.safe}><View style={styles.topBar}><Pressable onPress={() => navigation.goBack()} style={styles.iconButton}><Ionicons name="chevron-back" size={22} color={colors.text} /></Pressable></View><ApiErrorState message="تعذر تحميل تفاصيل الكتاب من Hardcover." onRetry={() => void detailQuery.refetch()} /></SafeAreaView>;
+    return <SafeAreaView style={styles.safe}><View style={styles.errorTopBar}><Pressable onPress={() => navigation.goBack()} style={styles.iconButton} accessibilityLabel="رجوع"><Ionicons name="chevron-back" size={22} color={colors.text} /></Pressable></View><ApiErrorState message="تعذر تحميل تفاصيل الكتاب من Hardcover." onRetry={() => void detailQuery.refetch()} /></SafeAreaView>;
   }
 
   const info = [
@@ -130,13 +132,15 @@ export default function BookDetailScreen() {
   ].filter(Boolean);
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <View style={styles.topBar}>
-        <Pressable onPress={() => navigation.goBack()} style={styles.iconButton} accessibilityLabel="رجوع"><Ionicons name="chevron-back" size={22} color={colors.text} /></Pressable>
-        <Text style={styles.topTitle}>تفاصيل الكتاب</Text>
-        <Pressable onPress={() => navigation.navigate('People', { shareMedia: { mediaType: 'book', mediaId: workId, mediaSource, title: book.title, posterPath: book.coverUrl, rating, overview: book.description } })} style={styles.iconButton} accessibilityLabel="مشاركة الكتاب"><Ionicons name="share-social-outline" size={19} color={colors.text} /></Pressable>
-      </View>
+    <SafeAreaView style={styles.safe} edges={['bottom']}>
       <ScrollView style={styles.scroll} refreshControl={<AppRefreshControl />} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <View style={styles.backdrop}>
+          {book.coverUrl ? <Image source={{ uri: book.coverUrl }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={8} /> : null}
+          <LinearGradient colors={['rgba(6,8,11,0.28)', 'rgba(6,8,11,0.58)', colors.bg]} style={StyleSheet.absoluteFill} />
+          <SafeAreaView edges={['top']} style={styles.topBar}>
+            <Pressable onPress={() => navigation.goBack()} style={styles.iconButton} accessibilityLabel="رجوع"><Ionicons name="chevron-back" size={22} color={colors.text} /></Pressable>
+          </SafeAreaView>
+        </View>
         <ContentDetailHero
           title={book.title}
           imageUri={book.coverUrl}
@@ -182,8 +186,9 @@ export default function BookDetailScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  topBar: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
-  topTitle: { flex: 1, textAlign: 'center', color: colors.text, fontSize: fontSizes.md, fontWeight: '800' },
+  backdrop: { height: 190, backgroundColor: colors.surface, overflow: 'hidden' },
+  topBar: { flexDirection: 'row-reverse', justifyContent: 'flex-start', paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
+  errorTopBar: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.sm },
   iconButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   scroll: { flex: 1, minHeight: 0, width: '100%' },
   content: { flexGrow: 1, padding: spacing.lg, paddingBottom: spacing.xl * 2 },
