@@ -43,4 +43,26 @@ describe('Hardcover book utilities', () => {
       sourceUrl: 'https://hardcover.app/books/detail-title',
     });
   });
+
+  it('combines ID-scoped cached fields with the latest card payload', () => {
+    const result = mergeBookDetails(17, {
+      title: 'Cached title',
+      authorNames: ['Cached author'],
+      description: 'Cached description',
+      pageCount: 240,
+    }, {
+      title: 'Current card title',
+      authorNames: [],
+      coverUrl: 'https://images.example.com/current.jpg',
+    });
+    expect(result).toMatchObject({
+      workId: 17,
+      title: 'Current card title',
+      authorNames: ['Cached author'],
+      description: 'Cached description',
+      pageCount: 240,
+      coverUrl: 'https://images.example.com/current.jpg',
+    });
+  });
+
 });
