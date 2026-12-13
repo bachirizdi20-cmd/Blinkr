@@ -38,7 +38,7 @@ function ProfileStackScreen() {
 export default function RootTabNavigator() {
   const insets = useSafeAreaInsets();
   const bottomInset = Math.min(Math.max(insets.bottom, Platform.OS === 'web' ? 6 : 4), 14);
-  const tabBarHeight = 52 + bottomInset;
+  const tabBarHeight = 46 + bottomInset;
   const { user } = useAuth();
   const conversationsQuery = trpc.social.conversations.useQuery(undefined, { enabled: Boolean(user), retry: 1, refetchInterval: 5000 });
   const totalUnread = conversationsQuery.data?.reduce((total, conversation) => total + conversation.unreadCount, 0) ?? 0;
@@ -56,26 +56,27 @@ export default function RootTabNavigator() {
           height: tabBarHeight,
           paddingBottom: bottomInset,
           paddingTop: 0,
+          margin: 0,
           elevation: 8,
         },
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textDim,
         tabBarShowLabel: false,
-        tabBarIconStyle: { marginTop: 0 },
-        tabBarItemStyle: { paddingVertical: 0 },
+        tabBarIconStyle: { margin: 0, padding: 0 },
+        tabBarItemStyle: { paddingVertical: 0, paddingHorizontal: 0, justifyContent: 'center', alignItems: 'center' },
         tabBarHideOnKeyboard: true,
       }}
     >
       <Tab.Screen
         name="Home"
-        options={{ title: 'الرئيسية', tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'home' : 'home-outline'} size={21} color={color} /> }}
+        options={{ title: 'الرئيسية', tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'home' : 'home-outline'} size={20} color={color} /> }}
         component={HomeStackScreen}
       />
       <Tab.Screen
         name="Chats"
         options={{
           title: 'المحادثات',
-          tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'chatbubbles' : 'chatbubbles-outline'} size={22} color={color} />,
+          tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'chatbubbles' : 'chatbubbles-outline'} size={20} color={color} />,
           tabBarBadge: totalUnread > 0 ? totalUnread : undefined,
           tabBarBadgeStyle: { backgroundColor: colors.danger, color: '#fff', fontSize: 10, minWidth: 16, height: 16, lineHeight: 16 },
         }}
@@ -85,7 +86,7 @@ export default function RootTabNavigator() {
         name="Create"
         options={{
           title: 'إنشاء',
-          tabBarIcon: () => <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent, marginTop: -2, borderWidth: 2, borderColor: colors.bgElevated }}><Ionicons name="add" size={21} color={colors.bg} /></View>,
+          tabBarIcon: () => <View style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent, marginTop: -2, borderWidth: 2, borderColor: colors.bgElevated }}><Ionicons name="add" size={19} color={colors.bg} /></View>,
         }}
         component={CreateStackScreen}
       />
