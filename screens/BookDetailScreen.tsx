@@ -119,7 +119,8 @@ export default function BookDetailScreen() {
   });
 
   if (!validWorkId) return <SafeAreaView style={styles.safe}><ApiErrorState message="معرّف الكتاب غير صالح. أعد فتحه من القائمة." onRetry={() => navigation.goBack()} /></SafeAreaView>;
-  if (detailQuery.isLoading) return <ContentDetailSkeleton kind="book" />;
+  // Render the card payload immediately; use the full skeleton only when no usable book data exists yet.
+  if (detailQuery.isLoading && !fallbackBook) return <ContentDetailSkeleton kind="book" />;
 
   if (detailQuery.isError && !fallbackBook) {
     return <SafeAreaView style={styles.safe}><View style={styles.errorTopBar}><Pressable onPress={() => navigation.goBack()} style={styles.iconButton} accessibilityLabel="رجوع"><Ionicons name="chevron-back" size={22} color={colors.text} /></Pressable></View><ApiErrorState message="تعذر تحميل تفاصيل الكتاب من Hardcover." onRetry={() => void detailQuery.refetch()} /></SafeAreaView>;
