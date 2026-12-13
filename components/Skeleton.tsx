@@ -242,9 +242,7 @@ export function ContentDetailSkeleton({ kind }: { kind: 'book' | 'comic' }) {
   const isBook = kind === 'book';
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }} accessibilityLabel={isBook ? 'Loading book details' : 'Loading comic details'}>
-      <View style={{ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-        <Skeleton width={40} height={40} radiusValue={20} />
-        <Skeleton width={isBook ? 112 : 118} height={16} />
+      <View style={{ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'flex-start', paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm }}>
         <Skeleton width={40} height={40} radiusValue={20} />
       </View>
       <View style={{ flex: 1 }}>
