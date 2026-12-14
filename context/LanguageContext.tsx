@@ -473,7 +473,23 @@ const uiPhrases: Record<string, Record<string, string>> = {
     "مساحتك في Blinkr": "Your space on Blinkr",
     "أحدث مراجعاتك": "Your latest reviews",
     "قائمة المشاهدة والقراءة": "Watch & read list",
-    "قائمة القراءة فارغة": "Your reading list is empty"
+    "قائمة القراءة فارغة": "Your reading list is empty",
+    "أنشئ مراجعة": "Create a review",
+    "إضافة مراجعة": "Add review",
+    "عنوان بلا اسم": "Untitled",
+    "قائمة المشاهدة": "Watchlist",
+    "تمت مشاهدته": "Watched",
+    "سنة النشر": "Publication year",
+    "صفحة": "pages",
+    "تفاصيل الفيلم": "Movie details",
+    "تفاصيل المسلسل": "TV show details",
+    "عرض المصدر على Hardcover": "View source on Hardcover",
+    "إعدادات الحساب": "Account settings",
+    "الحساب والإعدادات": "Account & settings",
+    "لا توجد عناوين محفوظة": "No saved titles",
+    "أضف فيلمًا أو مسلسلًا أو كتابًا للعودة إليه لاحقًا.": "Add a movie, TV show or book to revisit later.",
+    "لا يوجد سجل مكتمل بعد": "No completed items yet",
+    "سجّل فيلمًا أو مسلسلًا أو كتابًا بعد مشاهدته أو قراءته.": "Log a movie, TV show or book after watching or reading it."
   },
   "fr": {
     "الرائج اليوم": "Tendances du jour",
@@ -592,7 +608,23 @@ const uiPhrases: Record<string, Record<string, string>> = {
     "مساحتك في Blinkr": "Votre espace sur Blinkr",
     "أحدث مراجعاتك": "Vos derniers avis",
     "قائمة المشاهدة والقراءة": "Liste à voir et à lire",
-    "قائمة القراءة فارغة": "Votre liste de lecture est vide"
+    "قائمة القراءة فارغة": "Votre liste de lecture est vide",
+    "أنشئ مراجعة": "Créer un avis",
+    "إضافة مراجعة": "Ajouter un avis",
+    "عنوان بلا اسم": "Sans titre",
+    "قائمة المشاهدة": "Liste à regarder",
+    "تمت مشاهدته": "Vu",
+    "سنة النشر": "Année de publication",
+    "صفحة": "pages",
+    "تفاصيل الفيلم": "Détails du film",
+    "تفاصيل المسلسل": "Détails de la série",
+    "عرض المصدر على Hardcover": "Voir la source sur Hardcover",
+    "إعدادات الحساب": "Paramètres du compte",
+    "الحساب والإعدادات": "Compte et paramètres",
+    "لا توجد عناوين محفوظة": "Aucun titre enregistré",
+    "أضف فيلمًا أو مسلسلًا أو كتابًا للعودة إليه لاحقًا.": "Ajoutez un film, une série ou un livre pour y revenir plus tard.",
+    "لا يوجد سجل مكتمل بعد": "Aucun élément terminé pour le moment",
+    "سجّل فيلمًا أو مسلسلًا أو كتابًا بعد مشاهدته أو قراءته.": "Enregistrez un film, une série ou un livre après l’avoir vu ou lu."
   },
   "es": {
     "الرائج اليوم": "Tendencias de hoy",
@@ -711,7 +743,23 @@ const uiPhrases: Record<string, Record<string, string>> = {
     "مساحتك في Blinkr": "Tu espacio en Blinkr",
     "أحدث مراجعاتك": "Tus últimas reseñas",
     "قائمة المشاهدة والقراءة": "Lista para ver y leer",
-    "قائمة القراءة فارغة": "Tu lista de lectura está vacía"
+    "قائمة القراءة فارغة": "Tu lista de lectura está vacía",
+    "أنشئ مراجعة": "Crear una reseña",
+    "إضافة مراجعة": "Añadir reseña",
+    "عنوان بلا اسم": "Sin título",
+    "قائمة المشاهدة": "Lista para ver",
+    "تمت مشاهدته": "Vista",
+    "سنة النشر": "Año de publicación",
+    "صفحة": "páginas",
+    "تفاصيل الفيلم": "Detalles de la película",
+    "تفاصيل المسلسل": "Detalles de la serie",
+    "عرض المصدر على Hardcover": "Ver fuente en Hardcover",
+    "إعدادات الحساب": "Configuración de cuenta",
+    "الحساب والإعدادات": "Cuenta y ajustes",
+    "لا توجد عناوين محفوظة": "No hay títulos guardados",
+    "أضف فيلمًا أو مسلسلًا أو كتابًا للعودة إليه لاحقًا.": "Añade una película, serie o libro para volver más tarde.",
+    "لا يوجد سجل مكتمل بعد": "Aún no hay elementos completados",
+    "سجّل فيلمًا أو مسلسلًا أو كتابًا بعد مشاهدته أو قراءته.": "Registra una película, serie o libro después de verlo o leerlo."
   },
   "pt": {
     "الرائج اليوم": "Em alta hoje",
@@ -830,7 +878,23 @@ const uiPhrases: Record<string, Record<string, string>> = {
     "مساحتك في Blinkr": "Seu espaço no Blinkr",
     "أحدث مراجعاتك": "Suas avaliações recentes",
     "قائمة المشاهدة والقراءة": "Lista para assistir e ler",
-    "قائمة القراءة فارغة": "Sua lista de leitura está vazia"
+    "قائمة القراءة فارغة": "Sua lista de leitura está vazia",
+    "أنشئ مراجعة": "Criar uma avaliação",
+    "إضافة مراجعة": "Adicionar avaliação",
+    "عنوان بلا اسم": "Sem título",
+    "قائمة المشاهدة": "Lista para assistir",
+    "تمت مشاهدته": "Assistido",
+    "سنة النشر": "Ano de publicação",
+    "صفحة": "páginas",
+    "تفاصيل الفيلم": "Detalhes do filme",
+    "تفاصيل المسلسل": "Detalhes da série",
+    "عرض المصدر على Hardcover": "Ver fonte no Hardcover",
+    "إعدادات الحساب": "Configurações da conta",
+    "الحساب والإعدادات": "Conta e configurações",
+    "لا توجد عناوين محفوظة": "Nenhum título salvo",
+    "أضف فيلمًا أو مسلسلًا أو كتابًا للعودة إليه لاحقًا.": "Adicione um filme, série ou livro para consultar depois.",
+    "لا يوجد سجل مكتمل بعد": "Ainda não há itens concluídos",
+    "سجّل فيلمًا أو مسلسلًا أو كتابًا بعد مشاهدته أو قراءته.": "Registre um filme, série ou livro depois de assistir ou ler."
   },
   "de": {
     "الرائج اليوم": "Jetzt im Trend",
@@ -949,7 +1013,23 @@ const uiPhrases: Record<string, Record<string, string>> = {
     "مساحتك في Blinkr": "Dein Bereich auf Blinkr",
     "أحدث مراجعاتك": "Deine neuesten Bewertungen",
     "قائمة المشاهدة والقراءة": "Merkliste zum Ansehen und Lesen",
-    "قائمة القراءة فارغة": "Deine Leseliste ist leer"
+    "قائمة القراءة فارغة": "Deine Leseliste ist leer",
+    "أنشئ مراجعة": "Eine Bewertung erstellen",
+    "إضافة مراجعة": "Bewertung hinzufügen",
+    "عنوان بلا اسم": "Ohne Titel",
+    "قائمة المشاهدة": "Merkliste",
+    "تمت مشاهدته": "Angesehen",
+    "سنة النشر": "Erscheinungsjahr",
+    "صفحة": "Seiten",
+    "تفاصيل الفيلم": "Filmdetails",
+    "تفاصيل المسلسل": "Seriendetails",
+    "عرض المصدر على Hardcover": "Quelle auf Hardcover ansehen",
+    "إعدادات الحساب": "Kontoeinstellungen",
+    "الحساب والإعدادات": "Konto & Einstellungen",
+    "لا توجد عناوين محفوظة": "Keine gespeicherten Titel",
+    "أضف فيلمًا أو مسلسلًا أو كتابًا للعودة إليه لاحقًا.": "Füge einen Film, eine Serie oder ein Buch hinzu, um später darauf zurückzukommen.",
+    "لا يوجد سجل مكتمل بعد": "Noch keine abgeschlossenen Einträge",
+    "سجّل فيلمًا أو مسلسلًا أو كتابًا بعد مشاهدته أو قراءته.": "Trage einen Film, eine Serie oder ein Buch ein, nachdem du es gesehen oder gelesen hast."
   }
 };
 
@@ -1003,5 +1083,5 @@ export function useLanguage() {
 }
 
 export function hasInterfaceTranslation(language: LanguageCode) {
-  return Boolean(dictionaries[language]);
+  return language === 'ar';
 }
