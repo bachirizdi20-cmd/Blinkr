@@ -26,9 +26,9 @@ export default function SettingsScreen() {
   const sendVerification = async () => {
     try {
       await requestVerification.mutateAsync();
-      Alert.alert('تم إرسال رسالة التحقق', 'افتح بريدك الإلكتروني واتبع رابط التحقق.');
+      Alert.alert(t('تم إرسال رسالة التحقق'), t('افتح بريدك الإلكتروني واتبع رابط التحقق.'));
     } catch {
-      Alert.alert('تعذّر إرسال الرسالة', 'حاول مرة أخرى لاحقًا.');
+      Alert.alert(t('تعذّر إرسال الرسالة'), t('حاول مرة أخرى لاحقًا.'));
     }
   };
 
@@ -46,14 +46,14 @@ export default function SettingsScreen() {
         <View style={styles.accountCard}>
           <View style={styles.accountIcon}><Ionicons name="person-outline" size={21} color={colors.accent} /></View>
           <View style={styles.accountCopy}>
-            <Text style={styles.accountName}>{user?.name || 'حساب Blinkr'}</Text>
-            <Text style={styles.accountEmail}>{user?.email || 'لا يوجد بريد إلكتروني'}</Text>
+            <Text style={styles.accountName}>{user?.name || t('حساب Blinkr')}</Text>
+            <Text style={styles.accountEmail}>{user?.email || t('لا يوجد بريد إلكتروني')}</Text>
           </View>
         </View>
         {user?.email && !emailVerified ? (
           <Pressable style={styles.verifyRow} onPress={sendVerification} disabled={requestVerification.isPending}>
             {requestVerification.isPending ? <ActivityIndicator size="small" color={colors.accent} /> : <Ionicons name="mail-outline" size={20} color={colors.accent} />}
-            <Text style={styles.verifyText}>{requestVerification.isPending ? 'جارٍ إرسال الرابط…' : 'إرسال رابط التحقق إلى البريد'}</Text>
+            <Text style={styles.verifyText}>{requestVerification.isPending ? t('جارٍ إرسال الرابط…') : t('إرسال رابط التحقق إلى البريد')}</Text>
             <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
           </Pressable>
         ) : null}
