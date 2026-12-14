@@ -103,7 +103,7 @@ function FieldError({ message }: { message?: string }) {
 }
 
 export function AuthPanel({ onAuthenticated }: Props) {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const [mode, setMode] = React.useState<AuthMode>("login");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -334,7 +334,7 @@ export function AuthPanel({ onAuthenticated }: Props) {
 
   const isForgot = mode === "forgot";
   const isRegister = mode === "register";
-  const submitLabel = isRegister ? "إنشاء حساب" : isForgot ? "إرسال رابط الاستعادة" : "تسجيل الدخول";
+  const submitLabel = isRegister ? t('authSubmitRegister') : isForgot ? t('authSubmitForgot') : t('authSubmitLogin');
 
   return (
     <View style={styles.container}>
@@ -344,27 +344,27 @@ export function AuthPanel({ onAuthenticated }: Props) {
         </View>
         <View style={styles.brandCopy}>
           <Text style={styles.brandName}>Blinkr</Text>
-          <Text style={styles.brandTagline}>اكتشف • قيّم • شارك</Text>
+          <Text style={styles.brandTagline}>{t('authTagline')}</Text>
         </View>
       </View>
-      <Text style={styles.modeTitle}>{isRegister ? "إنشاء حساب" : isForgot ? "استعادة كلمة المرور" : "تسجيل الدخول"}</Text>
+      <Text style={styles.modeTitle}>{isRegister ? t('authRegister') : isForgot ? t('authForgot') : t('authLogin')}</Text>
       <Text style={styles.modeSubtitle}>
         {isForgot
-          ? "أدخل بريدك الإلكتروني وسنرسل لك رابطًا آمنًا لإعادة تعيين كلمة المرور."
+          ? t('authForgotSubtitle')
           : isRegister
-            ? "أنشئ حسابك وابدأ بمشاركة عالمك السينمائي."
-            : "أدخل بيانات حسابك للمتابعة إلى Blinkr."}
+            ? t('authRegisterSubtitle')
+            : t('authLoginSubtitle')}
       </Text>
 
 
 
       {isRegister ? <>
-        <Text style={styles.label}>الاسم</Text>
+        <Text style={styles.label}>{t('authName')}</Text>
         <AuthTextInput
           ref={nameRef}
           value={name}
           onChangeText={(value) => { setName(value); setFieldErrors((current) => ({ ...current, name: undefined })); }}
-          placeholder="اكتب اسمك"
+          placeholder={t('authNamePlaceholder')}
           placeholderTextColor={colors.textFaint}
           autoCapitalize="words"
           autoCorrect={false}
@@ -374,14 +374,14 @@ export function AuthPanel({ onAuthenticated }: Props) {
           blurOnSubmit={false}
           onSubmitEditing={() => emailRef.current?.focus()}
           maxLength={80}
-          accessibilityLabel="الاسم"
+          accessibilityLabel={t('authName')}
           style={[styles.input, styles.rtlInput, fieldErrors.name && styles.inputInvalid]}
           editable={!busy}
         />
         <FieldError message={fieldErrors.name} />
       </> : null}
 
-      <Text style={styles.label}>البريد الإلكتروني</Text>
+      <Text style={styles.label}>{t('authEmail')}</Text>
       <AuthTextInput
         ref={emailRef}
         value={email}
@@ -396,7 +396,7 @@ export function AuthPanel({ onAuthenticated }: Props) {
         returnKeyType={isForgot ? "go" : "next"}
         blurOnSubmit={false}
         onSubmitEditing={() => isForgot ? submit() : passwordRef.current?.focus()}
-        accessibilityLabel="البريد الإلكتروني"
+        accessibilityLabel={t('authEmail')}
         style={[styles.input, styles.ltrInput, fieldErrors.email && styles.inputInvalid]}
         editable={!busy}
       />
@@ -404,9 +404,9 @@ export function AuthPanel({ onAuthenticated }: Props) {
 
       {!isForgot ? <>
         <View style={styles.passwordLabelRow}>
-          <Text style={styles.label}>كلمة المرور</Text>
+          <Text style={styles.label}>{t('authPassword')}</Text>
           {!isRegister ? <Pressable onPress={() => changeMode("forgot")} disabled={busy} hitSlop={8}>
-            <Text style={styles.forgotLink}>نسيت كلمة المرور؟</Text>
+            <Text style={styles.forgotLink}>{t('authForgotLink')}</Text>
           </Pressable> : null}
         </View>
         <View style={[styles.passwordRow, fieldErrors.password && styles.inputInvalid]}>
@@ -414,7 +414,7 @@ export function AuthPanel({ onAuthenticated }: Props) {
             ref={passwordRef}
             value={password}
             onChangeText={(value) => { setPassword(value); setFieldErrors((current) => ({ ...current, password: undefined })); }}
-            placeholder="8 أحرف على الأقل"
+            placeholder={t('authPasswordPlaceholder')}
             placeholderTextColor={colors.textFaint}
             secureTextEntry={!showPassword}
             autoCapitalize="none"
@@ -424,7 +424,7 @@ export function AuthPanel({ onAuthenticated }: Props) {
             returnKeyType={isRegister ? "next" : "go"}
             blurOnSubmit={false}
             onSubmitEditing={() => isRegister ? confirmPasswordRef.current?.focus() : submit()}
-            accessibilityLabel="كلمة المرور"
+            accessibilityLabel={t('authPassword')}
             style={[styles.passwordInput, styles.ltrInput]}
             editable={!busy}
           />
@@ -441,13 +441,13 @@ export function AuthPanel({ onAuthenticated }: Props) {
         <FieldError message={fieldErrors.password} />
 
         {isRegister ? <>
-          <Text style={styles.label}>تأكيد كلمة المرور</Text>
+          <Text style={styles.label}>{t('authConfirmPassword')}</Text>
           <View style={[styles.passwordRow, fieldErrors.confirmPassword && styles.inputInvalid]}>
             <AuthTextInput
               ref={confirmPasswordRef}
               value={confirmPassword}
               onChangeText={(value) => { setConfirmPassword(value); setFieldErrors((current) => ({ ...current, confirmPassword: undefined })); }}
-              placeholder="أعد كتابة كلمة المرور"
+              placeholder={t('authConfirmPlaceholder')}
               placeholderTextColor={colors.textFaint}
               secureTextEntry={!showConfirmPassword}
               autoCapitalize="none"
@@ -456,7 +456,7 @@ export function AuthPanel({ onAuthenticated }: Props) {
               textContentType="newPassword"
               returnKeyType="go"
               onSubmitEditing={submit}
-              accessibilityLabel="تأكيد كلمة المرور"
+              accessibilityLabel={t('authConfirmPassword')}
               style={[styles.passwordInput, styles.ltrInput]}
               editable={!busy}
             />
@@ -502,7 +502,7 @@ export function AuthPanel({ onAuthenticated }: Props) {
       {!isForgot ? <>
         <View style={styles.socialDivider}>
           <View style={styles.socialDividerLine} />
-          <Text style={styles.socialDividerText}>أو</Text>
+          <Text style={styles.socialDividerText}>{t('authOr')}</Text>
           <View style={styles.socialDividerLine} />
         </View>
         <View style={styles.socialButtons}>
@@ -514,16 +514,16 @@ export function AuthPanel({ onAuthenticated }: Props) {
             accessibilityLabel={isRegister ? "إنشاء حساب باستخدام Google" : "تسجيل الدخول باستخدام Google"}
           >
             {isGoogleSubmitting ? <ActivityIndicator size="small" color="#4285F4" /> : <GoogleGMark />}
-            <Text style={styles.socialButtonText}>{isGoogleSubmitting ? "جارٍ إكمال تسجيل Google…" : "المتابعة باستخدام Google"}</Text>
+            <Text style={styles.socialButtonText}>{isGoogleSubmitting ? t('authGoogleBusy') : t('authGoogle')}</Text>
           </Pressable>
         </View>
       </> : null}
 
-      {isForgot ? <Pressable onPress={() => changeMode("login")} disabled={busy} style={styles.switch}><Text style={styles.switchText}>العودة إلى تسجيل الدخول</Text></Pressable> : null}
+      {isForgot ? <Pressable onPress={() => changeMode("login")} disabled={busy} style={styles.switch}><Text style={styles.switchText}>{t('authBackLogin')}</Text></Pressable> : null}
       <Pressable onPress={() => changeMode(isRegister ? "login" : "register")} disabled={busy} style={[styles.switch, styles.modeSwitch]}>
-        <Text style={styles.switchText}>{isRegister ? "لديك حساب بالفعل؟ سجّل الدخول" : "مستخدم جديد؟ أنشئ حسابًا"}</Text>
+        <Text style={styles.switchText}>{isRegister ? t('authSwitchLogin') : t('authSwitchRegister')}</Text>
       </Pressable>
-      {!isForgot ? <Text style={styles.passwordHint}>كلمة المرور يجب أن تحتوي على 8 أحرف على الأقل.</Text> : null}
+      {!isForgot ? <Text style={styles.passwordHint}>{t('authPasswordHint')}</Text> : null}
     </View>
   );
 }
