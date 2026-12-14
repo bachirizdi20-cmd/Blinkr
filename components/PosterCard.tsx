@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Image } from './AppImage';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -22,12 +22,17 @@ interface Props {
   width?: number;
   uniform?: boolean;
   showMetadata?: boolean;
+  onImageSettled?: () => void;
 }
 
-export default function PosterCard({ item, onPress, width, uniform = false, showMetadata = true }: Props) {
+export default function PosterCard({ item, onPress, width, uniform = false, showMetadata = true, onImageSettled }: Props) {
   const cardWidth = width ?? 108;
   const uri = catalogPosterUrl(item.mediaType, item.posterPath, 'w342');
   const year = item.date ? item.date.slice(0, 4) : '';
+
+  useEffect(() => {
+    if (!uri) onImageSettled?.();
+  }, [uri, onImageSettled]);
 
   return (
     <Pressable
@@ -38,7 +43,7 @@ export default function PosterCard({ item, onPress, width, uniform = false, show
     >
       <View style={[styles.posterWrap, { width: cardWidth, height: cardWidth * 1.5 }]}>
         {uri ? (
-          <Image source={{ uri }} style={styles.poster} contentFit="cover" transition={150} cachePolicy="memory-disk" />
+          <Image source={{ uri }} style={styles.poster} contentFit="cover" transition={150} cachePolicy="memory-disk" onLoad={onImageSettled} onError={onImageSettled} />
         ) : (
           <View style={[styles.poster, styles.posterFallback]}>
             <Ionicons name={item.mediaType === 'book' ? 'book-outline' : 'film-outline'} size={28} color={colors.textFaint} />
