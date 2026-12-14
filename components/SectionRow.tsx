@@ -29,7 +29,7 @@ export default function SectionRow({ title, subtitle, data, loading, onSeeAll, o
         <PosterSkeletonRow count={4} />
       ) : (
         <View style={styles.grid}>
-          {data.map((item) => (
+          {data.slice(0, 4).map((item) => (
             <View key={`${item.mediaType}-${item.id}`} style={{ width: cardWidth }}>
               <PosterCard item={item} onPress={() => onItemPress(item)} width={cardWidth} />
             </View>
