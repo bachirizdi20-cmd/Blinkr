@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
-import { Image } from 'expo-image';
+import { Image } from './AppImage';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { catalogPosterUrl } from '../lib/catalog-navigation';
 import { colors, radius, fontSizes, spacing } from '../lib/theme';
