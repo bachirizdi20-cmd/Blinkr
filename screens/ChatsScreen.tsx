@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useLanguage } from '../context/LanguageContext';
 import { View, Text, StyleSheet, FlatList, Pressable, TextInput, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -18,6 +19,7 @@ import { ChatListSkeleton } from '../components/Skeleton';
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 
 export default function ChatsScreen() {
+  const { t } = useLanguage();
   const navigation = useNavigation<Nav>();
   const { user: authUser } = useAuth();
   const remoteUsersQuery = trpc.social.users.useQuery({ query: '' }, { enabled: Boolean(authUser), retry: 1 });
@@ -90,7 +92,7 @@ export default function ChatsScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.header}>
-        <Text style={styles.title}>المحادثات</Text>
+        <Text style={styles.title}>{t("المحادثات")}</Text>
         <Pressable style={styles.peopleBtn} onPress={() => navigation.navigate('People')}>
           <Ionicons name="person-add-outline" size={20} color={colors.text} />
         </Pressable>
@@ -100,7 +102,7 @@ export default function ChatsScreen() {
         <Ionicons name="search" size={16} color={colors.textFaint} />
         <TextInput
           style={styles.searchInput}
-          placeholder="ابحث عن الأشخاص"
+          placeholder={t("ابحث عن الأشخاص")}
           placeholderTextColor={colors.textFaint}
           value={query}
           onChangeText={setQuery}
@@ -123,7 +125,7 @@ export default function ChatsScreen() {
           <View>
             {newFollowers.length > 0 && !q && (
               <View style={styles.section}>
-                <Text style={styles.sectionTitle}>متابعون جدد</Text>
+                <Text style={styles.sectionTitle}>{t("متابعون جدد")}</Text>
                 <FlatList
                   data={newFollowers}
                   horizontal
@@ -135,7 +137,7 @@ export default function ChatsScreen() {
                       <UserAvatar name={item.displayName} color={item.avatarColor} size={56} ring />
                       <Text numberOfLines={1} style={styles.followerName}>{item.displayName}</Text>
                       <View style={styles.followBackBadge}>
-                        <Text style={styles.followBackText}>متابعة بالمثل</Text>
+                        <Text style={styles.followBackText}>{t("متابعة بالمثل")}</Text>
                       </View>
                     </Pressable>
                   )}
@@ -145,7 +147,7 @@ export default function ChatsScreen() {
 
             {filteredStartable.length > 0 && (
               <View style={styles.section}>
-                <Text style={styles.sectionTitle}>ابدأ محادثة</Text>
+                <Text style={styles.sectionTitle}>{t("ابدأ محادثة")}</Text>
                 <FlatList
                   data={filteredStartable}
                   horizontal
@@ -162,15 +164,15 @@ export default function ChatsScreen() {
               </View>
             )}
 
-            {filteredRows.length > 0 && <Text style={[styles.sectionTitle, { marginBottom: spacing.sm }]}>الرسائل</Text>}
+            {filteredRows.length > 0 && <Text style={[styles.sectionTitle, { marginBottom: spacing.sm }]}>{t("الرسائل")}</Text>}
           </View>
         }
         ListEmptyComponent={
           conversationsQuery.isLoading || remoteUsersQuery.isLoading ? <ChatListSkeleton /> : newFollowers.length === 0 && filteredStartable.length === 0 ? (
             <EmptyState
               icon="chatbubbles-outline"
-              title="لا توجد محادثات بعد"
-              message="تابع أشخاصًا من صفحة الاستكشاف لبدء محادثات حول ما تشاهده."
+              title={t("لا توجد محادثات بعد")}
+              message={t("تابع أشخاصًا من صفحة الاستكشاف لبدء محادثات حول ما تشاهده.")}
             />
           ) : null
         }
