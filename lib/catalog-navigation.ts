@@ -1,6 +1,6 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { ContentStackParamList } from "../navigation/types";
-import type { ReviewMediaType } from "../types/tmdb";
+import type { ReviewMediaType, NormalizedItem } from "../types/tmdb";
 import type { BookSummary } from "../types/books";
 import type { ComicSummary } from "../types/comics";
 import { posterUrl } from "./tmdb";
@@ -24,6 +24,13 @@ export interface CatalogItemLink {
   posterPath?: string | null;
   date?: string | null;
   voteAverage?: number | null;
+  voteCount?: number | null;
+  overview?: string | null;
+  backdropPath?: string | null;
+  genreIds?: number[];
+  originalLanguage?: string | null;
+  isAnime?: boolean;
+  popularity?: number | null;
   book?: Partial<BookSummary>;
   comic?: Partial<ComicSummary>;
 }
@@ -45,5 +52,20 @@ export function openCatalogItem(
     return;
   }
 
-  navigation.navigate("Detail", { mediaType: item.mediaType, id: item.mediaId });
+  const fallback: Partial<NormalizedItem> = {
+    id: item.mediaId,
+    mediaType: item.mediaType,
+    title: item.title?.trim() || '',
+    overview: item.overview ?? '',
+    posterPath: item.posterPath ?? null,
+    backdropPath: item.backdropPath ?? null,
+    date: item.date ?? '',
+    voteAverage: Number.isFinite(item.voteAverage) ? Number(item.voteAverage) : 0,
+    voteCount: Number.isFinite(item.voteCount) ? Number(item.voteCount) : 0,
+    genreIds: Array.isArray(item.genreIds) ? item.genreIds : [],
+    originalLanguage: item.originalLanguage ?? '',
+    isAnime: item.isAnime ?? false,
+    popularity: Number.isFinite(item.popularity) ? Number(item.popularity) : 0,
+  };
+  navigation.navigate("Detail", { mediaType: item.mediaType, id: item.mediaId, ...(fallback.title ? { fallback } : {}) });
 }
