@@ -263,16 +263,23 @@ export default function HomeScreen() {
         <View style={styles.bookSection}>
           <View style={styles.bookSectionHeader}>
             <View><Text style={styles.bookSectionTitle}>الكتب الرائجة</Text></View>
-            <Pressable onPress={() => navigation.navigate('Search', { booksTrending: true })}><Text style={styles.bookSectionMore}>عرض الكل</Text></Pressable>
+            <Pressable style={styles.bookSectionMoreButton} onPress={() => navigation.navigate('Search', { booksTrending: true })}><Text style={styles.bookSectionMore}>عرض الكل</Text><Ionicons name="chevron-forward" size={14} color={colors.accent} /></Pressable>
           </View>
           {bookTrendingQuery.isLoading && bookItems.length === 0 ? <PosterSkeletonRow count={4} />
             : bookTrendingQuery.isError && bookItems.length === 0 ? <Pressable onPress={() => { void bookTrendingQuery.refetch(); }} style={styles.bookError}><Text style={styles.bookErrorText}>تعذر تحميل الكتب — اضغط لإعادة المحاولة.</Text></Pressable>
-            : <View style={styles.bookGrid}>
-                {bookItems.slice(0, 4).map((book) => (
-                  <BookCard key={`book-${book.workId}`} book={book} width={bookCardWidth} onPress={() => openCatalogItem(navigation, { mediaType: 'book', mediaId: book.workId, book, title: book.title, posterPath: book.coverUrl })} />
-                ))}
-                {bookItems.length === 0 ? <View style={styles.bookLoading}><Text style={styles.bookLoadingText}>لا توجد عناوين رائجة بأغلفة متاحة حاليًا.</Text></View> : null}
-              </View>}
+            : bookItems.length === 0 ? <View style={styles.bookLoading}><Text style={styles.bookLoadingText}>لا توجد عناوين رائجة بأغلفة متاحة حاليًا.</Text></View>
+            : <FlatList
+                horizontal
+                inverted
+                data={bookItems}
+                keyExtractor={(book) => `book-${book.workId}`}
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.bookCarouselContent}
+                ItemSeparatorComponent={() => <View style={{ width: spacing.sm }} />}
+                renderItem={({ item: book }) => (
+                  <BookCard book={book} width={bookCardWidth} onPress={() => openCatalogItem(navigation, { mediaType: 'book', mediaId: book.workId, book, title: book.title, posterPath: book.coverUrl })} />
+                )}
+              />}
         </View>
 
         <SectionRow
@@ -674,8 +681,9 @@ const styles = StyleSheet.create({
   bookSectionHeader: { paddingHorizontal: spacing.lg, marginBottom: spacing.sm, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   bookSectionTitle: { color: colors.text, fontSize: fontSizes.lg, fontWeight: '900' },
   bookSectionSubtitle: { color: colors.textFaint, fontSize: fontSizes.xs, marginTop: 3 },
+  bookSectionMoreButton: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   bookSectionMore: { color: colors.accent, fontSize: fontSizes.sm, fontWeight: '800' },
-  bookGrid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: spacing.lg, columnGap: spacing.sm, rowGap: spacing.md },
+  bookCarouselContent: { paddingHorizontal: spacing.lg },
   bookLoading: { height: 180, alignItems: 'center', justifyContent: 'center' },
   bookLoadingText: { color: colors.textFaint, fontSize: fontSizes.sm },
   bookError: { marginHorizontal: spacing.lg, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface },
