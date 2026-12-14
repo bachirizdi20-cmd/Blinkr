@@ -372,6 +372,7 @@ function FeedReviewCard({
     onOpenDetail: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void;
   onChanged: () => void;
 }) {
+  const { t } = useLanguage();
   const { review, username, displayName, avatarUrl, likeCount, commentCount, likedByMe } = row;
   const navigation = useNavigation<Nav>();
   const { user } = useAuth();
