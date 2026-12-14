@@ -11,6 +11,7 @@ type Props = { onDone?: () => void; firstLaunch?: boolean };
 
 export function LanguagePickerView({ onDone, firstLaunch = false }: Props) {
   const { language, setLanguage, t } = useLanguage();
+  const [selectedLanguage, setSelectedLanguage] = useState(language);
   const [query, setQuery] = useState('');
   const [saving, setSaving] = useState(false);
   const filtered = useMemo(() => {
@@ -26,7 +27,7 @@ export function LanguagePickerView({ onDone, firstLaunch = false }: Props) {
   const choose = async () => {
     setSaving(true);
     try {
-      await setLanguage(language);
+      await setLanguage(selectedLanguage);
       onDone?.();
     } finally {
       setSaving(false);
@@ -59,9 +60,9 @@ export function LanguagePickerView({ onDone, firstLaunch = false }: Props) {
       </View>
       <ScrollView style={styles.list} contentContainerStyle={styles.listContent} keyboardShouldPersistTaps="handled">
         {filtered.map((item) => {
-          const selected = language === item.code;
+          const selected = selectedLanguage === item.code;
           return (
-            <Pressable key={item.code} onPress={() => { void setLanguage(item.code); }} style={[styles.languageRow, selected && styles.languageRowSelected]}>
+            <Pressable key={item.code} onPress={() => setSelectedLanguage(item.code)} style={[styles.languageRow, selected && styles.languageRowSelected]}>
               <View style={styles.languageCopy}>
                 <Text style={styles.languageName}>{item.nativeName}</Text>
                 {item.name !== item.nativeName ? <Text style={styles.languageEnglish}>{item.name}</Text> : null}
@@ -76,7 +77,7 @@ export function LanguagePickerView({ onDone, firstLaunch = false }: Props) {
         {filtered.length === 0 ? <Text style={styles.empty}>{t('searchLanguage')}</Text> : null}
       </ScrollView>
       <View style={styles.footer}>
-        {!hasInterfaceTranslation(language) ? <Text style={styles.pendingText}>{t('translationPending')}</Text> : null}
+        {!hasInterfaceTranslation(selectedLanguage) ? <Text style={styles.pendingText}>{t('translationPending')}</Text> : null}
         <Pressable onPress={() => void choose()} disabled={saving} style={({ pressed }) => [styles.continueButton, pressed && styles.pressed, saving && styles.disabled]}>
           {saving ? <ActivityIndicator color={colors.bg} /> : <Text style={styles.continueText}>{t('continue')}</Text>}
         </Pressable>
