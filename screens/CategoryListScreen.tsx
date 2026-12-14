@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import AppRefreshControl from '../components/AppRefreshControl';
-import { View, StyleSheet, FlatList, Dimensions } from 'react-native';
+import { View, StyleSheet, FlatList, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -17,14 +17,14 @@ import { PosterGridSkeleton } from '../components/Skeleton';
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 type RouteT = RouteProp<ContentStackParamList, 'CategoryList'>;
 
-const { width } = Dimensions.get('window');
 const NUM_COLUMNS = 3;
 const GUTTER = spacing.md;
-const CARD_WIDTH = (width - spacing.lg * 2 - GUTTER * (NUM_COLUMNS - 1)) / NUM_COLUMNS;
 
 export default function CategoryListScreen() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteT>();
+  const { width: windowWidth } = useWindowDimensions();
+  const cardWidth = Math.max(0, (windowWidth - spacing.lg * 2 - GUTTER * (NUM_COLUMNS - 1)) / NUM_COLUMNS);
   // Depend on the descriptor's value, not its object identity. Navigation can
   // recreate params objects during renders; that must not restart the catalog load.
   const feed = route.params?.feed;
@@ -125,7 +125,7 @@ export default function CategoryListScreen() {
           renderItem={({ item }) => (
             <PosterCard
               item={item}
-              width={CARD_WIDTH}
+              width={cardWidth}
               onPress={() => openCatalogItem(navigation, { mediaType: item.mediaType, mediaId: item.id, title: item.title, posterPath: item.posterPath, date: item.date, voteAverage: item.voteAverage })}
             />
           )}
