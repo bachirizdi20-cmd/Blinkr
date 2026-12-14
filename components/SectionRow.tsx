@@ -32,7 +32,6 @@ export default function SectionRow({ title, subtitle, data, loading, onSeeAll, o
       ) : (
         <FlatList
           horizontal
-          inverted
           data={data}
           keyExtractor={(item) => `${item.mediaType}-${item.id}`}
           showsHorizontalScrollIndicator={false}
