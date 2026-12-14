@@ -267,7 +267,7 @@ export default function HomeScreen() {
           {bookTrendingQuery.isLoading && bookItems.length === 0 ? <PosterSkeletonRow count={4} />
             : bookTrendingQuery.isError && bookItems.length === 0 ? <Pressable onPress={() => { void bookTrendingQuery.refetch(); }} style={styles.bookError}><Text style={styles.bookErrorText}>تعذر تحميل الكتب — اضغط لإعادة المحاولة.</Text></Pressable>
             : <View style={styles.bookGrid}>
-                {bookItems.map((book) => (
+                {bookItems.slice(0, 4).map((book) => (
                   <BookCard key={`book-${book.workId}`} book={book} width={bookCardWidth} onPress={() => openCatalogItem(navigation, { mediaType: 'book', mediaId: book.workId, book, title: book.title, posterPath: book.coverUrl })} />
                 ))}
                 {bookItems.length === 0 ? <View style={styles.bookLoading}><Text style={styles.bookLoadingText}>لا توجد عناوين رائجة بأغلفة متاحة حاليًا.</Text></View> : null}
