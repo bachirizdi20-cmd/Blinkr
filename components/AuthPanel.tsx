@@ -249,7 +249,7 @@ export function AuthPanel({ onAuthenticated }: Props) {\n  const { language } = 
     setIsSubmitting(true);
     setIsGoogleSubmitting(true);
     try {
-      firebaseAuth.languageCode = "ar";
+      firebaseAuth.languageCode = language;
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
       await signInWithRedirect(firebaseAuth, provider);
