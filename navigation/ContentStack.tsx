@@ -19,6 +19,7 @@ import ReviewsScreen from '../screens/ReviewsScreen';
 import AllReviewsScreen from '../screens/AllReviewsScreen';
 import EditProfileScreen from '../screens/EditProfileScreen';
 import SettingsScreen from '../screens/SettingsScreen';
+import LanguagePickerScreen from '../screens/LanguagePickerScreen';
 import ReviewModalScreen from '../screens/ReviewModalScreen';
 import AddToListScreen from '../screens/AddToListScreen';
 import CreateScreen from '../screens/CreateScreen';
@@ -84,6 +85,7 @@ export default function ContentStackNavigator({ initialRouteName, HomeComponent 
       <Stack.Screen name="UserProfile" component={UserProfileScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Settings" component={SettingsScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="LanguagePicker" component={LanguagePickerScreen} options={{ headerShown: false }} />
       <Stack.Screen name="CreateMain" component={CreateScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Lists" component={ListsScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ListDetail" component={ListDetailScreen} options={{ headerShown: false }} />
