@@ -1,10 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Image as ExpoImage, ImageProps } from 'expo-image';
 
 /**
- * Keeps remote images hidden until Expo Image has finished loading them.
- * This prevents progressive JPEG/Web image responses from appearing as
- * a partially painted image while the remaining bytes are still arriving.
+ * Keeps remote images hidden until Expo Image has fully loaded and decoded them.
+ * This prevents progressive image responses from appearing partially painted.
  */
 export function Image({ source, style, onLoad, onError, ...props }: ImageProps) {
   const sourceKey = useMemo(() => {
@@ -18,23 +17,20 @@ export function Image({ source, style, onLoad, onError, ...props }: ImageProps) 
     }
   }, [source]);
 
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    setLoaded(false);
-  }, [sourceKey]);
+  const [loadedSourceKey, setLoadedSourceKey] = useState<string | null>(null);
+  const isLoaded = loadedSourceKey === sourceKey;
 
   return (
     <ExpoImage
       {...props}
       source={source}
-      style={[style, { opacity: loaded ? 1 : 0 }]}
+      style={[style, { opacity: isLoaded ? 1 : 0 }]}
       onLoad={(event) => {
-        setLoaded(true);
+        setLoadedSourceKey(sourceKey);
         onLoad?.(event);
       }}
       onError={(event) => {
-        setLoaded(true);
+        setLoadedSourceKey(sourceKey);
         onError?.(event);
       }}
     />
