@@ -674,7 +674,7 @@ const styles = StyleSheet.create({
   bookSectionTitle: { color: colors.text, fontSize: fontSizes.lg, fontWeight: '900' },
   bookSectionSubtitle: { color: colors.textFaint, fontSize: fontSizes.xs, marginTop: 3 },
   bookSectionMore: { color: colors.accent, fontSize: fontSizes.sm, fontWeight: '800' },
-  bookGrid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: spacing.lg },
+  bookGrid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: spacing.lg, columnGap: spacing.sm, rowGap: spacing.md },
   bookLoading: { height: 180, alignItems: 'center', justifyContent: 'center' },
   bookLoadingText: { color: colors.textFaint, fontSize: fontSizes.sm },
   bookError: { marginHorizontal: spacing.lg, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface },
