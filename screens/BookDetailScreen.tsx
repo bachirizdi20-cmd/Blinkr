@@ -125,10 +125,10 @@ export default function BookDetailScreen() {
 
   if (!validWorkId) return <SafeAreaView style={styles.safe}><ApiErrorState message="معرّف الكتاب غير صالح. أعد فتحه من القائمة." onRetry={() => navigation.goBack()} /></SafeAreaView>;
   // Render the card payload immediately; use the full skeleton only when no usable book data exists yet.
-  if (detailQuery.isLoading && !fallbackBook) return <ContentDetailSkeleton kind="book" />;
+  if ((detailQuery.isLoading || detailQuery.isFetching) && !fallbackBook) return <ContentDetailSkeleton kind="book" />;
 
-  if (detailQuery.isError && !fallbackBook) {
-    return <SafeAreaView style={styles.safe}><View style={styles.errorTopBar}><Pressable onPress={() => navigation.goBack()} style={styles.iconButton} accessibilityLabel="رجوع"><Ionicons name="chevron-back" size={22} color={colors.text} /></Pressable></View><ApiErrorState message="تعذر تحميل تفاصيل الكتاب من Hardcover." onRetry={() => void detailQuery.refetch()} /></SafeAreaView>;
+  if ((detailQuery.isError || (!detailQuery.isPending && !detailQuery.data)) && !fallbackBook) {
+    return <SafeAreaView style={styles.safe}><View style={styles.errorTopBar}><Pressable onPress={() => navigation.goBack()} style={styles.iconButton} accessibilityLabel="رجوع"><Ionicons name="chevron-back" size={22} color={colors.text} /></Pressable></View><ApiErrorState message={detailQuery.error instanceof Error ? `تعذر تحميل تفاصيل الكتاب: ${detailQuery.error.message}` : "لم تُرجع خدمة الكتب بيانات لهذا المعرّف. أعد المحاولة أو افتح الكتاب من بطاقة صالحة."} onRetry={() => void detailQuery.refetch()} /></SafeAreaView>;
   }
 
   const info = [
