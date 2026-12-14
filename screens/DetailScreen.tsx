@@ -6,7 +6,7 @@ import {
   StyleSheet,
   ScrollView,
   Pressable,
-  Dimensions,
+  useWindowDimensions,
   Linking,
 } from 'react-native';
 import { Image } from 'expo-image';
@@ -36,9 +36,6 @@ import { useAuth } from '../hooks/use-auth';
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 type RouteT = RouteProp<ContentStackParamList, 'Detail'>;
 
-const { width, height } = Dimensions.get('window');
-const BACKDROP_HEIGHT = height * 0.36;
-
 function formatReviewDate(value: string) {
   if (!value) return 'مراجعة من TMDB';
   const date = new Date(value);
@@ -55,10 +52,12 @@ function formatRuntime(mins: number | null) {
 export default function DetailScreen() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteT>();
-  const routeMediaType = route.params.mediaType;
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const backdropHeight = Math.max(220, Math.min(windowHeight * 0.36, 360));
+  const routeMediaType = route.params?.mediaType;
   const isSupportedMediaType = routeMediaType === 'movie' || routeMediaType === 'tv';
   const mediaType: MediaType = isSupportedMediaType ? routeMediaType : 'movie';
-  const id = Number(route.params.id);
+  const id = Number(route.params?.id);
   const lib = useLibrary();
   const { user } = useAuth();
   const setStatusMutation = trpc.library.setStatus.useMutation();
@@ -67,14 +66,36 @@ export default function DetailScreen() {
   const myReviewQuery = trpc.reviews.getMine.useQuery({ mediaType, mediaId: id }, { enabled: !!user, retry: false });
   const myStatusQuery = trpc.library.getStatus.useQuery({ mediaType, mediaId: id }, { enabled: !!user, retry: false });
 
-  const [detail, setDetail] = useState<DetailResult | null>(null);
+  const fallbackDetail = useMemo<DetailResult | null>(() => {
+    const fallback = route.params?.fallback;
+    if (!fallback?.title?.trim()) return null;
+    return {
+      id,
+      mediaType,
+      title: fallback.title.trim(),
+      overview: fallback.overview ?? '',
+      posterPath: fallback.posterPath ?? null,
+      backdropPath: fallback.backdropPath ?? null,
+      date: fallback.date ?? '',
+      voteAverage: Number.isFinite(fallback.voteAverage) ? Number(fallback.voteAverage) : 0,
+      voteCount: Number.isFinite(fallback.voteCount) ? Number(fallback.voteCount) : 0,
+      popularity: fallback.popularity ?? 0,
+      genreIds: Array.isArray(fallback.genreIds) ? fallback.genreIds : [],
+      originalLanguage: fallback.originalLanguage ?? '',
+      isAnime: fallback.isAnime ?? false,
+      genres: [], runtimeMinutes: null, tagline: '', status: '', cast: [], crew: [],
+      videos: [], similar: [], seasons: [], numberOfSeasons: 0, numberOfEpisodes: 0, reviews: [],
+    };
+  }, [route.params?.fallback, id, mediaType]);
+  const [detail, setDetail] = useState<DetailResult | null>(fallbackDetail);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const loadVersion = useRef(0);
 
   const load = useCallback(async () => {
     const version = ++loadVersion.current;
-    let hasCached = false;
+    let hasCached = Boolean(fallbackDetail);
+    setDetail(fallbackDetail);
     setLoading(true);
     setError(null);
     if (!isSupportedMediaType) {
@@ -108,13 +129,14 @@ export default function DetailScreen() {
       ]);
       if (version !== loadVersion.current) return;
       setDetail(data);
+      setError(null);
     } catch (err) {
       console.warn(err);
-      if (!hasCached && version === loadVersion.current) setError('تعذر تحميل بيانات هذا العنوان. تحقق من الاتصال وحاول مجددًا.');
+      if (version === loadVersion.current) setError(hasCached ? 'تعذر تحميل بقية التفاصيل. نعرض بيانات العنوان المتاحة مؤقتًا.' : 'تعذر تحميل بيانات هذا العنوان. تحقق من الاتصال وحاول مجددًا.');
     } finally {
       if (version === loadVersion.current) setLoading(false);
     }
-  }, [mediaType, id, isSupportedMediaType]);
+  }, [mediaType, id, isSupportedMediaType, fallbackDetail]);
 
   useEffect(() => {
     void load();
@@ -144,8 +166,8 @@ export default function DetailScreen() {
     [detail, mediaType, id]
   );
 
-  if (loading) return <LoadingView />;
-  if (error || !detail) {
+  if (loading && !detail) return <LoadingView />;
+  if (!detail) {
     return (
       <View style={styles.stateScreen}>
         <SafeAreaView edges={['top']} style={styles.stateTopBar}>
@@ -225,7 +247,7 @@ export default function DetailScreen() {
   return (
     <View style={styles.container}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} refreshControl={<AppRefreshControl />} showsVerticalScrollIndicator={false} bounces={false}>
-        <View style={{ height: BACKDROP_HEIGHT, backgroundColor: colors.surface }}>
+        <View style={{ height: backdropHeight, backgroundColor: colors.surface }}>
           {backdrop && <Image source={{ uri: backdrop }} style={StyleSheet.absoluteFill} contentFit="cover" />}
           <LinearGradient colors={['rgba(6,8,11,0.3)', 'transparent', colors.bg]} style={StyleSheet.absoluteFill} />
           <SafeAreaView edges={['top']} style={styles.topBar}>
@@ -240,6 +262,7 @@ export default function DetailScreen() {
           </SafeAreaView>
         </View>
 
+        {error ? <Pressable style={styles.fallbackNotice} onPress={() => void load()} accessibilityRole="button"><Text style={styles.fallbackNoticeText}>{error} · إعادة المحاولة</Text></Pressable> : null}
         <ContentDetailHero
           title={detail.title}
           imageUri={poster}
@@ -356,7 +379,7 @@ export default function DetailScreen() {
               {detail.reviews.map((review) => (
                 <Pressable
                   key={review.id}
-                  style={({ pressed }) => [styles.reviewCard, pressed && styles.cardPressed]}
+                  style={({ pressed }) => [styles.reviewCard, { width: Math.min(Math.max(windowWidth * 0.78, 240), 330) }, pressed && styles.cardPressed]}
                   onPress={() => review.url && Linking.openURL(review.url)}
                   accessibilityRole="button"
                   accessibilityLabel={`مراجعة كتبها ${review.author}`}
@@ -463,6 +486,8 @@ export default function DetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  fallbackNotice: { marginHorizontal: spacing.lg, marginTop: spacing.md, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  fallbackNoticeText: { color: colors.textDim, fontSize: fontSizes.xs, textAlign: 'right', writingDirection: 'rtl' },
   container: { flex: 1, minHeight: 0, backgroundColor: colors.bg },
   scroll: { flex: 1, minHeight: 0, width: '100%' },
   scrollContent: { flexGrow: 1 },
@@ -536,7 +561,7 @@ const styles = StyleSheet.create({
   allReviewsButton: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingVertical: spacing.xs, marginBottom: spacing.sm },
   allReviewsText: { color: colors.accent, fontSize: fontSizes.xs, fontWeight: '800' },
   reviewsRow: { paddingHorizontal: spacing.lg, gap: spacing.md },
-  reviewCard: { width: Math.min(width * 0.78, 330), backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
+  reviewCard: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
   reviewHeader: { flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.sm },
   reviewAvatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.surfaceHigh },
   reviewAuthorBlock: { flex: 1 },

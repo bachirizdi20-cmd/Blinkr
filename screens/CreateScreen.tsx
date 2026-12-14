@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import AppRefreshControl from '../components/AppRefreshControl';
-import { ActivityIndicator, Alert, Dimensions, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import BookCard from '../components/BookCard';
@@ -30,6 +30,8 @@ const CATEGORIES: { key: Category; label: string; icon: React.ComponentProps<typ
 export default function CreateScreen() {
   const { user } = useAuth();
   const lib = useLibrary();
+  const { width: windowWidth } = useWindowDimensions();
+  const cardWidth = Math.max(0, (windowWidth - spacing.lg * 2 - spacing.sm * 2) / 3);
   const [category, setCategory] = useState<Category>('all');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
@@ -138,14 +140,14 @@ export default function CreateScreen() {
         <View><Text style={styles.eyebrow}>إنشاء مراجعة</Text><Text style={styles.title}>شارك رأيك</Text></View>
         <View style={styles.headerButton}><Ionicons name="create-outline" size={20} color={colors.accent} /></View>
       </View>
-      {!searchOpen ? <ScrollView refreshControl={<AppRefreshControl />} contentContainerStyle={styles.editor} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      {!searchOpen ? <ScrollView style={styles.fill} refreshControl={<AppRefreshControl />} contentContainerStyle={styles.editor} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {selectedItem && selection ? <View style={styles.selectedCard}>
           <Pressable style={{ flex: 1, flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.md }} onPress={() => setSearchOpen(true)}>
             <Image source={{ uri: selection.posterPath ? (selection.mediaType === 'book' || selection.mediaType === 'comic' ? selection.posterPath : `https://image.tmdb.org/t/p/w342${selection.posterPath}`) : undefined }} style={styles.selectedPoster} resizeMode="cover" />
             <View style={styles.selectedCopy}><Text style={styles.selectedLabel}>{category === 'anime' ? 'أنمي' : selection.mediaType === 'book' ? 'كتاب' : selection.mediaType === 'comic' ? 'كوميك' : selection.mediaType === 'tv' ? 'مسلسل' : 'فيلم'}</Text><Text style={styles.selectedTitle} numberOfLines={2}>{selection.title}</Text></View>
           </Pressable>
           <View style={styles.selectedActions}><Pressable onPress={() => setSearchOpen(true)}><Text style={styles.changeText}>تغيير العنوان</Text></Pressable><Pressable onPress={() => setSelectedItem(null)}><Text style={styles.removeText}>إزالة</Text></Pressable></View>
-        </View> : <Pressable style={styles.addCard} onPress={() => setSearchOpen(true)} accessibilityRole="button" accessibilityLabel="اختيار عنوان للمراجعة"><View style={styles.addIcon}><Ionicons name="add" size={27} color={colors.accent} /></View><Text style={styles.addTitle}>اختر عنوانًا</Text><Text style={styles.addHint}>لإضافة مراجعتك</Text></Pressable>}
+        </View> : <Pressable style={[styles.addCard, { width: cardWidth }]} onPress={() => setSearchOpen(true)} accessibilityRole="button" accessibilityLabel="اختيار عنوان للمراجعة"><View style={styles.addIcon}><Ionicons name="add" size={27} color={colors.accent} /></View><Text style={styles.addTitle}>اختر عنوانًا</Text><Text style={styles.addHint}>لإضافة مراجعتك</Text></Pressable>}
         <View style={styles.editorSection}><View style={styles.ratingHeader}><Text style={styles.editorLabel}>تقييمك</Text><FiveStarRating rating={rating} onChange={setRating} size={28} showValue /></View></View>
         <View style={styles.editorSection}><View style={styles.reviewHeader}><Text style={styles.editorLabel}>مراجعتك</Text><Text style={styles.counter}>{review.length}/1000</Text></View><TextInput style={styles.reviewInput} value={review} onChangeText={(value) => setReview(value.slice(0, 1000))} placeholder="اكتب مراجعتك هنا… ما الذي أعجبك أو لم يعجبك؟" placeholderTextColor={colors.textFaint} multiline textAlignVertical="top" /><Text style={styles.reviewHint}>شارك أفكارك وانطباعاتك حول هذا العمل...</Text></View>
         <Pressable onPress={publishReview} disabled={saving} style={({ pressed }) => [styles.publishButton, pressed && styles.pressed, saving && styles.disabled]}>{saving ? <ActivityIndicator color={colors.bg} /> : <Ionicons name="send" size={18} color={colors.bg} />}<Text style={styles.publishText}>{saving ? 'جارٍ النشر…' : 'نشر المراجعة'}</Text></Pressable>
@@ -164,19 +166,16 @@ export default function CreateScreen() {
       ) : failed && (bookMode ? books.length === 0 : comicMode ? comics.length === 0 : items.length === 0) ? (
         <GeneralErrorState title={bookMode ? 'تعذر البحث عن الكتب' : comicMode ? 'تعذر البحث عن الكوميكس' : 'تعذر تحميل العناوين'} message="تحقق من اتصال الإنترنت ثم أعد المحاولة." onRetry={refetch} />
       ) : bookMode ? (
-        <FlatList refreshControl={<AppRefreshControl />} data={books} numColumns={3} keyExtractor={(book) => String(book.workId)} contentContainerStyle={styles.grid} columnWrapperStyle={styles.gridRow} keyboardShouldPersistTaps="handled" onEndReached={loadMore} onEndReachedThreshold={0.65} ListEmptyComponent={!bookQuery.isFetching ? <EmptyState icon="search-outline" title="لم نعثر على كتب" message="جرّب عنوانًا أو اسم مؤلف مختلفًا." /> : null} renderItem={({ item }) => <BookCard book={item} width={CARD_WIDTH} onPress={() => { setSelectedItem(item); setSearchOpen(false); }} />} />
+        <FlatList style={styles.fill} refreshControl={<AppRefreshControl />} data={books} numColumns={3} keyExtractor={(book) => String(book.workId)} contentContainerStyle={styles.grid} columnWrapperStyle={styles.gridRow} keyboardShouldPersistTaps="handled" onEndReached={loadMore} onEndReachedThreshold={0.65} ListEmptyComponent={!bookQuery.isFetching ? <EmptyState icon="search-outline" title="لم نعثر على كتب" message="جرّب عنوانًا أو اسم مؤلف مختلفًا." /> : null} renderItem={({ item }) => <BookCard book={item} width={cardWidth} onPress={() => { setSelectedItem(item); setSearchOpen(false); }} />} />
       ) : comicMode ? (
-        <FlatList refreshControl={<AppRefreshControl />} data={comics} numColumns={3} keyExtractor={(comic) => String(comic.id)} contentContainerStyle={styles.grid} columnWrapperStyle={styles.gridRow} keyboardShouldPersistTaps="handled" onEndReached={loadMore} onEndReachedThreshold={0.65} ListEmptyComponent={!comicQuery.isFetching ? <EmptyState icon="search-outline" title="لم نعثر على كوميكس" message="جرّب عنوانًا أو اسم مؤلف مختلفًا." /> : null} renderItem={({ item }) => <ComicCard comic={item} width={CARD_WIDTH} onPress={() => { setSelectedItem(item); setSearchOpen(false); }} />} />
+        <FlatList style={styles.fill} refreshControl={<AppRefreshControl />} data={comics} numColumns={3} keyExtractor={(comic) => String(comic.id)} contentContainerStyle={styles.grid} columnWrapperStyle={styles.gridRow} keyboardShouldPersistTaps="handled" onEndReached={loadMore} onEndReachedThreshold={0.65} ListEmptyComponent={!comicQuery.isFetching ? <EmptyState icon="search-outline" title="لم نعثر على كوميكس" message="جرّب عنوانًا أو اسم مؤلف مختلفًا." /> : null} renderItem={({ item }) => <ComicCard comic={item} width={cardWidth} onPress={() => { setSelectedItem(item); setSearchOpen(false); }} />} />
       ) : (
-        <FlatList refreshControl={<AppRefreshControl />} data={results} numColumns={3} keyExtractor={(item, index) => `${item.media_type ?? (item.title ? 'movie' : 'tv')}-${item.id}-${index}`} contentContainerStyle={styles.grid} columnWrapperStyle={styles.gridRow} keyboardShouldPersistTaps="handled" onEndReached={loadMore} onEndReachedThreshold={0.65} ListEmptyComponent={!tmdbQuery.isFetching ? <EmptyState icon="search-outline" title={searching ? 'لم نعثر على عناوين' : 'لا توجد عناوين متاحة'} message={searching ? 'جرّب عنوانًا أو تصنيفًا آخر.' : 'ستظهر هنا العناوين الرائجة.'} /> : null} ListFooterComponent={tmdbQuery.isFetching && items.length > 0 ? <ActivityIndicator color={colors.accent} style={styles.loader} /> : tmdbQuery.isError && items.length > 0 ? <Pressable style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.md, marginTop: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surface }} onPress={() => void tmdbQuery.refetch()} accessibilityRole="button"><Text style={{ color: colors.accent, fontSize: 11, fontWeight: '800', textAlign: 'center' }}>تعذر تحميل المزيد — اضغط لإعادة المحاولة</Text></Pressable> : null} renderItem={({ item }) => <CreateCard item={item} onPress={() => openReview(item)} />} />
+        <FlatList style={styles.fill} refreshControl={<AppRefreshControl />} data={results} numColumns={3} keyExtractor={(item, index) => `${item.media_type ?? (item.title ? 'movie' : 'tv')}-${item.id}-${index}`} contentContainerStyle={styles.grid} columnWrapperStyle={styles.gridRow} keyboardShouldPersistTaps="handled" onEndReached={loadMore} onEndReachedThreshold={0.65} ListEmptyComponent={!tmdbQuery.isFetching ? <EmptyState icon="search-outline" title={searching ? 'لم نعثر على عناوين' : 'لا توجد عناوين متاحة'} message={searching ? 'جرّب عنوانًا أو تصنيفًا آخر.' : 'ستظهر هنا العناوين الرائجة.'} /> : null} ListFooterComponent={tmdbQuery.isFetching && items.length > 0 ? <ActivityIndicator color={colors.accent} style={styles.loader} /> : tmdbQuery.isError && items.length > 0 ? <Pressable style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.md, marginTop: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surface }} onPress={() => void tmdbQuery.refetch()} accessibilityRole="button"><Text style={{ color: colors.accent, fontSize: 11, fontWeight: '800', textAlign: 'center' }}>تعذر تحميل المزيد — اضغط لإعادة المحاولة</Text></Pressable> : null} renderItem={({ item }) => <CreateCard item={item} onPress={() => openReview(item)} />} />
       )}
       </> : null}
     </SafeAreaView>
   );
 }
-
-const { width: screenWidth } = Dimensions.get('window');
-const CARD_WIDTH = (screenWidth - spacing.lg * 2 - spacing.sm * 2) / 3;
 
 function CreateCard({ item, onPress }: { item: TmdbItem; onPress: () => void }) {
   const type = item.media_type ?? (item.title ? 'movie' : 'tv');
@@ -187,7 +186,8 @@ function CreateCard({ item, onPress }: { item: TmdbItem; onPress: () => void }) 
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1, minHeight: 0, backgroundColor: colors.bg },
+  fill: { flex: 1, minHeight: 0 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm },
   eyebrow: { color: colors.accent, fontSize: fontSizes.xs, fontWeight: '900', letterSpacing: 1.1 },
   title: { color: colors.text, fontSize: 28, fontWeight: '900', marginTop: 3 },
@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
   ratingChoiceActive: { backgroundColor: colors.accent },
   ratingChoiceText: { color: colors.textDim, fontSize: fontSizes.xs, fontWeight: '800' },
   ratingChoiceTextActive: { color: colors.bg },
-  addCard: { width: CARD_WIDTH, aspectRatio: 0.68, marginHorizontal: spacing.lg, marginTop: spacing.lg, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: spacing.xs, padding: spacing.sm },
+  addCard: { aspectRatio: 0.68, marginHorizontal: spacing.lg, marginTop: spacing.lg, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: spacing.xs, padding: spacing.sm },
   addIcon: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(51,214,166,0.12)' },
   addTitle: { color: colors.text, fontSize: fontSizes.md, fontWeight: '900' },
   addHint: { color: colors.textDim, fontSize: fontSizes.xs },
