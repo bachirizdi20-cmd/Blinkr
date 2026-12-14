@@ -23,7 +23,7 @@ export default function BookCard({ book, onPress, width = 108 }: { book: BookSum
 }
 
 const styles = StyleSheet.create({
-  card: { marginRight: spacing.sm, flexShrink: 0, alignSelf: 'flex-start' },
+  card: { marginRight: 0, flexShrink: 0, alignSelf: 'flex-start' },
   coverWrap: { borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.surface, position: 'relative', flexShrink: 0 },
   cover: { width: '100%', height: '100%' },
   fallback: { alignItems: 'center', justifyContent: 'center', gap: spacing.xs, padding: spacing.sm },
