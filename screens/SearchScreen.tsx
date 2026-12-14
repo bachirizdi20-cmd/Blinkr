@@ -243,7 +243,7 @@ export default function SearchScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      {booksTrending || comicsTrending ? <Text style={styles.header}>{booksTrending && comicsTrending ? 'الكتب والكوميك الرائجة' : booksTrending ? 'الكتب الرائجة عالميًا' : 'الكوميك الرائجة'}</Text> : null}
+      {/* Trending catalog page intentionally shows only the media cards. */}
       {!booksTrending && !comicsTrending ? <View style={styles.searchBar}><Ionicons name="search" size={19} color={colors.textFaint} /><TextInput style={styles.input} placeholder={mediaOnly ? 'ابحث عن فيلم أو مسلسل' : 'ابحث عن فيلم، مسلسل، كتاب، كوميك أو شخص'} placeholderTextColor={colors.textFaint} value={query} onChangeText={updateQuery} onSubmitEditing={() => { commitSearch(query); setTab(mediaOnly ? 'movies' : 'all'); }} returnKeyType="search" autoCorrect={false} selectionColor={colors.accent} cursorColor={colors.accent} />{query ? <Pressable onPress={() => updateQuery('')} hitSlop={8}><Ionicons name="close-circle" size={18} color={colors.textFaint} /></Pressable> : null}</View> : null}
       {trimmed.length >= 2 && !booksTrending && !comicsTrending ? (
         <ScrollView horizontal style={styles.tabsScroll} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
