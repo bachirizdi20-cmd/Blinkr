@@ -81,7 +81,7 @@ export const APP_LANGUAGES = [
 ] as const;
 
 export type LanguageCode = typeof APP_LANGUAGES[number]['code'];
-type TranslationKey = 'chooseLanguage' | 'languageSubtitle' | 'continue' | 'searchLanguage' | 'language' | 'settings' | 'account' | 'preferences' | 'editProfile' | 'notifications' | 'home' | 'chats' | 'create' | 'profile' | 'back' | 'translationPending';
+type TranslationKey = 'chooseLanguage' | 'languageSubtitle' | 'continue' | 'searchLanguage' | 'language' | 'settings' | 'account' | 'preferences' | 'editProfile' | 'notifications' | 'home' | 'chats' | 'create' | 'profile' | 'back' | 'translationPending' | 'authLogin' | 'authRegister' | 'authForgot' | 'authLoginSubtitle' | 'authRegisterSubtitle' | 'authForgotSubtitle' | 'authName' | 'authEmail' | 'authPassword' | 'authConfirmPassword' | 'authForgotLink' | 'authNamePlaceholder' | 'authPasswordPlaceholder' | 'authConfirmPlaceholder' | 'authSubmitLogin' | 'authSubmitRegister' | 'authSubmitForgot' | 'authGoogle' | 'authGoogleBusy' | 'authOr' | 'authSwitchRegister' | 'authSwitchLogin' | 'authBackLogin' | 'authPasswordHint' | 'authTagline';
 type LanguageContextValue = {
   language: LanguageCode;
   ready: boolean;
@@ -97,42 +97,42 @@ const dictionaries: Record<string, Partial<Record<TranslationKey, string>>> = {
     searchLanguage: 'ابحث عن لغة', language: 'اللغة', settings: 'الإعدادات', account: 'الحساب',
     preferences: 'التفضيلات', editProfile: 'تعديل الملف الشخصي', notifications: 'الإشعارات',
     home: 'الرئيسية', chats: 'المحادثات', create: 'إنشاء', profile: 'الملف الشخصي', back: 'رجوع',
-    translationPending: 'ترجمة الواجهة لهذه اللغة لم تكتمل بعد',
+    translationPending: 'ترجمة الواجهة لهذه اللغة لم تكتمل بعد',, authLogin: "تسجيل الدخول", authRegister: "إنشاء حساب", authForgot: "استعادة كلمة المرور", authLoginSubtitle: "أدخل بيانات حسابك للمتابعة إلى Blinkr.", authRegisterSubtitle: "أنشئ حسابك وابدأ بمشاركة عالمك السينمائي.", authForgotSubtitle: "أدخل بريدك الإلكتروني وسنرسل لك رابطًا آمنًا لإعادة تعيين كلمة المرور.", authName: "الاسم", authEmail: "البريد الإلكتروني", authPassword: "كلمة المرور", authConfirmPassword: "تأكيد كلمة المرور", authForgotLink: "نسيت كلمة المرور؟", authNamePlaceholder: "اكتب اسمك", authPasswordPlaceholder: "8 أحرف على الأقل", authConfirmPlaceholder: "أعد كتابة كلمة المرور", authSubmitLogin: "تسجيل الدخول", authSubmitRegister: "إنشاء حساب", authSubmitForgot: "إرسال رابط الاستعادة", authGoogle: "المتابعة باستخدام Google", authGoogleBusy: "جارٍ إكمال تسجيل Google…", authOr: "أو", authSwitchRegister: "مستخدم جديد؟ أنشئ حسابًا", authSwitchLogin: "لديك حساب بالفعل؟ سجّل الدخول", authBackLogin: "العودة إلى تسجيل الدخول", authPasswordHint: "كلمة المرور يجب أن تحتوي على 8 أحرف على الأقل.", authTagline: "اكتشف • قيّم • شارك"
   },
   en: {
     chooseLanguage: 'Choose your language', languageSubtitle: 'You can change this later in Settings.', continue: 'Continue',
     searchLanguage: 'Search languages', language: 'Language', settings: 'Settings', account: 'Account',
     preferences: 'Preferences', editProfile: 'Edit profile', notifications: 'Notifications',
     home: 'Home', chats: 'Chats', create: 'Create', profile: 'Profile', back: 'Back',
-    translationPending: 'Interface translation for this language is not available yet',
+    translationPending: 'Interface translation for this language is not available yet',, authLogin: "Sign in", authRegister: "Create account", authForgot: "Reset password", authLoginSubtitle: "Enter your account details to continue to Blinkr.", authRegisterSubtitle: "Create an account and start sharing what you love.", authForgotSubtitle: "Enter your email and we will send you a secure password reset link.", authName: "Name", authEmail: "Email address", authPassword: "Password", authConfirmPassword: "Confirm password", authForgotLink: "Forgot password?", authNamePlaceholder: "Enter your name", authPasswordPlaceholder: "At least 8 characters", authConfirmPlaceholder: "Re-enter your password", authSubmitLogin: "Sign in", authSubmitRegister: "Create account", authSubmitForgot: "Send reset link", authGoogle: "Continue with Google", authGoogleBusy: "Completing Google sign-in…", authOr: "OR", authSwitchRegister: "New to Blinkr? Create an account", authSwitchLogin: "Already have an account? Sign in", authBackLogin: "Back to sign in", authPasswordHint: "Your password must contain at least 8 characters.", authTagline: "Discover • Rate • Share"
   },
   fr: {
     chooseLanguage: 'Choisissez votre langue', languageSubtitle: 'Vous pourrez la modifier dans les paramètres.', continue: 'Continuer',
     searchLanguage: 'Rechercher une langue', language: 'Langue', settings: 'Paramètres', account: 'Compte',
     preferences: 'Préférences', editProfile: 'Modifier le profil', notifications: 'Notifications',
     home: 'Accueil', chats: 'Discussions', create: 'Créer', profile: 'Profil', back: 'Retour',
-    translationPending: 'La traduction de l’interface dans cette langue est en cours',
+    translationPending: 'La traduction de l’interface dans cette langue est en cours',, authLogin: "Connexion", authRegister: "Créer un compte", authForgot: "Réinitialiser le mot de passe", authLoginSubtitle: "Saisissez vos identifiants pour continuer sur Blinkr.", authRegisterSubtitle: "Créez un compte et partagez ce que vous aimez.", authForgotSubtitle: "Saisissez votre e-mail pour recevoir un lien sécurisé de réinitialisation.", authName: "Nom", authEmail: "Adresse e-mail", authPassword: "Mot de passe", authConfirmPassword: "Confirmer le mot de passe", authForgotLink: "Mot de passe oublié ?", authNamePlaceholder: "Saisissez votre nom", authPasswordPlaceholder: "8 caractères minimum", authConfirmPlaceholder: "Saisissez à nouveau le mot de passe", authSubmitLogin: "Se connecter", authSubmitRegister: "Créer un compte", authSubmitForgot: "Envoyer le lien", authGoogle: "Continuer avec Google", authGoogleBusy: "Connexion Google en cours…", authOr: "OU", authSwitchRegister: "Nouveau sur Blinkr ? Créer un compte", authSwitchLogin: "Vous avez déjà un compte ? Connexion", authBackLogin: "Retour à la connexion", authPasswordHint: "Votre mot de passe doit contenir au moins 8 caractères.", authTagline: "Découvrez • Notez • Partagez"
   },
   es: {
     chooseLanguage: 'Elige tu idioma', languageSubtitle: 'Puedes cambiarlo más tarde en Ajustes.', continue: 'Continuar',
     searchLanguage: 'Buscar idiomas', language: 'Idioma', settings: 'Ajustes', account: 'Cuenta',
     preferences: 'Preferencias', editProfile: 'Editar perfil', notifications: 'Notificaciones',
     home: 'Inicio', chats: 'Chats', create: 'Crear', profile: 'Perfil', back: 'Volver',
-    translationPending: 'La traducción de la interfaz a este idioma aún no está disponible',
+    translationPending: 'La traducción de la interfaz a este idioma aún no está disponible',, authLogin: "Iniciar sesión", authRegister: "Crear cuenta", authForgot: "Restablecer contraseña", authLoginSubtitle: "Introduce tus datos para continuar en Blinkr.", authRegisterSubtitle: "Crea una cuenta y empieza a compartir lo que te gusta.", authForgotSubtitle: "Introduce tu correo y te enviaremos un enlace seguro para restablecer la contraseña.", authName: "Nombre", authEmail: "Correo electrónico", authPassword: "Contraseña", authConfirmPassword: "Confirmar contraseña", authForgotLink: "¿Olvidaste tu contraseña?", authNamePlaceholder: "Escribe tu nombre", authPasswordPlaceholder: "Al menos 8 caracteres", authConfirmPlaceholder: "Vuelve a escribir tu contraseña", authSubmitLogin: "Iniciar sesión", authSubmitRegister: "Crear cuenta", authSubmitForgot: "Enviar enlace", authGoogle: "Continuar con Google", authGoogleBusy: "Completando inicio de sesión de Google…", authOr: "O", authSwitchRegister: "¿Nuevo en Blinkr? Crea una cuenta", authSwitchLogin: "¿Ya tienes cuenta? Inicia sesión", authBackLogin: "Volver al inicio de sesión", authPasswordHint: "La contraseña debe tener al menos 8 caracteres.", authTagline: "Descubre • Valora • Comparte"
   },
   pt: {
     chooseLanguage: 'Escolha seu idioma', languageSubtitle: 'Você pode alterar isso depois em Configurações.', continue: 'Continuar',
     searchLanguage: 'Pesquisar idiomas', language: 'Idioma', settings: 'Configurações', account: 'Conta',
     preferences: 'Preferências', editProfile: 'Editar perfil', notifications: 'Notificações',
     home: 'Início', chats: 'Conversas', create: 'Criar', profile: 'Perfil', back: 'Voltar',
-    translationPending: 'A tradução da interface para este idioma ainda não está disponível',
+    translationPending: 'A tradução da interface para este idioma ainda não está disponível',, authLogin: "Entrar", authRegister: "Criar conta", authForgot: "Redefinir senha", authLoginSubtitle: "Insira os dados da sua conta para continuar no Blinkr.", authRegisterSubtitle: "Crie uma conta e compartilhe o que você gosta.", authForgotSubtitle: "Digite seu e-mail para receber um link seguro de redefinição de senha.", authName: "Nome", authEmail: "E-mail", authPassword: "Senha", authConfirmPassword: "Confirmar senha", authForgotLink: "Esqueceu a senha?", authNamePlaceholder: "Digite seu nome", authPasswordPlaceholder: "Pelo menos 8 caracteres", authConfirmPlaceholder: "Digite a senha novamente", authSubmitLogin: "Entrar", authSubmitRegister: "Criar conta", authSubmitForgot: "Enviar link", authGoogle: "Continuar com Google", authGoogleBusy: "Concluindo login do Google…", authOr: "OU", authSwitchRegister: "Novo no Blinkr? Crie uma conta", authSwitchLogin: "Já tem uma conta? Entre", authBackLogin: "Voltar para entrar", authPasswordHint: "A senha deve conter pelo menos 8 caracteres.", authTagline: "Descubra • Avalie • Compartilhe"
   },
   de: {
     chooseLanguage: 'Sprache auswählen', languageSubtitle: 'Du kannst sie später in den Einstellungen ändern.', continue: 'Weiter',
     searchLanguage: 'Sprachen suchen', language: 'Sprache', settings: 'Einstellungen', account: 'Konto',
     preferences: 'Einstellungen', editProfile: 'Profil bearbeiten', notifications: 'Benachrichtigungen',
     home: 'Startseite', chats: 'Chats', create: 'Erstellen', profile: 'Profil', back: 'Zurück',
-    translationPending: 'Die Übersetzung der Oberfläche für diese Sprache ist noch nicht verfügbar',
+    translationPending: 'Die Übersetzung der Oberfläche für diese Sprache ist noch nicht verfügbar',, authLogin: "Anmelden", authRegister: "Konto erstellen", authForgot: "Passwort zurücksetzen", authLoginSubtitle: "Gib deine Kontodaten ein, um bei Blinkr fortzufahren.", authRegisterSubtitle: "Erstelle ein Konto und teile, was du magst.", authForgotSubtitle: "Gib deine E-Mail-Adresse ein, um einen sicheren Link zum Zurücksetzen zu erhalten.", authName: "Name", authEmail: "E-Mail-Adresse", authPassword: "Passwort", authConfirmPassword: "Passwort bestätigen", authForgotLink: "Passwort vergessen?", authNamePlaceholder: "Gib deinen Namen ein", authPasswordPlaceholder: "Mindestens 8 Zeichen", authConfirmPlaceholder: "Passwort erneut eingeben", authSubmitLogin: "Anmelden", authSubmitRegister: "Konto erstellen", authSubmitForgot: "Link senden", authGoogle: "Mit Google fortfahren", authGoogleBusy: "Google-Anmeldung wird abgeschlossen…", authOr: "ODER", authSwitchRegister: "Neu bei Blinkr? Konto erstellen", authSwitchLogin: "Du hast bereits ein Konto? Anmelden", authBackLogin: "Zurück zur Anmeldung", authPasswordHint: "Dein Passwort muss mindestens 8 Zeichen enthalten.", authTagline: "Entdecken • Bewerten • Teilen"
   },
 };
 
