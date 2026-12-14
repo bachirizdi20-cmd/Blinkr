@@ -489,7 +489,16 @@ const uiPhrases: Record<string, Record<string, string>> = {
     "لا توجد عناوين محفوظة": "No saved titles",
     "أضف فيلمًا أو مسلسلًا أو كتابًا للعودة إليه لاحقًا.": "Add a movie, TV show or book to revisit later.",
     "لا يوجد سجل مكتمل بعد": "No completed items yet",
-    "سجّل فيلمًا أو مسلسلًا أو كتابًا بعد مشاهدته أو قراءته.": "Log a movie, TV show or book after watching or reading it."
+    "سجّل فيلمًا أو مسلسلًا أو كتابًا بعد مشاهدته أو قراءته.": "Log a movie, TV show or book after watching or reading it.",
+    "تم إرسال رسالة التحقق": "Verification email sent",
+    "افتح بريدك الإلكتروني واتبع رابط التحقق.": "Open your email and follow the verification link.",
+    "تعذّر إرسال الرسالة": "Couldn't send the email",
+    "حاول مرة أخرى لاحقًا.": "Try again later.",
+    "حساب Blinkr": "Blinkr account",
+    "لا يوجد بريد إلكتروني": "No email address",
+    "جارٍ إرسال الرابط…": "Sending link…",
+    "إرسال رابط التحقق إلى البريد": "Send verification link to email",
+    "رجوع": "Back"
   },
   "fr": {
     "الرائج اليوم": "Tendances du jour",
@@ -624,7 +633,16 @@ const uiPhrases: Record<string, Record<string, string>> = {
     "لا توجد عناوين محفوظة": "Aucun titre enregistré",
     "أضف فيلمًا أو مسلسلًا أو كتابًا للعودة إليه لاحقًا.": "Ajoutez un film, une série ou un livre pour y revenir plus tard.",
     "لا يوجد سجل مكتمل بعد": "Aucun élément terminé pour le moment",
-    "سجّل فيلمًا أو مسلسلًا أو كتابًا بعد مشاهدته أو قراءته.": "Enregistrez un film, une série ou un livre après l’avoir vu ou lu."
+    "سجّل فيلمًا أو مسلسلًا أو كتابًا بعد مشاهدته أو قراءته.": "Enregistrez un film, une série ou un livre après l’avoir vu ou lu.",
+    "تم إرسال رسالة التحقق": "E-mail de vérification envoyé",
+    "افتح بريدك الإلكتروني واتبع رابط التحقق.": "Ouvrez votre e-mail et suivez le lien de vérification.",
+    "تعذّر إرسال الرسالة": "Impossible d’envoyer l’e-mail",
+    "حاول مرة أخرى لاحقًا.": "Réessayez plus tard.",
+    "حساب Blinkr": "Compte Blinkr",
+    "لا يوجد بريد إلكتروني": "Aucune adresse e-mail",
+    "جارٍ إرسال الرابط…": "Envoi du lien…",
+    "إرسال رابط التحقق إلى البريد": "Envoyer le lien de vérification par e-mail",
+    "رجوع": "Retour"
   },
   "es": {
     "الرائج اليوم": "Tendencias de hoy",
@@ -759,7 +777,16 @@ const uiPhrases: Record<string, Record<string, string>> = {
     "لا توجد عناوين محفوظة": "No hay títulos guardados",
     "أضف فيلمًا أو مسلسلًا أو كتابًا للعودة إليه لاحقًا.": "Añade una película, serie o libro para volver más tarde.",
     "لا يوجد سجل مكتمل بعد": "Aún no hay elementos completados",
-    "سجّل فيلمًا أو مسلسلًا أو كتابًا بعد مشاهدته أو قراءته.": "Registra una película, serie o libro después de verlo o leerlo."
+    "سجّل فيلمًا أو مسلسلًا أو كتابًا بعد مشاهدته أو قراءته.": "Registra una película, serie o libro después de verlo o leerlo.",
+    "تم إرسال رسالة التحقق": "Correo de verificación enviado",
+    "افتح بريدك الإلكتروني واتبع رابط التحقق.": "Abre tu correo y sigue el enlace de verificación.",
+    "تعذّر إرسال الرسالة": "No se pudo enviar el correo",
+    "حاول مرة أخرى لاحقًا.": "Inténtalo de nuevo más tarde.",
+    "حساب Blinkr": "Cuenta de Blinkr",
+    "لا يوجد بريد إلكتروني": "Sin dirección de correo",
+    "جارٍ إرسال الرابط…": "Enviando enlace…",
+    "إرسال رابط التحقق إلى البريد": "Enviar enlace de verificación al correo",
+    "رجوع": "Volver"
   },
   "pt": {
     "الرائج اليوم": "Em alta hoje",
@@ -894,7 +921,16 @@ const uiPhrases: Record<string, Record<string, string>> = {
     "لا توجد عناوين محفوظة": "Nenhum título salvo",
     "أضف فيلمًا أو مسلسلًا أو كتابًا للعودة إليه لاحقًا.": "Adicione um filme, série ou livro para consultar depois.",
     "لا يوجد سجل مكتمل بعد": "Ainda não há itens concluídos",
-    "سجّل فيلمًا أو مسلسلًا أو كتابًا بعد مشاهدته أو قراءته.": "Registre um filme, série ou livro depois de assistir ou ler."
+    "سجّل فيلمًا أو مسلسلًا أو كتابًا بعد مشاهدته أو قراءته.": "Registre um filme, série ou livro depois de assistir ou ler.",
+    "تم إرسال رسالة التحقق": "E-mail de verificação enviado",
+    "افتح بريدك الإلكتروني واتبع رابط التحقق.": "Abra seu e-mail e siga o link de verificação.",
+    "تعذّر إرسال الرسالة": "Não foi possível enviar o e-mail",
+    "حاول مرة أخرى لاحقًا.": "Tente novamente mais tarde.",
+    "حساب Blinkr": "Conta Blinkr",
+    "لا يوجد بريد إلكتروني": "Sem endereço de e-mail",
+    "جارٍ إرسال الرابط…": "Enviando link…",
+    "إرسال رابط التحقق إلى البريد": "Enviar link de verificação por e-mail",
+    "رجوع": "Voltar"
   },
   "de": {
     "الرائج اليوم": "Jetzt im Trend",
@@ -1029,7 +1065,16 @@ const uiPhrases: Record<string, Record<string, string>> = {
     "لا توجد عناوين محفوظة": "Keine gespeicherten Titel",
     "أضف فيلمًا أو مسلسلًا أو كتابًا للعودة إليه لاحقًا.": "Füge einen Film, eine Serie oder ein Buch hinzu, um später darauf zurückzukommen.",
     "لا يوجد سجل مكتمل بعد": "Noch keine abgeschlossenen Einträge",
-    "سجّل فيلمًا أو مسلسلًا أو كتابًا بعد مشاهدته أو قراءته.": "Trage einen Film, eine Serie oder ein Buch ein, nachdem du es gesehen oder gelesen hast."
+    "سجّل فيلمًا أو مسلسلًا أو كتابًا بعد مشاهدته أو قراءته.": "Trage einen Film, eine Serie oder ein Buch ein, nachdem du es gesehen oder gelesen hast.",
+    "تم إرسال رسالة التحقق": "Bestätigungs-E-Mail gesendet",
+    "افتح بريدك الإلكتروني واتبع رابط التحقق.": "Öffne deine E-Mail und folge dem Bestätigungslink.",
+    "تعذّر إرسال الرسالة": "E-Mail konnte nicht gesendet werden",
+    "حاول مرة أخرى لاحقًا.": "Versuche es später erneut.",
+    "حساب Blinkr": "Blinkr-Konto",
+    "لا يوجد بريد إلكتروني": "Keine E-Mail-Adresse",
+    "جارٍ إرسال الرابط…": "Link wird gesendet…",
+    "إرسال رابط التحقق إلى البريد": "Bestätigungslink per E-Mail senden",
+    "رجوع": "Zurück"
   }
 };
 
