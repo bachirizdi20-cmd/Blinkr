@@ -206,7 +206,7 @@ export default function HomeScreen() {
   };
 
   const visibleTrending = trending.length ? trending : cachedTrending;
-  const bookItems = ((bookTrendingQuery.data ?? cachedBooks) as BookSummary[]).filter((book) => Boolean(book.coverUrl));\n  const bookCardWidth = (SCREEN_W - spacing.lg * 2 - spacing.sm * 4) / 4;
+  const bookItems = ((bookTrendingQuery.data ?? cachedBooks) as BookSummary[]).filter((book) => Boolean(book.coverUrl));\n  const bookCardWidth = (SCREEN_W - spacing.lg * 2 - spacing.sm * 3) / 4;
   const hero = visibleTrending.find((item) => item.mediaType === 'movie') ?? visibleTrending[0];
   const trendingTvItems = useMemo(() => {
     const merged = mergeRankedCatalogs(tvPopular, animeTv);
