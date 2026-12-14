@@ -37,7 +37,7 @@ export default function SearchScreen() {
   const navigation = useNavigation<Nav>();
   const { width: windowWidth } = useWindowDimensions();
   const posterCardWidth = (windowWidth - spacing.lg * 2 - spacing.md * 3) / 4;
-  const catalogCardWidth = (windowWidth - spacing.lg * 2 - spacing.sm * 4) / 4;
+  const catalogCardWidth = (windowWidth - spacing.lg * 2 - spacing.sm * 3) / 4;
   const route = useRoute<SearchRoute>();
   const mediaOnly = Boolean(route.params?.mediaOnly);
   const booksTrending = Boolean(route.params?.booksTrending);
