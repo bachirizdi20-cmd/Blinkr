@@ -115,6 +115,11 @@ function FirstLaunchGate() {
   );
 }
 
+function LanguageDirectionRoot({ children }: React.PropsWithChildren) {
+  const { isRTL } = useLanguage();
+  return <View style={{ flex: 1, direction: isRTL ? "rtl" : "ltr" }}>{children}</View>;
+}
+
 function AuthenticatedTabs() {
   const { loaded, loadError, retryLoad } = useLibrary();
   const { logout } = useAuth();
@@ -168,6 +173,7 @@ export default function RootLayout() {
           <trpc.Provider client={trpcClient} queryClient={queryClient}>
             <WebPullToRefresh />
             <LanguageProvider>
+              <LanguageDirectionRoot>
               <AuthProvider>
                 <MetadataProvider>
                   <SocialProvider>
@@ -178,6 +184,7 @@ export default function RootLayout() {
                   </SocialProvider>
                 </MetadataProvider>
               </AuthProvider>
+              </LanguageDirectionRoot>
             </LanguageProvider>
           </trpc.Provider>
         </QueryClientProvider>
