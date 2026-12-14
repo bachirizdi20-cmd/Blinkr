@@ -6,7 +6,7 @@ import {
   StyleSheet,
   ScrollView,
   Pressable,
-  Dimensions,
+  useWindowDimensions,
   Linking,
 } from 'react-native';
 import { Image } from 'expo-image';
@@ -36,9 +36,6 @@ import { useAuth } from '../hooks/use-auth';
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 type RouteT = RouteProp<ContentStackParamList, 'Detail'>;
 
-const { width, height } = Dimensions.get('window');
-const BACKDROP_HEIGHT = height * 0.36;
-
 function formatReviewDate(value: string) {
   if (!value) return 'مراجعة من TMDB';
   const date = new Date(value);
@@ -55,10 +52,12 @@ function formatRuntime(mins: number | null) {
 export default function DetailScreen() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteT>();
-  const routeMediaType = route.params.mediaType;
+  const { height: windowHeight } = useWindowDimensions();
+  const backdropHeight = Math.max(220, Math.min(windowHeight * 0.36, 360));
+  const routeMediaType = route.params?.mediaType;
   const isSupportedMediaType = routeMediaType === 'movie' || routeMediaType === 'tv';
   const mediaType: MediaType = isSupportedMediaType ? routeMediaType : 'movie';
-  const id = Number(route.params.id);
+  const id = Number(route.params?.id);
   const lib = useLibrary();
   const { user } = useAuth();
   const setStatusMutation = trpc.library.setStatus.useMutation();
@@ -225,7 +224,7 @@ export default function DetailScreen() {
   return (
     <View style={styles.container}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} refreshControl={<AppRefreshControl />} showsVerticalScrollIndicator={false} bounces={false}>
-        <View style={{ height: BACKDROP_HEIGHT, backgroundColor: colors.surface }}>
+        <View style={{ height: backdropHeight, backgroundColor: colors.surface }}>
           {backdrop && <Image source={{ uri: backdrop }} style={StyleSheet.absoluteFill} contentFit="cover" />}
           <LinearGradient colors={['rgba(6,8,11,0.3)', 'transparent', colors.bg]} style={StyleSheet.absoluteFill} />
           <SafeAreaView edges={['top']} style={styles.topBar}>
