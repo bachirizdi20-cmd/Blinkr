@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Image } from 'expo-image';
+import { Image } from '../components/AppImage';
 import EmptyState from '../components/EmptyState';
 import FiveStarRating from '../components/FiveStarRating';
 import { ContentStackParamList } from '../navigation/types';
