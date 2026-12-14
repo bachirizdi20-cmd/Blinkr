@@ -9,7 +9,7 @@ import {
   useWindowDimensions,
   Linking,
 } from 'react-native';
-import { Image } from 'expo-image';
+import { Image } from '../components/AppImage';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
