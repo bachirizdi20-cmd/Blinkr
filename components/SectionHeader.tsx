@@ -18,7 +18,7 @@ export default function SectionHeader({ title, subtitle, onSeeAll }: Props) {
       </View>
       {onSeeAll && (
         <Pressable onPress={onSeeAll} style={styles.seeAll} hitSlop={8}>
-          <Text style={styles.seeAllText}>See all</Text>
+          <Text style={styles.seeAllText}>عرض الكل</Text>
           <Ionicons name="chevron-forward" size={14} color={colors.accent} />
         </Pressable>
       )}
