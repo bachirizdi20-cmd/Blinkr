@@ -1,7 +1,7 @@
 import React from 'react';
 import AppRefreshControl from '../components/AppRefreshControl';
 import { View, Text, StyleSheet, FlatList, Pressable } from 'react-native';
-import { Image } from 'expo-image';
+import { Image } from '../components/AppImage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
