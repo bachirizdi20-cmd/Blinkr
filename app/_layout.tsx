@@ -163,16 +163,18 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <trpc.Provider client={trpcClient} queryClient={queryClient}>
             <WebPullToRefresh />
-            <AuthProvider>
-              <MetadataProvider>
-                <SocialProvider>
-                  <StatusBar style="light" />
-                  <AppErrorBoundary>
-                    <FirstLaunchGate />
-                  </AppErrorBoundary>
-                </SocialProvider>
-              </MetadataProvider>
-            </AuthProvider>
+            <LanguageProvider>
+              <AuthProvider>
+                <MetadataProvider>
+                  <SocialProvider>
+                    <StatusBar style="light" />
+                    <AppErrorBoundary>
+                      <FirstLaunchGate />
+                    </AppErrorBoundary>
+                  </SocialProvider>
+                </MetadataProvider>
+              </AuthProvider>
+            </LanguageProvider>
           </trpc.Provider>
         </QueryClientProvider>
       </SafeAreaProvider>
