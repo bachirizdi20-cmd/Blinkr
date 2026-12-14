@@ -75,7 +75,7 @@ export default function AllReviewsScreen() {
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </Pressable>
         <View style={styles.headerCopy}>
-          <Text style={styles.title} numberOfLines={1}>All Reviews</Text>
+          <Text style={styles.title} numberOfLines={1}>جميع المراجعات</Text>
           <Text style={styles.subtitle} numberOfLines={1}>{title}</Text>
         </View>
         <View style={styles.countPill}><Text style={styles.countText}>{totalResults || '—'}</Text></View>
