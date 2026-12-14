@@ -137,7 +137,7 @@ function AuthenticatedTabs() {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({ ...Ionicons.font, ...MaterialIcons.font });
+  const [fontsLoaded, fontError] = useFonts({ ...Ionicons.font, ...MaterialIcons.font });
   const [queryClient] = React.useState(() => new QueryClient({
     defaultOptions: {
       queries: {
@@ -151,7 +151,9 @@ export default function RootLayout() {
   }));
   const [trpcClient] = React.useState(() => createTRPCClient());
 
-  if (!fontsLoaded) return null;
+  // A font download failure must not leave the entire app permanently blank.
+  if (!fontsLoaded && !fontError) return <StartupLoading />;
+  if (fontError) console.warn('[RootLayout] Icon fonts failed to load; continuing with the app UI.', fontError);
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
