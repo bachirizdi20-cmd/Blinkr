@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { Image } from 'expo-image';
+import { Image } from './AppImage';
 import { colors } from '../lib/theme';
 import { resolveMediaUrl } from '../lib/media-url';
 
