@@ -281,7 +281,8 @@ export default function SearchScreen() {
   );
 }
 
-function Section({ title, action, children, hideHeader = false }: { title: string; action?: () => void; children: React.ReactNode; hideHeader?: boolean }) { return <View style={styles.section}>{!hideHeader ? <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>{title}</Text>{action ? <Pressable onPress={action}><Text style={styles.seeAll}>{t("عرض الكل")}</Text></Pressable> : null}</View> : null}{children}</View>; }
+function Section({ title, action, children, hideHeader = false }: { title: string; action?: () => void; children: React.ReactNode; hideHeader?: boolean }) {
+  const { t } = useLanguage(); return <View style={styles.section}>{!hideHeader ? <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>{title}</Text>{action ? <Pressable onPress={action}><Text style={styles.seeAll}>{t("عرض الكل")}</Text></Pressable> : null}</View> : null}{children}</View>; }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg }, initialBrowse: { flex: 1, minHeight: 240, justifyContent: 'center' }, header: { color: colors.text, fontSize: fontSizes.xxl, fontWeight: '900', paddingHorizontal: spacing.lg, marginBottom: spacing.md },
