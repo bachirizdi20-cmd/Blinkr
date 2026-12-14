@@ -31,7 +31,7 @@ export default function CreateScreen() {
   const { user } = useAuth();
   const lib = useLibrary();
   const { width: windowWidth } = useWindowDimensions();
-  const cardWidth = Math.max(0, (windowWidth - spacing.lg * 2 - spacing.sm * 2) / 3);
+  const cardWidth = Math.max(0, (windowWidth - spacing.lg * 2 - spacing.sm * 3) / 4);
   const [category, setCategory] = useState<Category>('all');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
@@ -162,11 +162,11 @@ export default function CreateScreen() {
       {(bookMode || comicMode) && !searching ? (
         <EmptyState icon={bookMode ? 'book-outline' : 'albums-outline'} title={bookMode ? 'ابحث عن كتاب' : 'ابحث عن كوميك'} message={bookMode ? 'اكتب اسم كتاب أو مؤلف للعثور على بياناته وغلافه من Hardcover.' : 'اكتب اسم كوميك أو مؤلف للعثور على الأعمال المتاحة.'} />
       ) : loading && (bookMode ? books.length === 0 : comicMode ? comics.length === 0 : items.length === 0) ? (
-        <PosterGridSkeleton count={9} columns={3} />
+        <PosterGridSkeleton count={9} columns={4} />
       ) : failed && (bookMode ? books.length === 0 : comicMode ? comics.length === 0 : items.length === 0) ? (
         <GeneralErrorState title={bookMode ? 'تعذر البحث عن الكتب' : comicMode ? 'تعذر البحث عن الكوميكس' : 'تعذر تحميل العناوين'} message="تحقق من اتصال الإنترنت ثم أعد المحاولة." onRetry={refetch} />
       ) : bookMode ? (
-        <FlatList style={styles.fill} refreshControl={<AppRefreshControl />} data={books} numColumns={3} keyExtractor={(book) => String(book.workId)} contentContainerStyle={styles.grid} columnWrapperStyle={styles.gridRow} keyboardShouldPersistTaps="handled" onEndReached={loadMore} onEndReachedThreshold={0.65} ListEmptyComponent={!bookQuery.isFetching ? <EmptyState icon="search-outline" title="لم نعثر على كتب" message="جرّب عنوانًا أو اسم مؤلف مختلفًا." /> : null} renderItem={({ item }) => <BookCard book={item} width={cardWidth} onPress={() => { setSelectedItem(item); setSearchOpen(false); }} />} />
+        <FlatList style={styles.fill} refreshControl={<AppRefreshControl />} data={books} numColumns={4} keyExtractor={(book) => String(book.workId)} contentContainerStyle={styles.grid} columnWrapperStyle={styles.gridRow} keyboardShouldPersistTaps="handled" onEndReached={loadMore} onEndReachedThreshold={0.65} ListEmptyComponent={!bookQuery.isFetching ? <EmptyState icon="search-outline" title="لم نعثر على كتب" message="جرّب عنوانًا أو اسم مؤلف مختلفًا." /> : null} renderItem={({ item }) => <BookCard book={item} width={cardWidth} onPress={() => { setSelectedItem(item); setSearchOpen(false); }} />} />
       ) : comicMode ? (
         <FlatList style={styles.fill} refreshControl={<AppRefreshControl />} data={comics} numColumns={3} keyExtractor={(comic) => String(comic.id)} contentContainerStyle={styles.grid} columnWrapperStyle={styles.gridRow} keyboardShouldPersistTaps="handled" onEndReached={loadMore} onEndReachedThreshold={0.65} ListEmptyComponent={!comicQuery.isFetching ? <EmptyState icon="search-outline" title="لم نعثر على كوميكس" message="جرّب عنوانًا أو اسم مؤلف مختلفًا." /> : null} renderItem={({ item }) => <ComicCard comic={item} width={cardWidth} onPress={() => { setSelectedItem(item); setSearchOpen(false); }} />} />
       ) : (
