@@ -19,6 +19,8 @@ import { AuthPanel } from "@/components/AuthPanel";
 import { colors, fontSizes, spacing } from "@/lib/theme";
 import WebPullToRefresh from "@/components/WebPullToRefresh";
 import { Skeleton, HeroSkeleton, PosterSkeletonRow } from "@/components/Skeleton";
+import { LanguageProvider, useLanguage } from "@/context/LanguageContext";
+import { LanguagePickerView } from "@/screens/LanguagePickerScreen";
 
 type ErrorBoundaryState = { error: Error | null };
 
