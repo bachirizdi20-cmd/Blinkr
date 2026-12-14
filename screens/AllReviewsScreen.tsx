@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLanguage } from '../context/LanguageContext';
 import AppRefreshControl from '../components/AppRefreshControl';
 import { FlatList, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from '../components/AppImage';
@@ -25,6 +26,7 @@ function formatDate(value: string) {
 }
 
 export default function AllReviewsScreen() {
+  const { t } = useLanguage();
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteT>();
   const { mediaType, id, title } = route.params;
