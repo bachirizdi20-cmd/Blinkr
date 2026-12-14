@@ -11,6 +11,7 @@ import { firebaseAuth } from "@/lib/firebaseAuth";
 import { configureGoogleNative, googleStatusCodes, signInWithGoogleNative } from "@/lib/googleNative";
 import { googleOAuthClientIds } from "@/lib/firebaseApp";
 import { colors, fontSizes, radius, spacing } from "@/lib/theme";
+import { useLanguage } from "@/context/LanguageContext";
 
 type Props = { onAuthenticated: () => Promise<void> | void };
 type AuthMode = "login" | "register" | "forgot";
@@ -101,7 +102,7 @@ function FieldError({ message }: { message?: string }) {
   );
 }
 
-export function AuthPanel({ onAuthenticated }: Props) {
+export function AuthPanel({ onAuthenticated }: Props) {\n  const { language } = useLanguage();
   const [mode, setMode] = React.useState<AuthMode>("login");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -206,7 +207,7 @@ export function AuthPanel({ onAuthenticated }: Props) {
     const previousFirebaseUser = firebaseAuth.currentUser;
     const previousFirebaseSignInTime = previousFirebaseUser?.metadata.lastSignInTime ?? null;
     try {
-      firebaseAuth.languageCode = "ar";
+      firebaseAuth.languageCode = language;
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
       // GitHub Pages and Firebase authDomain are cross-site; popup avoids redirect storage workarounds.
