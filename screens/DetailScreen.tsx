@@ -52,7 +52,7 @@ function formatRuntime(mins: number | null) {
 export default function DetailScreen() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteT>();
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const { height: windowHeight } = useWindowDimensions();
   const backdropHeight = Math.max(220, Math.min(windowHeight * 0.36, 360));
   const routeMediaType = route.params?.mediaType;
   const isSupportedMediaType = routeMediaType === 'movie' || routeMediaType === 'tv';
@@ -66,14 +66,36 @@ export default function DetailScreen() {
   const myReviewQuery = trpc.reviews.getMine.useQuery({ mediaType, mediaId: id }, { enabled: !!user, retry: false });
   const myStatusQuery = trpc.library.getStatus.useQuery({ mediaType, mediaId: id }, { enabled: !!user, retry: false });
 
-  const [detail, setDetail] = useState<DetailResult | null>(null);
+  const fallbackDetail = useMemo<DetailResult | null>(() => {
+    const fallback = route.params?.fallback;
+    if (!fallback?.title?.trim()) return null;
+    return {
+      id,
+      mediaType,
+      title: fallback.title.trim(),
+      overview: fallback.overview ?? '',
+      posterPath: fallback.posterPath ?? null,
+      backdropPath: fallback.backdropPath ?? null,
+      date: fallback.date ?? '',
+      voteAverage: Number.isFinite(fallback.voteAverage) ? Number(fallback.voteAverage) : 0,
+      voteCount: Number.isFinite(fallback.voteCount) ? Number(fallback.voteCount) : 0,
+      popularity: fallback.popularity ?? 0,
+      genreIds: Array.isArray(fallback.genreIds) ? fallback.genreIds : [],
+      originalLanguage: fallback.originalLanguage ?? '',
+      isAnime: fallback.isAnime ?? false,
+      genres: [], runtimeMinutes: null, tagline: '', status: '', cast: [], crew: [],
+      videos: [], similar: [], seasons: [], numberOfSeasons: 0, numberOfEpisodes: 0, reviews: [],
+    };
+  }, [route.params?.fallback, id, mediaType]);
+  const [detail, setDetail] = useState<DetailResult | null>(fallbackDetail);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const loadVersion = useRef(0);
 
   const load = useCallback(async () => {
     const version = ++loadVersion.current;
-    let hasCached = false;
+    let hasCached = Boolean(fallbackDetail);
+    setDetail(fallbackDetail);
     setLoading(true);
     setError(null);
     if (!isSupportedMediaType) {
@@ -107,13 +129,14 @@ export default function DetailScreen() {
       ]);
       if (version !== loadVersion.current) return;
       setDetail(data);
+      setError(null);
     } catch (err) {
       console.warn(err);
-      if (!hasCached && version === loadVersion.current) setError('تعذر تحميل بيانات هذا العنوان. تحقق من الاتصال وحاول مجددًا.');
+      if (version === loadVersion.current) setError(hasCached ? 'تعذر تحميل بقية التفاصيل. نعرض بيانات العنوان المتاحة مؤقتًا.' : 'تعذر تحميل بيانات هذا العنوان. تحقق من الاتصال وحاول مجددًا.');
     } finally {
       if (version === loadVersion.current) setLoading(false);
     }
-  }, [mediaType, id, isSupportedMediaType]);
+  }, [mediaType, id, isSupportedMediaType, fallbackDetail]);
 
   useEffect(() => {
     void load();
@@ -143,8 +166,8 @@ export default function DetailScreen() {
     [detail, mediaType, id]
   );
 
-  if (loading) return <LoadingView />;
-  if (error || !detail) {
+  if (loading && !detail) return <LoadingView />;
+  if (!detail) {
     return (
       <View style={styles.stateScreen}>
         <SafeAreaView edges={['top']} style={styles.stateTopBar}>
@@ -239,6 +262,7 @@ export default function DetailScreen() {
           </SafeAreaView>
         </View>
 
+        {error ? <Pressable style={styles.fallbackNotice} onPress={() => void load()} accessibilityRole="button"><Text style={styles.fallbackNoticeText}>{error} · إعادة المحاولة</Text></Pressable> : null}
         <ContentDetailHero
           title={detail.title}
           imageUri={poster}
@@ -462,6 +486,8 @@ export default function DetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  fallbackNotice: { marginHorizontal: spacing.lg, marginTop: spacing.md, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  fallbackNoticeText: { color: colors.textDim, fontSize: fontSizes.xs, textAlign: 'right', writingDirection: 'rtl' },
   container: { flex: 1, minHeight: 0, backgroundColor: colors.bg },
   scroll: { flex: 1, minHeight: 0, width: '100%' },
   scrollContent: { flexGrow: 1 },
