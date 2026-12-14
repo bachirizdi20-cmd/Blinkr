@@ -76,6 +76,10 @@ class AppErrorBoundary extends React.Component<React.PropsWithChildren, ErrorBou
 
 function FirstLaunchGate() {
   const { user, loading, error, refresh } = useAuth();
+  const { ready: languageReady, hasChosenLanguage } = useLanguage();
+
+  if (!languageReady) return <StartupLoading />;
+  if (!hasChosenLanguage) return <LanguagePickerView firstLaunch />;
 
   if (loading) {
     return <StartupLoading />;
