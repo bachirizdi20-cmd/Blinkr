@@ -19,7 +19,7 @@ export function ProfileMediaGrid({
   emptyIcon?: React.ComponentProps<typeof EmptyState>['icon'];
 }) {
   const { width } = useWindowDimensions();
-  const columns = width >= 1200 ? 6 : width >= 720 ? 5 : 4;
+  const columns = 4;
   const horizontalPadding = spacing.lg * 2;
   const gap = spacing.sm;
   const cardWidth = Math.max(64, (width - horizontalPadding - gap * (columns - 1)) / columns);
