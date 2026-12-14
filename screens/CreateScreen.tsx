@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, color: colors.text, fontSize: fontSizes.md, textAlign: 'right' },
   grid: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
   gridRow: { gap: spacing.sm, marginBottom: spacing.sm },
-  card: { flex: 1, maxWidth: '32%', overflow: 'hidden', backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
+  card: { flex: 1, maxWidth: '24%', overflow: 'hidden', backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
   poster: { width: '100%', aspectRatio: 0.68, backgroundColor: colors.surfaceHigh },
   cardBody: { padding: spacing.xs },
   cardTitle: { color: colors.text, fontSize: 11, lineHeight: 15, fontWeight: '800', textAlign: 'right' },
