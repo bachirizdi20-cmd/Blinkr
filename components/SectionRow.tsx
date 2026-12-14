@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, FlatList, StyleSheet, Text } from 'react-native';
+import { View, StyleSheet, Text, useWindowDimensions } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import SectionHeader from './SectionHeader';
 import PosterCard from './PosterCard';
@@ -17,25 +17,25 @@ interface Props {
 }
 
 export default function SectionRow({ title, subtitle, data, loading, onSeeAll, onItemPress }: Props) {
+  const { width: windowWidth } = useWindowDimensions();
+  const columns = 4;
+  const gap = spacing.sm;
+  const cardWidth = (windowWidth - spacing.lg * 2 - gap * (columns - 1)) / columns;
+
   return (
     <View style={styles.container}>
       <SectionHeader title={title} subtitle={subtitle} onSeeAll={onSeeAll} />
       {loading && data.length === 0 ? (
-        <PosterSkeletonRow />
+        <PosterSkeletonRow count={4} />
       ) : (
-        <FlatList
-          data={data}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          keyExtractor={(item) => `${item.mediaType}-${item.id}`}
-          contentContainerStyle={styles.listContent}
-          ListEmptyComponent={<View style={styles.empty}><Ionicons name="cloud-offline-outline" size={18} color={colors.textFaint} /><Text style={styles.emptyText}>لا توجد بيانات محفوظة لهذا القسم بعد.</Text></View>}
-          renderItem={({ item }) => (
-            <View style={styles.cardWrap}>
-              <PosterCard item={item} onPress={() => onItemPress(item)} width={112} />
+        <View style={styles.grid}>
+          {data.map((item) => (
+            <View key={`${item.mediaType}-${item.id}`} style={{ width: cardWidth }}>
+              <PosterCard item={item} onPress={() => onItemPress(item)} width={cardWidth} />
             </View>
-          )}
-        />
+          ))}
+          {data.length === 0 ? <View style={styles.empty}><Ionicons name="cloud-offline-outline" size={18} color={colors.textFaint} /><Text style={styles.emptyText}>لا توجد بيانات محفوظة لهذا القسم بعد.</Text></View> : null}
+        </View>
       )}
     </View>
   );
@@ -43,8 +43,7 @@ export default function SectionRow({ title, subtitle, data, loading, onSeeAll, o
 
 const styles = StyleSheet.create({
   container: { marginBottom: spacing.lg },
-  listContent: { paddingHorizontal: spacing.lg, gap: spacing.md },
-  cardWrap: { marginRight: spacing.sm },
-  empty: { minHeight: 72, paddingHorizontal: spacing.lg, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: spacing.lg, columnGap: spacing.sm, rowGap: spacing.md },
+  empty: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   emptyText: { color: colors.textFaint, fontSize: fontSizes.xs },
 });
