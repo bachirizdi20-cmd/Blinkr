@@ -270,7 +270,6 @@ export default function HomeScreen() {
             : bookItems.length === 0 ? <View style={styles.bookLoading}><Text style={styles.bookLoadingText}>لا توجد عناوين رائجة بأغلفة متاحة حاليًا.</Text></View>
             : <FlatList
                 horizontal
-                inverted
                 data={bookItems}
                 keyExtractor={(book) => `book-${book.workId}`}
                 showsHorizontalScrollIndicator={false}
