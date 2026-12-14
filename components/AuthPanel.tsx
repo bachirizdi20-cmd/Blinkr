@@ -102,7 +102,8 @@ function FieldError({ message }: { message?: string }) {
   );
 }
 
-export function AuthPanel({ onAuthenticated }: Props) {\n  const { language } = useLanguage();
+export function AuthPanel({ onAuthenticated }: Props) {
+  const { language } = useLanguage();
   const [mode, setMode] = React.useState<AuthMode>("login");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
