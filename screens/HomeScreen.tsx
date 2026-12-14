@@ -206,7 +206,7 @@ export default function HomeScreen() {
   };
 
   const visibleTrending = trending.length ? trending : cachedTrending;
-  const bookItems = ((bookTrendingQuery.data ?? cachedBooks) as BookSummary[]).filter((book) => Boolean(book.coverUrl));
+  const bookItems = ((bookTrendingQuery.data ?? cachedBooks) as BookSummary[]).filter((book) => Boolean(book.coverUrl));\n  const bookCardWidth = (SCREEN_W - spacing.lg * 2 - spacing.sm * 4) / 4;
   const hero = visibleTrending.find((item) => item.mediaType === 'movie') ?? visibleTrending[0];
   const trendingTvItems = useMemo(() => {
     const merged = mergeRankedCatalogs(tvPopular, animeTv);
@@ -266,15 +266,12 @@ export default function HomeScreen() {
           </View>
           {bookTrendingQuery.isLoading && bookItems.length === 0 ? <PosterSkeletonRow count={4} />
             : bookTrendingQuery.isError && bookItems.length === 0 ? <Pressable onPress={() => { void bookTrendingQuery.refetch(); }} style={styles.bookError}><Text style={styles.bookErrorText}>تعذر تحميل الكتب — اضغط لإعادة المحاولة.</Text></Pressable>
-            : <FlatList
-                data={bookItems}
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                keyExtractor={(book) => `book-${book.workId}`}
-                contentContainerStyle={styles.bookList}
-                ListEmptyComponent={<View style={styles.bookLoading}><Text style={styles.bookLoadingText}>لا توجد عناوين رائجة بأغلفة متاحة حاليًا.</Text></View>}
-                renderItem={({ item }) => <BookCard book={item} width={112} onPress={() => openCatalogItem(navigation, { mediaType: 'book', mediaId: item.workId, book: item, title: item.title, posterPath: item.coverUrl })} />}
-              />}
+            : <View style={styles.bookGrid}>
+                {bookItems.map((book) => (
+                  <BookCard key={`book-${book.workId}`} book={book} width={bookCardWidth} onPress={() => openCatalogItem(navigation, { mediaType: 'book', mediaId: book.workId, book, title: book.title, posterPath: book.coverUrl })} />
+                ))}
+                {bookItems.length === 0 ? <View style={styles.bookLoading}><Text style={styles.bookLoadingText}>لا توجد عناوين رائجة بأغلفة متاحة حاليًا.</Text></View> : null}
+              </View>}
         </View>
 
         <SectionRow
@@ -677,7 +674,7 @@ const styles = StyleSheet.create({
   bookSectionTitle: { color: colors.text, fontSize: fontSizes.lg, fontWeight: '900' },
   bookSectionSubtitle: { color: colors.textFaint, fontSize: fontSizes.xs, marginTop: 3 },
   bookSectionMore: { color: colors.accent, fontSize: fontSizes.sm, fontWeight: '800' },
-  bookList: { paddingHorizontal: spacing.lg, gap: spacing.md },
+  bookGrid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: spacing.lg },
   bookLoading: { height: 180, alignItems: 'center', justifyContent: 'center' },
   bookLoadingText: { color: colors.textFaint, fontSize: fontSizes.sm },
   bookError: { marginHorizontal: spacing.lg, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface },
