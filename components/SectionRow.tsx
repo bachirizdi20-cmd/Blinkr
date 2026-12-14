@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, Text, useWindowDimensions } from 'react-native';
+import { View, StyleSheet, Text, FlatList, useWindowDimensions } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import SectionHeader from './SectionHeader';
 import PosterCard from './PosterCard';
@@ -27,15 +27,23 @@ export default function SectionRow({ title, subtitle, data, loading, onSeeAll, o
       <SectionHeader title={title} subtitle={subtitle} onSeeAll={onSeeAll} />
       {loading && data.length === 0 ? (
         <PosterSkeletonRow count={4} />
+      ) : data.length === 0 ? (
+        <View style={[styles.carouselContent, styles.empty]}><Ionicons name="cloud-offline-outline" size={18} color={colors.textFaint} /><Text style={styles.emptyText}>لا توجد بيانات محفوظة لهذا القسم بعد.</Text></View>
       ) : (
-        <View style={styles.grid}>
-          {data.slice(0, 4).map((item) => (
-            <View key={`${item.mediaType}-${item.id}`} style={{ width: cardWidth }}>
+        <FlatList
+          horizontal
+          inverted
+          data={data}
+          keyExtractor={(item) => `${item.mediaType}-${item.id}`}
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.carouselContent}
+          ItemSeparatorComponent={() => <View style={{ width: gap }} />}
+          renderItem={({ item }) => (
+            <View style={{ width: cardWidth }}>
               <PosterCard item={item} onPress={() => onItemPress(item)} width={cardWidth} />
             </View>
-          ))}
-          {data.length === 0 ? <View style={styles.empty}><Ionicons name="cloud-offline-outline" size={18} color={colors.textFaint} /><Text style={styles.emptyText}>لا توجد بيانات محفوظة لهذا القسم بعد.</Text></View> : null}
-        </View>
+          )}
+        />
       )}
     </View>
   );
@@ -43,7 +51,7 @@ export default function SectionRow({ title, subtitle, data, loading, onSeeAll, o
 
 const styles = StyleSheet.create({
   container: { marginBottom: spacing.lg },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: spacing.lg, columnGap: spacing.sm, rowGap: spacing.md },
+  carouselContent: { paddingHorizontal: spacing.lg },
   empty: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   emptyText: { color: colors.textFaint, fontSize: fontSizes.xs },
 });
