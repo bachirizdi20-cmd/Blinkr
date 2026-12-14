@@ -17,7 +17,7 @@ import { PosterGridSkeleton } from '../components/Skeleton';
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 type RouteT = RouteProp<ContentStackParamList, 'CategoryList'>;
 
-const NUM_COLUMNS = 3;
+const NUM_COLUMNS = 4;
 const GUTTER = spacing.md;
 
 export default function CategoryListScreen() {
