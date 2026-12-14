@@ -126,7 +126,7 @@ export default function CategoryListScreen() {
             <PosterCard
               item={item}
               width={cardWidth}
-              onPress={() => openCatalogItem(navigation, { mediaType: item.mediaType, mediaId: item.id, title: item.title, posterPath: item.posterPath, date: item.date, voteAverage: item.voteAverage })}
+              onPress={() => openCatalogItem(navigation, { mediaType: item.mediaType, mediaId: item.id, title: item.title, posterPath: item.posterPath, backdropPath: item.backdropPath, overview: item.overview, date: item.date, voteAverage: item.voteAverage, voteCount: item.voteCount, genreIds: item.genreIds, originalLanguage: item.originalLanguage, isAnime: item.isAnime, popularity: item.popularity })}
             />
           )}
           onEndReachedThreshold={0.5}
