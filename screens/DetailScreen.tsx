@@ -52,7 +52,7 @@ function formatRuntime(mins: number | null) {
 export default function DetailScreen() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteT>();
-  const { height: windowHeight } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const backdropHeight = Math.max(220, Math.min(windowHeight * 0.36, 360));
   const routeMediaType = route.params?.mediaType;
   const isSupportedMediaType = routeMediaType === 'movie' || routeMediaType === 'tv';
