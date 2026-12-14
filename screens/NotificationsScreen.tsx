@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useLanguage } from '../context/LanguageContext';
 import { ActivityIndicator, Animated, Easing, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -70,6 +71,7 @@ function posterUri(path: string | null) {
 }
 
 export default function NotificationsScreen() {
+  const { t } = useLanguage();
   const navigation = useNavigation<Nav>();
   const { user } = useAuth();
   const query = trpc.social.notifications.useQuery(undefined, { enabled: Boolean(user) });
@@ -144,11 +146,11 @@ export default function NotificationsScreen() {
         contentContainerStyle={filteredNotifications.length === 0 ? styles.emptyList : styles.list}
         ListHeaderComponent={<>
           <View style={styles.header}>
-            <View style={styles.headingBlock}><Text style={styles.title}>الإشعارات</Text><Text style={styles.subtitle}>آخر تفاعلات مجتمع Blinkr</Text></View>
+            <View style={styles.headingBlock}><Text style={styles.title}>{t("الإشعارات")}</Text><Text style={styles.subtitle}>{t("آخر تفاعلات مجتمع Blinkr")}</Text></View>
             <View style={styles.headerActions}><Pressable onPress={() => markRead.mutate()} disabled={markRead.isPending || unreadCount === 0} style={({ pressed }) => [styles.markAllButton, (pressed || unreadCount === 0) && styles.mutedAction]}><Text style={styles.markAll}>{markRead.isPending ? 'جارٍ التحديث…' : 'تحديد الكل كمقروء'}</Text></Pressable><Animated.View style={{ transform: [{ scale: bellProgress }] }}><Pressable onPress={showSettings} style={({ pressed }) => [styles.settingsButton, pressed && styles.pressed]} accessibilityLabel="إعدادات الإشعارات"><Ionicons name="settings-outline" size={24} color={colors.text} /></Pressable></Animated.View></View>
           </View>
         </>}
-        ListEmptyComponent={<View style={styles.empty}><View style={styles.emptyOrb}><Ionicons name="notifications-outline" size={42} color={colors.accent} /></View><Text style={styles.emptyTitle}>لا توجد إشعارات بعد</Text><Text style={styles.emptyText}>ستظهر هنا المتابعات والتعليقات والتفاعلات على مراجعاتك.</Text></View>}
+        ListEmptyComponent={<View style={styles.empty}><View style={styles.emptyOrb}><Ionicons name="notifications-outline" size={42} color={colors.accent} /></View><Text style={styles.emptyTitle}>{t("لا توجد إشعارات بعد")}</Text><Text style={styles.emptyText}>{t("ستظهر هنا المتابعات والتعليقات والتفاعلات على مراجعاتك.")}</Text></View>}
         renderItem={({ item, index }) => {
           const isNew = item.id === newNotificationId;
           const animatedStyle = isNew ? { opacity: arrivalProgress, transform: [{ translateY: arrivalProgress.interpolate({ inputRange: [0, 1], outputRange: [-12, 0] }) }] } : undefined;
