@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, FlatList, StyleSheet, Pressable } from 'react-native';
-import { Image } from 'expo-image';
+import { Image } from './AppImage';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { profileUrl } from '../lib/tmdb';
 import { CastMember } from '../types/tmdb';
