@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Image } from 'expo-image';
+import { Image } from '../components/AppImage';
 import { LinearGradient } from 'expo-linear-gradient';
 import AppRefreshControl from '../components/AppRefreshControl';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
