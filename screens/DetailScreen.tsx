@@ -52,7 +52,7 @@ function formatRuntime(mins: number | null) {
 export default function DetailScreen() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteT>();
-  const { height: windowHeight } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const backdropHeight = Math.max(220, Math.min(windowHeight * 0.36, 360));
   const routeMediaType = route.params?.mediaType;
   const isSupportedMediaType = routeMediaType === 'movie' || routeMediaType === 'tv';
@@ -355,7 +355,7 @@ export default function DetailScreen() {
               {detail.reviews.map((review) => (
                 <Pressable
                   key={review.id}
-                  style={({ pressed }) => [styles.reviewCard, pressed && styles.cardPressed]}
+                  style={({ pressed }) => [styles.reviewCard, { width: Math.min(Math.max(windowWidth * 0.78, 240), 330) }, pressed && styles.cardPressed]}
                   onPress={() => review.url && Linking.openURL(review.url)}
                   accessibilityRole="button"
                   accessibilityLabel={`مراجعة كتبها ${review.author}`}
@@ -535,7 +535,7 @@ const styles = StyleSheet.create({
   allReviewsButton: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingVertical: spacing.xs, marginBottom: spacing.sm },
   allReviewsText: { color: colors.accent, fontSize: fontSizes.xs, fontWeight: '800' },
   reviewsRow: { paddingHorizontal: spacing.lg, gap: spacing.md },
-  reviewCard: { width: Math.min(width * 0.78, 330), backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
+  reviewCard: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
   reviewHeader: { flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.sm },
   reviewAvatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.surfaceHigh },
   reviewAuthorBlock: { flex: 1 },
