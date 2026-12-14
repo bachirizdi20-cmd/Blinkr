@@ -1,4 +1,5 @@
 import React from 'react';
+import { View } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ContentStackParamList } from './types';
 import DetailScreen from '../screens/DetailScreen';
@@ -52,10 +53,12 @@ interface Props {
 
 export default function ContentStackNavigator({ initialRouteName, HomeComponent }: Props) {
   return (
-    <Stack.Navigator
-      initialRouteName={initialRouteName}
-      screenOptions={{ ...headerOptions, gestureEnabled: true, contentStyle: { flex: 1, minHeight: 0 } }}
-    >
+    <View style={{ flex: 1, minHeight: 0 }}>
+      <Stack.Navigator
+        id={`${String(initialRouteName)}Stack`}
+        initialRouteName={initialRouteName}
+        screenOptions={{ ...headerOptions, gestureEnabled: true, animation: 'none' }}
+      >
       <Stack.Screen name="HomeMain" component={HomeComponent} options={{ headerShown: false }} />
       <Stack.Screen name="ChatsMain" component={HomeComponent} options={{ headerShown: false }} />
       <Stack.Screen name="WatchlistMain" component={HomeComponent} options={{ headerShown: false }} />
@@ -96,6 +99,7 @@ export default function ContentStackNavigator({ initialRouteName, HomeComponent 
         component={AddToListScreen}
         options={{ headerShown: false, presentation: 'modal' }}
       />
-    </Stack.Navigator>
+      </Stack.Navigator>
+    </View>
   );
 }
