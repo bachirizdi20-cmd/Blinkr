@@ -75,17 +75,41 @@ class AppErrorBoundary extends React.Component<React.PropsWithChildren, ErrorBou
 }
 
 function FirstLaunchGate() {
-  const { user } = useAuth();
+  const { user, loading, error, refresh } = useAuth();
   const { ready: languageReady, hasChosenLanguage } = useLanguage();
 
   if (!languageReady) return <StartupLoading />;
   if (!hasChosenLanguage) return <LanguagePickerView firstLaunch />;
 
-  // Browse as a guest by default. Authentication is available from ProfileScreen.
-  // Keep guest data isolated from each signed-in account.
-  const accountId = user?.openId ?? 'guest';
+  if (loading) {
+    return <StartupLoading />;
+  }
+
+  if (!user) {
+    return (
+      <KeyboardAvoidingView
+        style={{ flex: 1, backgroundColor: colors.bg }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 16 : 0}
+      >
+        <ScrollView
+          style={{ flex: 1, width: "100%" }}
+          contentContainerStyle={{ flexGrow: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.lg, paddingVertical: spacing.lg }}
+          keyboardShouldPersistTaps="always"
+          keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "none"}
+        >
+          <View style={{ width: "100%", maxWidth: 460 }}>
+            {error ? <Text style={{ color: colors.danger, fontSize: fontSizes.sm, textAlign: "center", marginBottom: spacing.md, writingDirection: "rtl" }}>{error.message}</Text> : null}
+            <AuthPanel onAuthenticated={refresh} />
+          </View>
+          <Text style={{ color: colors.textFaint, fontSize: 12, marginTop: spacing.md, textAlign: "center", writingDirection: "rtl" }}>تسجيل آمن • الملف الشخصي عام</Text>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    );
+  }
+
   return (
-    <LibraryProvider key={accountId} accountId={accountId}>
+    <LibraryProvider key={user.openId} accountId={user.openId}>
       <AuthenticatedTabs />
     </LibraryProvider>
   );
