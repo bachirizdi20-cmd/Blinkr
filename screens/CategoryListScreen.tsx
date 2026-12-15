@@ -162,7 +162,7 @@ export default function CategoryListScreen() {
           {loadingMore ? <PosterGridSkeleton count={3} columns={NUM_COLUMNS} /> : null}
           {error ? <GeneralErrorState title="More results unavailable" message={error} retryLabel="Retry" onRetry={() => { setLoadingMore(true); setError(null); loadPage(page + 1, false); }} /> : null}
         </ScrollView>
-      )}}
+      )}
     </SafeAreaView>
   );
 }
