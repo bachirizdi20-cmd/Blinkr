@@ -128,8 +128,12 @@ export default function CategoryListScreen() {
       ) : items.length === 0 ? (
         <View style={[styles.fill, styles.emptyFill]}><EmptyState icon="film-outline" title="لا توجد عناوين لعرضها" message="لم تصل نتائج لهذا القسم. يمكنك السحب للتحديث أو المحاولة لاحقًا." /></View>
       ) : (
+        <View style={styles.fill} onLayout={(event) => {
+          const { width, height } = event.nativeEvent.layout;
+          console.info('[BlinkrCatalogDiagnostic] scroll-host-layout', JSON.stringify({ width, height, itemCount: items.length }));
+        }}>
         <ScrollView
-          style={styles.fill}
+          style={styles.scroll}
           contentContainerStyle={styles.grid}
           refreshControl={<AppRefreshControl onRefresh={() => { setLoading(true); return loadPage(1, true); }} />}
           scrollEventThrottle={250}
@@ -152,6 +156,7 @@ export default function CategoryListScreen() {
             {items.map((item, index) => (
               <View
                 key={`${item.mediaType}-${item.id}`}
+                style={{ width: cardWidth, flexGrow: 0, flexShrink: 0 }}
                 collapsable={false}
                 onLayout={index === 0 ? (event) => {
                   const { width, height, x, y } = event.nativeEvent.layout;
@@ -170,6 +175,7 @@ export default function CategoryListScreen() {
           {loadingMore ? <PosterGridSkeleton count={3} columns={NUM_COLUMNS} /> : null}
           {error && items.length > 0 ? <GeneralErrorState title="More results unavailable" message={error} retryLabel="Retry" onRetry={() => { setLoadingMore(true); setError(null); loadPage(page + 1, false); }} /> : null}
         </ScrollView>
+        </View>
       )}
     </SafeAreaView>
   );
@@ -179,9 +185,10 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   diagnosticPanel: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs, backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   diagnosticText: { color: colors.textDim, fontSize: 11, textAlign: 'center' },
-  fill: { flex: 1, minHeight: 0 },
+  fill: { flex: 1, minHeight: 0, width: '100%' },
+  scroll: { flex: 1, minHeight: 0, width: '100%' },
   emptyFill: { alignItems: 'center', justifyContent: 'center' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  grid: { padding: spacing.lg },
-  cardsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: GUTTER },
+  grid: { flexGrow: 1, padding: spacing.lg },
+  cardsGrid: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', alignContent: 'flex-start', gap: GUTTER },
 });
