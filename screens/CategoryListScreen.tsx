@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import AppRefreshControl from '../components/AppRefreshControl';
-import { View, Text, StyleSheet, ScrollView, Pressable, useWindowDimensions } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -130,6 +130,13 @@ export default function CategoryListScreen() {
       ) : (
         <ScrollView
           style={styles.fill}
+          onLayout={(event) => {
+            const { width, height, x, y } = event.nativeEvent.layout;
+            setListMetrics(`العرض ${Math.round(width)}px، الارتفاع ${Math.round(height)}px، الموضع ${Math.round(x)},${Math.round(y)}`);
+          }}
+          onContentSizeChange={(width, height) => {
+            setListMetrics((previous) => `${previous}؛ المحتوى ${Math.round(width)}×${Math.round(height)}px`);
+          }}
           contentContainerStyle={styles.grid}
           showsVerticalScrollIndicator={false}
           refreshControl={<AppRefreshControl onRefresh={() => { setLoading(true); return loadPage(1, true); }} />}
