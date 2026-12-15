@@ -121,7 +121,7 @@ export default function CategoryListScreen() {
         <Text selectable style={styles.diagnosticText}>{`قياس القائمة: ${listMetrics}`}</Text>
         <Text selectable style={styles.diagnosticText}>{`قياس أول بطاقة: ${firstCardMetrics}`}</Text>
       </View>
-      {loading ? (
+      {loading && items.length === 0 ? (
         <View style={styles.fill}><PosterGridSkeleton count={9} columns={NUM_COLUMNS} /></View>
       ) : error && items.length === 0 ? (
         <View style={styles.fill}><GeneralErrorState message={error} onRetry={() => { setLoading(true); setError(null); loadPage(1, true); }} /></View>
