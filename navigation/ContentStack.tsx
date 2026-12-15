@@ -44,6 +44,7 @@ const BookDetailRoute = withScreenDiagnostics('BookDetail', BookDetailScreen);
 const CategoryListRoute = withScreenDiagnostics('CategoryList (See All movies/tv)', CategoryListScreen);
 const SearchRoute = withScreenDiagnostics('Search (See All books)', SearchScreen);
 const CreateRoute = withScreenDiagnostics('Create', CreateScreen);
+const SettingsRoute = withScreenDiagnostics('Settings', SettingsScreen);
 
 function MovieOrSeriesDetailScreen() {
   return <DetailScreenErrorBoundary><MovieOrSeriesDetailRoute /></DetailScreenErrorBoundary>;
@@ -97,7 +98,7 @@ export default function ContentStackNavigator({ initialRouteName, HomeComponent 
       <Stack.Screen name="People" component={PeopleScreen} options={{ headerShown: false }} />
       <Stack.Screen name="UserProfile" component={UserProfileScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="Settings" component={SettingsScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="Settings" component={SettingsRoute} options={{ headerShown: false }} />
       <Stack.Screen name="LanguagePicker" component={LanguagePickerScreen} options={{ headerShown: false }} />
       <Stack.Screen name="CreateMain" component={CreateRoute} options={{ headerShown: false }} />
       <Stack.Screen name="Lists" component={ListsScreen} options={{ headerShown: false }} />
