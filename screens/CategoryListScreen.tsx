@@ -180,5 +180,8 @@ const styles = StyleSheet.create({
   emptyFill: { alignItems: 'center', justifyContent: 'center' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   grid: { flexGrow: 1, padding: spacing.lg },
-  cardsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: GUTTER },
+  // RN Web can collapse an intrinsic wrapping child inside ScrollView content.
+  // Books use FlatList and did not hit this path; movie/TV received data but
+  // had no measurable card host. Stretch the shared grid explicitly.
+  cardsGrid: { width: '100%', alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', gap: GUTTER },
 });

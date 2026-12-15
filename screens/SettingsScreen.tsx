@@ -41,7 +41,7 @@ export default function SettingsScreen() {
         <Text style={styles.title}>{t('settings')}</Text>
         <View style={styles.backButton} />
       </View>
-      <ScrollView refreshControl={<AppRefreshControl />} contentContainerStyle={styles.content}>
+      <ScrollView style={styles.scroll} refreshControl={<AppRefreshControl />} contentContainerStyle={styles.content}>
         <Text style={styles.sectionTitle}>{t('account')}</Text>
         <View style={styles.accountCard}>
           <View style={styles.accountIcon}><Ionicons name="person-outline" size={21} color={colors.accent} /></View>
@@ -79,6 +79,7 @@ function SettingRow({ icon, label, value, onPress }: { icon: React.ComponentProp
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
+  scroll: { flex: 1, minHeight: 0, width: '100%' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
   backButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   title: { color: colors.text, fontSize: fontSizes.lg, fontWeight: '800', writingDirection: 'rtl' },
