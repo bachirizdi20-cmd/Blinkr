@@ -44,10 +44,12 @@ export default function CategoryListScreen() {
       try {
         if (!feedKey) throw new Error('بيانات هذا القسم غير مكتملة.');
         const descriptor = JSON.parse(feedKey) as FeedDescriptor;
+        console.info('[BlinkrCatalogDiagnostic] request-start', JSON.stringify({ feed: descriptor, page: pageToLoad, windowWidth, cardWidth }));
         const data = await fetchFeedPage(descriptor, pageToLoad);
         const results = Array.isArray(data?.results)
           ? data.results.filter((item) => item && Number.isFinite(item.id) && (item.mediaType === 'movie' || item.mediaType === 'tv'))
           : [];
+        console.info('[BlinkrCatalogDiagnostic] request-success', JSON.stringify({ feed: descriptor, page: pageToLoad, received: Array.isArray(data?.results) ? data.results.length : null, accepted: results.length, totalPages: data?.totalPages }));
         if (!Array.isArray(data?.results)) throw new Error('استجابة المحتوى غير صالحة.');
         if (requestId !== requestIdRef.current) return;
         setError(null);
@@ -61,7 +63,7 @@ export default function CategoryListScreen() {
         setPage(Number.isFinite(data.page) ? data.page : pageToLoad);
       } catch (err) {
         if (requestId !== requestIdRef.current) return;
-        console.warn('[CategoryList] catalog request failed', err);
+        console.warn('[BlinkrCatalogDiagnostic] request-error', JSON.stringify({ page: pageToLoad, message: err instanceof Error ? err.message : String(err), feedKey }));
         setError(err instanceof Error ? err.message : 'تعذر تحميل هذا القسم.');
       } finally {
         if (requestId === requestIdRef.current) {
@@ -115,7 +117,7 @@ export default function CategoryListScreen() {
       ) : items.length === 0 ? (
         <View style={[styles.fill, styles.emptyFill]}><EmptyState icon="film-outline" title="لا توجد عناوين لعرضها" message="لم تصل نتائج لهذا القسم. يمكنك السحب للتحديث أو المحاولة لاحقًا." /></View>
       ) : (
-        <FlatList style={styles.fill} refreshControl={<AppRefreshControl onRefresh={() => { setLoading(true); return loadPage(1, true); }} />}
+        <FlatList style={styles.fill} onLayout={(event) => { const { width, height } = event.nativeEvent.layout; console.info('[BlinkrCatalogDiagnostic] list-layout', JSON.stringify({ width, height, cardWidth, itemCount: items.length })); }} onContentSizeChange={(width, height) => console.info('[BlinkrCatalogDiagnostic] list-content-size', JSON.stringify({ width, height, itemCount: items.length }))} refreshControl={<AppRefreshControl onRefresh={() => { setLoading(true); return loadPage(1, true); }} />}
           data={items}
           keyExtractor={(item) => `${item.mediaType}-${item.id}`}
           numColumns={NUM_COLUMNS}
