@@ -56,5 +56,5 @@ const styles = StyleSheet.create({
   container: { flex: 1, minHeight: 0, width: '100%' },
   error: { flex: 1, minHeight: 0, justifyContent: 'center', padding: spacing.lg, backgroundColor: colors.bg },
   errorTitle: { color: colors.text, fontSize: fontSizes.lg, fontWeight: '800', textAlign: 'center' },
-  errorMessage: { color: colors.textMuted, fontSize: fontSizes.sm, marginTop: spacing.md, textAlign: 'center' },
+  errorMessage: { color: colors.textDim, fontSize: fontSizes.sm, marginTop: spacing.md, textAlign: 'center' },
 });
