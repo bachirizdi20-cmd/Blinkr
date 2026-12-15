@@ -76,7 +76,7 @@ export default function CategoryListScreen() {
         }
       }
     },
-    [feedKey]
+    [feedKey, windowWidth, cardWidth]
   );
 
   useEffect(() => {
