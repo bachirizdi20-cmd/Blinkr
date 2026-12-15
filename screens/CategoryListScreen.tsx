@@ -153,23 +153,13 @@ export default function CategoryListScreen() {
           }}
         >
           <View style={styles.cardsGrid}>
-            {items.map((item, index) => (
-              <View
+            {items.map((item) => (
+              <PosterCard
                 key={`${item.mediaType}-${item.id}`}
-                style={{ width: cardWidth, flexGrow: 0, flexShrink: 0 }}
-                collapsable={false}
-                onLayout={index === 0 ? (event) => {
-                  const { width, height, x, y } = event.nativeEvent.layout;
-                  setFirstCardMetrics(`العرض ${Math.round(width)}px، الارتفاع ${Math.round(height)}px، الموضع ${Math.round(x)},${Math.round(y)}`);
-                  console.info('[BlinkrCatalogDiagnostic] first-card-layout', JSON.stringify({ width, height, x, y, cardWidth, title: item.title, id: item.id }));
-                } : undefined}
-              >
-                <PosterCard
-                  item={item}
-                  width={cardWidth}
-                  onPress={() => openCatalogItem(navigation, { mediaType: item.mediaType, mediaId: item.id, title: item.title, posterPath: item.posterPath, backdropPath: item.backdropPath, overview: item.overview, date: item.date, voteAverage: item.voteAverage, voteCount: item.voteCount, genreIds: item.genreIds, originalLanguage: item.originalLanguage, isAnime: item.isAnime, popularity: item.popularity })}
-                />
-              </View>
+                item={item}
+                width={cardWidth}
+                onPress={() => openCatalogItem(navigation, { mediaType: item.mediaType, mediaId: item.id, title: item.title, posterPath: item.posterPath, backdropPath: item.backdropPath, overview: item.overview, date: item.date, voteAverage: item.voteAverage, voteCount: item.voteCount, genreIds: item.genreIds, originalLanguage: item.originalLanguage, isAnime: item.isAnime, popularity: item.popularity })}
+              />
             ))}
           </View>
           {loadingMore ? <PosterGridSkeleton count={3} columns={NUM_COLUMNS} /> : null}
@@ -190,5 +180,5 @@ const styles = StyleSheet.create({
   emptyFill: { alignItems: 'center', justifyContent: 'center' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   grid: { flexGrow: 1, padding: spacing.lg },
-  cardsGrid: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', alignContent: 'flex-start', gap: GUTTER },
+  cardsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: GUTTER },
 });
