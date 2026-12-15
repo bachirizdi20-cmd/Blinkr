@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import AppRefreshControl from '../components/AppRefreshControl';
-import { View, Text, StyleSheet, FlatList, useWindowDimensions } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -128,42 +128,48 @@ export default function CategoryListScreen() {
       ) : items.length === 0 ? (
         <View style={[styles.fill, styles.emptyFill]}><EmptyState icon="film-outline" title="لا توجد عناوين لعرضها" message="لم تصل نتائج لهذا القسم. يمكنك السحب للتحديث أو المحاولة لاحقًا." /></View>
       ) : (
-        <FlatList style={styles.fill} onLayout={(event) => {
+        <ScrollView
+          style={styles.fill}
+          contentContainerStyle={styles.grid}
+          refreshControl={<AppRefreshControl onRefresh={() => { setLoading(true); return loadPage(1, true); }} />}
+          scrollEventThrottle={250}
+          onScroll={(event) => {
+            const { layoutMeasurement, contentOffset, contentSize } = event.nativeEvent;
+            if (layoutMeasurement.height + contentOffset.y >= contentSize.height - 320) handleEnd();
+          }}
+          onLayout={(event) => {
             const { width, height, x, y } = event.nativeEvent.layout;
             const value = `العرض ${Math.round(width)}px، الارتفاع ${Math.round(height)}px، الموضع ${Math.round(x)},${Math.round(y)}`;
             setListMetrics((previous) => `${value}؛ ${previous.includes('المحتوى') ? previous.slice(previous.indexOf('المحتوى')) : 'بانتظار قياس المحتوى'}`);
-            console.info('[BlinkrCatalogDiagnostic] list-layout', JSON.stringify({ width, height, x, y, cardWidth, itemCount: items.length }));
+            console.info('[BlinkrCatalogDiagnostic] scroll-layout', JSON.stringify({ width, height, x, y, cardWidth, itemCount: items.length }));
           }}
           onContentSizeChange={(width, height) => {
             setListMetrics((previous) => `${previous.split('؛')[0]}؛ المحتوى ${Math.round(width)}×${Math.round(height)}px`);
-            console.info('[BlinkrCatalogDiagnostic] list-content-size', JSON.stringify({ width, height, itemCount: items.length }));
-          }} refreshControl={<AppRefreshControl onRefresh={() => { setLoading(true); return loadPage(1, true); }} />}
-          data={items}
-          keyExtractor={(item) => `${item.mediaType}-${item.id}`}
-          numColumns={NUM_COLUMNS}
-          contentContainerStyle={styles.grid}
-          columnWrapperStyle={{ gap: GUTTER }}
-          ItemSeparatorComponent={() => <View style={{ height: spacing.lg }} />}
-          renderItem={({ item, index }) => (
-            <View
-              collapsable={false}
-              onLayout={index === 0 ? (event) => {
-                const { width, height, x, y } = event.nativeEvent.layout;
-                setFirstCardMetrics(`العرض ${Math.round(width)}px، الارتفاع ${Math.round(height)}px، الموضع ${Math.round(x)},${Math.round(y)}`);
-                console.info('[BlinkrCatalogDiagnostic] first-card-layout', JSON.stringify({ width, height, x, y, cardWidth, title: item.title, id: item.id }));
-              } : undefined}
-            >
-              <PosterCard
-                item={item}
-                width={cardWidth}
-                onPress={() => openCatalogItem(navigation, { mediaType: item.mediaType, mediaId: item.id, title: item.title, posterPath: item.posterPath, backdropPath: item.backdropPath, overview: item.overview, date: item.date, voteAverage: item.voteAverage, voteCount: item.voteCount, genreIds: item.genreIds, originalLanguage: item.originalLanguage, isAnime: item.isAnime, popularity: item.popularity })}
-              />
-            </View>
-          )}
-          onEndReachedThreshold={0.5}
-          onEndReached={handleEnd}
-          ListFooterComponent={loadingMore ? <PosterGridSkeleton count={3} columns={NUM_COLUMNS} /> : error ? <GeneralErrorState title="More results unavailable" message={error} retryLabel="Retry" onRetry={() => { setLoadingMore(true); setError(null); loadPage(page + 1, false); }} /> : null}
-        />
+            console.info('[BlinkrCatalogDiagnostic] scroll-content-size', JSON.stringify({ width, height, itemCount: items.length }));
+          }}
+        >
+          <View style={styles.cardsGrid}>
+            {items.map((item, index) => (
+              <View
+                key={`${item.mediaType}-${item.id}`}
+                collapsable={false}
+                onLayout={index === 0 ? (event) => {
+                  const { width, height, x, y } = event.nativeEvent.layout;
+                  setFirstCardMetrics(`العرض ${Math.round(width)}px، الارتفاع ${Math.round(height)}px، الموضع ${Math.round(x)},${Math.round(y)}`);
+                  console.info('[BlinkrCatalogDiagnostic] first-card-layout', JSON.stringify({ width, height, x, y, cardWidth, title: item.title, id: item.id }));
+                } : undefined}
+              >
+                <PosterCard
+                  item={item}
+                  width={cardWidth}
+                  onPress={() => openCatalogItem(navigation, { mediaType: item.mediaType, mediaId: item.id, title: item.title, posterPath: item.posterPath, backdropPath: item.backdropPath, overview: item.overview, date: item.date, voteAverage: item.voteAverage, voteCount: item.voteCount, genreIds: item.genreIds, originalLanguage: item.originalLanguage, isAnime: item.isAnime, popularity: item.popularity })}
+                />
+              </View>
+            ))}
+          </View>
+          {loadingMore ? <PosterGridSkeleton count={3} columns={NUM_COLUMNS} /> : null}
+          {error && items.length > 0 ? <GeneralErrorState title="More results unavailable" message={error} retryLabel="Retry" onRetry={() => { setLoadingMore(true); setError(null); loadPage(page + 1, false); }} /> : null}
+        </ScrollView>
       )}
     </SafeAreaView>
   );
@@ -177,4 +183,5 @@ const styles = StyleSheet.create({
   emptyFill: { alignItems: 'center', justifyContent: 'center' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   grid: { padding: spacing.lg },
+  cardsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: GUTTER },
 });
