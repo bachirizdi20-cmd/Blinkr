@@ -38,6 +38,8 @@ export default function CategoryListScreen() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [diagnostic, setDiagnostic] = useState('لم يبدأ طلب البيانات بعد');
+  const [listMetrics, setListMetrics] = useState('لم تُقَس القائمة بعد');
+  const [firstCardMetrics, setFirstCardMetrics] = useState('لم تُرسم أول بطاقة بعد');
 
   const loadPage = useCallback(
     async (pageToLoad: number, replace: boolean) => {
@@ -115,7 +117,9 @@ export default function CategoryListScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
       <View style={styles.diagnosticPanel}>
-        <Text selectable style={styles.diagnosticText}>{`تشخيص مؤقت — ${diagnostic} — العناصر المعروضة: ${items.length}`}</Text>
+        <Text selectable style={styles.diagnosticText}>{`تشخيص مؤقت — ${diagnostic} — العناصر في الحالة: ${items.length}`}</Text>
+        <Text selectable style={styles.diagnosticText}>{`قياس القائمة: ${listMetrics}`}</Text>
+        <Text selectable style={styles.diagnosticText}>{`قياس أول بطاقة: ${firstCardMetrics}`}</Text>
       </View>
       {loading ? (
         <View style={styles.fill}><PosterGridSkeleton count={9} columns={NUM_COLUMNS} /></View>
@@ -124,7 +128,16 @@ export default function CategoryListScreen() {
       ) : items.length === 0 ? (
         <View style={[styles.fill, styles.emptyFill]}><EmptyState icon="film-outline" title="لا توجد عناوين لعرضها" message="لم تصل نتائج لهذا القسم. يمكنك السحب للتحديث أو المحاولة لاحقًا." /></View>
       ) : (
-        <FlatList style={styles.fill} onLayout={(event) => { const { width, height } = event.nativeEvent.layout; console.info('[BlinkrCatalogDiagnostic] list-layout', JSON.stringify({ width, height, cardWidth, itemCount: items.length })); }} onContentSizeChange={(width, height) => console.info('[BlinkrCatalogDiagnostic] list-content-size', JSON.stringify({ width, height, itemCount: items.length }))} refreshControl={<AppRefreshControl onRefresh={() => { setLoading(true); return loadPage(1, true); }} />}
+        <FlatList style={styles.fill} onLayout={(event) => {
+            const { width, height, x, y } = event.nativeEvent.layout;
+            const value = `العرض ${Math.round(width)}px، الارتفاع ${Math.round(height)}px، الموضع ${Math.round(x)},${Math.round(y)}`;
+            setListMetrics((previous) => `${value}؛ ${previous.includes('المحتوى') ? previous.slice(previous.indexOf('المحتوى')) : 'بانتظار قياس المحتوى'}`);
+            console.info('[BlinkrCatalogDiagnostic] list-layout', JSON.stringify({ width, height, x, y, cardWidth, itemCount: items.length }));
+          }}
+          onContentSizeChange={(width, height) => {
+            setListMetrics((previous) => `${previous.split('؛')[0]}؛ المحتوى ${Math.round(width)}×${Math.round(height)}px`);
+            console.info('[BlinkrCatalogDiagnostic] list-content-size', JSON.stringify({ width, height, itemCount: items.length }));
+          }} refreshControl={<AppRefreshControl onRefresh={() => { setLoading(true); return loadPage(1, true); }} />}
           data={items}
           keyExtractor={(item) => `${item.mediaType}-${item.id}`}
           numColumns={NUM_COLUMNS}
