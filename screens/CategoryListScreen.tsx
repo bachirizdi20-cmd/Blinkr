@@ -144,12 +144,21 @@ export default function CategoryListScreen() {
           contentContainerStyle={styles.grid}
           columnWrapperStyle={{ gap: GUTTER }}
           ItemSeparatorComponent={() => <View style={{ height: spacing.lg }} />}
-          renderItem={({ item }) => (
-            <PosterCard
-              item={item}
-              width={cardWidth}
-              onPress={() => openCatalogItem(navigation, { mediaType: item.mediaType, mediaId: item.id, title: item.title, posterPath: item.posterPath, backdropPath: item.backdropPath, overview: item.overview, date: item.date, voteAverage: item.voteAverage, voteCount: item.voteCount, genreIds: item.genreIds, originalLanguage: item.originalLanguage, isAnime: item.isAnime, popularity: item.popularity })}
-            />
+          renderItem={({ item, index }) => (
+            <View
+              collapsable={false}
+              onLayout={index === 0 ? (event) => {
+                const { width, height, x, y } = event.nativeEvent.layout;
+                setFirstCardMetrics(`العرض ${Math.round(width)}px، الارتفاع ${Math.round(height)}px، الموضع ${Math.round(x)},${Math.round(y)}`);
+                console.info('[BlinkrCatalogDiagnostic] first-card-layout', JSON.stringify({ width, height, x, y, cardWidth, title: item.title, id: item.id }));
+              } : undefined}
+            >
+              <PosterCard
+                item={item}
+                width={cardWidth}
+                onPress={() => openCatalogItem(navigation, { mediaType: item.mediaType, mediaId: item.id, title: item.title, posterPath: item.posterPath, backdropPath: item.backdropPath, overview: item.overview, date: item.date, voteAverage: item.voteAverage, voteCount: item.voteCount, genreIds: item.genreIds, originalLanguage: item.originalLanguage, isAnime: item.isAnime, popularity: item.popularity })}
+              />
+            </View>
           )}
           onEndReachedThreshold={0.5}
           onEndReached={handleEnd}
