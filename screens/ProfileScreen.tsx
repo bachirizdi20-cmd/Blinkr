@@ -27,6 +27,7 @@ import { animateProfileTabChange, ProfileSectionTabs, ProfileSectionTab } from '
 import { mergeProfileMediaItems } from '../lib/profile-media';
 import { catalogPosterUrl, normalizeReviewMediaType, openCatalogItem } from '../lib/catalog-navigation';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
+import { deleteFirebaseAccount } from '../lib/firebaseAuth';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 
@@ -128,6 +129,10 @@ export default function ProfileScreen() {
       { text: 'إلغاء', style: 'cancel' },
       { text: 'حذف الحساب', style: 'destructive', onPress: async () => {
         try {
+          if (user?.loginMethod === 'firebase') {
+            const identityDeleted = await deleteFirebaseAccount();
+            if (!identityDeleted) throw new Error('تعذر الوصول إلى حساب المصادقة لحذفه.');
+          }
           await deleteMutation.mutateAsync({ confirmation: 'DELETE MY ACCOUNT' });
           let localDataRemovalFailed = false;
           try {
@@ -138,8 +143,15 @@ export default function ProfileScreen() {
           }
           await logout();
           if (localDataRemovalFailed) Alert.alert('تم حذف الحساب', 'تعذر مسح بعض البيانات المحلية. احذف بيانات التطبيق من إعدادات الهاتف قبل استخدامه مجددًا.');
-        } catch {
-          Alert.alert('تعذّر حذف الحساب', 'حاول مرة أخرى لاحقًا.');
+        } catch (error) {
+          const message = error instanceof Error ? error.message : '';
+          const requiresRecentLogin = message.includes('requires-recent-login');
+          Alert.alert(
+            'تعذّر حذف الحساب',
+            requiresRecentLogin
+              ? 'لأمان حسابك، سجّل الدخول من جديد ثم أعد محاولة حذف الحساب.'
+              : message || 'حاول مرة أخرى لاحقًا.',
+          );
         }
       } },
     ]), 150);
