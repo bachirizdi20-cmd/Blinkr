@@ -10,6 +10,7 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ContentStackParamList } from '../navigation/types';
 import { useLibrary } from '../context/LibraryContext';
+import { useAuth } from '../hooks/use-auth';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
 import { trpc } from '../lib/trpc';
 import { isStoredMediaUrl, resolveMediaUrl } from '../lib/media-url';
@@ -43,11 +44,13 @@ export default function EditProfileScreen() {
   const { t } = useLanguage();
   const navigation = useNavigation<NativeStackNavigationProp<ContentStackParamList>>();
   const lib = useLibrary();
+  const { refresh: refreshAuth } = useAuth();
   const accountQuery = trpc.account.me.useQuery(undefined, { retry: false });
   const updateProfileMutation = trpc.account.updateProfile.useMutation();
   const uploadAvatarMutation = trpc.account.uploadAvatar.useMutation();
   const discardAvatarMutation = trpc.account.discardAvatar.useMutation();
   const hydrated = useRef(false);
+  const [displayName, setDisplayName] = useState('');
   const [username, setUsername] = useState(lib.profile.username);
   const [bio, setBio] = useState(lib.profile.bio);
   const [avatarUri, setAvatarUri] = useState(lib.profile.avatarUri ?? null);
@@ -59,6 +62,7 @@ export default function EditProfileScreen() {
     if (!accountQuery.data || hydrated.current) return;
     hydrated.current = true;
     if (remoteProfile) {
+      setDisplayName(accountQuery.data.user?.name ?? '');
       setUsername(remoteProfile.username || lib.profile.username);
       setBio(remoteProfile.bio ?? '');
       setAvatarUri(remoteProfile.avatarUrl ?? null);
@@ -94,8 +98,13 @@ export default function EditProfileScreen() {
   };
 
   const handleSave = async () => {
+    const cleanName = displayName.trim();
     const cleanUsername = username.trim();
     const cleanBio = bio.trim();
+    if (cleanName.length < 1 || cleanName.length > 80) {
+      showProfileMessage('الاسم غير صالح', 'اكتب اسمًا من حرف واحد إلى 80 حرفًا.');
+      return;
+    }
     if (cleanUsername.length < 2 || cleanUsername.length > 64) {
       showProfileMessage('اسم المستخدم غير صالح', 'اكتب اسمًا يتراوح بين حرفين و64 حرفًا.');
       return;
@@ -119,10 +128,10 @@ export default function EditProfileScreen() {
         cloudAvatarUri = uploaded.url;
         uncommittedAvatarKey = uploaded.key;
       }
-      await updateProfileMutation.mutateAsync({ username: cleanUsername, bio: cleanBio, avatarUrl: cloudAvatarUri });
+      await updateProfileMutation.mutateAsync({ name: cleanName, username: cleanUsername, bio: cleanBio, avatarUrl: cloudAvatarUri });
       uncommittedAvatarKey = null;
       lib.updateProfile({ username: cleanUsername, bio: cleanBio, avatarColor: lib.profile.avatarColor, avatarUri: cloudAvatarUri });
-      void accountQuery.refetch().catch(() => undefined);
+      await Promise.all([accountQuery.refetch(), refreshAuth().catch(() => undefined)]);
       navigation.goBack();
     } catch (error) {
       if (uncommittedAvatarKey) {
@@ -140,7 +149,7 @@ export default function EditProfileScreen() {
   };
 
   const previewUri = resolveMediaUrl(avatarUri);
-  const initials = username.trim().slice(0, 1).toUpperCase() || 'B';
+  const initials = (displayName.trim() || username.trim()).slice(0, 1).toUpperCase() || 'B';
   const favoriteItems = Object.values(lib.likes).sort((a, b) => b.likedAt - a.likedAt).slice(0, 5);
 
   return (
@@ -191,6 +200,16 @@ export default function EditProfileScreen() {
 
           <View style={styles.sectionCard}>
             <Text style={styles.sectionTitle}>معلومات الحساب</Text>
+            <Text style={styles.label}>الاسم الظاهر</Text>
+            <TextInput
+              style={styles.input}
+              value={displayName}
+              onChangeText={setDisplayName}
+              placeholder="الاسم الذي سيظهر للآخرين"
+              maxLength={80}
+              placeholderTextColor={colors.textFaint}
+              textAlign="right"
+            />
             <Text style={styles.label}>اسم المستخدم</Text>
             <TextInput
               style={styles.input}
