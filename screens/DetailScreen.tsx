@@ -32,6 +32,7 @@ import { useLibrary, mediaKey } from '../context/LibraryContext';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
 import { trpc } from '../lib/trpc';
 import { useAuth } from '../hooks/use-auth';
+import { createMediaContentDetailModel } from '../lib/content-detail-model';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 type RouteT = RouteProp<ContentStackParamList, 'Detail'>;
@@ -40,13 +41,6 @@ function formatReviewDate(value: string) {
   if (!value) return 'مراجعة من TMDB';
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? 'مراجعة من TMDB' : date.toLocaleDateString('ar', { month: 'short', year: 'numeric' });
-}
-
-function formatRuntime(mins: number | null) {
-  if (!mins) return null;
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return h > 0 ? `${h.toLocaleString('ar')} س ${m.toLocaleString('ar')} د` : `${m.toLocaleString('ar')} د`;
 }
 
 export default function DetailScreen() {
@@ -182,12 +176,6 @@ export default function DetailScreen() {
 
   const trailer = detail.videos.find((v) => v.type === 'Trailer') ?? detail.videos[0];
   const director = detail.crew.find((c) => c.job === 'Director' || c.job === 'Creator');
-  const year = detail.date ? detail.date.slice(0, 4) : '—';
-  const runtimeLabel =
-    mediaType === 'movie'
-      ? formatRuntime(detail.runtimeMinutes)
-      : `${Number(detail.numberOfSeasons ?? 0).toLocaleString('ar')} موسم`;
-
   const handleRate = async (rating: number) => {
     if (!mediaRef) return;
     lib.setQuickRating(mediaRef, rating);
@@ -241,8 +229,11 @@ export default function DetailScreen() {
     ]);
   };
 
-  const backdrop = backdropUrl(detail.backdropPath, 'w1280');
-  const poster = posterUrl(detail.posterPath, 'w342');
+  const contentModel = createMediaContentDetailModel(detail, {
+    posterUri: posterUrl(detail.posterPath, 'w342'),
+    backdropUri: backdropUrl(detail.backdropPath, 'w1280'),
+  });
+  const backdrop = contentModel.backdropUri;
 
   return (
     <View style={styles.container}>
@@ -263,14 +254,7 @@ export default function DetailScreen() {
         </View>
 
         {error ? <Pressable style={styles.fallbackNotice} onPress={() => void load()} accessibilityRole="button"><Text style={styles.fallbackNoticeText}>{error} · إعادة المحاولة</Text></Pressable> : null}
-        <ContentDetailHero
-          title={detail.title}
-          imageUri={poster}
-          fallbackIcon="film-outline"
-          metadata={[`${year}  •  ${mediaType === 'movie' ? 'فيلم' : 'مسلسل'}`, ...(runtimeLabel ? [runtimeLabel] : [])]}
-          scoreText={Number(detail.voteAverage ?? 0).toFixed(1)}
-          scoreLabel={`TMDB · ${Number(detail.voteCount ?? 0).toLocaleString('ar')} تقييم`}
-        />
+        <ContentDetailHero model={contentModel} />
 
         <View style={styles.body}>
           <GenreChips names={detail.genres.map((g) => g.name)} />
@@ -311,7 +295,7 @@ export default function DetailScreen() {
           )}
 
           <Text style={styles.sectionTitle}>نبذة</Text>
-          <Text style={styles.overview}>{detail.overview || 'لا تتوفر نبذة لهذا العنوان.'}</Text>
+          <Text style={styles.overview}>{contentModel.description || 'لا تتوفر نبذة لهذا العنوان.'}</Text>
 
           {director && (
             <Text style={styles.directorText}>
