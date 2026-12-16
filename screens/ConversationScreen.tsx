@@ -68,8 +68,14 @@ export default function ConversationScreen() {
   const remoteProfileQuery = trpc.social.profile.useQuery({ userId: numericOtherUserId }, { enabled: Boolean(authUser && isRemoteConversation), retry: 1 });
   const messagesQuery = trpc.social.messages.useQuery({ otherUserId: numericOtherUserId }, { enabled: Boolean(authUser && isRemoteConversation), retry: 1, refetchInterval: 3000 });
   const sendMessageMutation = trpc.social.sendMessage.useMutation({ onSuccess: () => messagesQuery.refetch() });
-  const updateMessageMutation = trpc.social.updateMessage.useMutation({ onSuccess: () => messagesQuery.refetch() });
-  const deleteMessageMutation = trpc.social.deleteMessage.useMutation({ onSuccess: () => messagesQuery.refetch() });
+  const updateMessageMutation = trpc.social.updateMessage.useMutation({
+    onSuccess: () => messagesQuery.refetch(),
+    onError: () => Alert.alert('تعذر تعديل الرسالة', 'لم يتم حفظ التعديل. حاول مرة أخرى.'),
+  });
+  const deleteMessageMutation = trpc.social.deleteMessage.useMutation({
+    onSuccess: () => { setSelectedMessageId(null); void messagesQuery.refetch(); },
+    onError: () => Alert.alert('تعذر حذف الرسالة', 'لم يتم حذف الرسالة. حاول مرة أخرى.'),
+  });
   const sendImageMutation = trpc.social.sendImage.useMutation({ onSuccess: () => messagesQuery.refetch() });
   const sendAttachmentMutation = trpc.social.sendAttachment.useMutation({ onSuccess: () => messagesQuery.refetch() });
   const deleteConversationMutation = trpc.social.deleteConversation.useMutation({ onSuccess: () => navigation.goBack() });
@@ -182,7 +188,6 @@ export default function ConversationScreen() {
       { text: 'إلغاء', style: 'cancel' },
       { text: 'حذف', style: 'destructive', onPress: () => {
         deleteMessageMutation.mutate({ messageId: Number(item.id) });
-        setSelectedMessageId(null);
       } },
     ]);
   };
