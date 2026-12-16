@@ -889,6 +889,11 @@ export async function deleteUserAccount(userId: number) {
 
   await db.delete(reviewLikes).where(eq(reviewLikes.userId, userId));
   await db.delete(reviewComments).where(eq(reviewComments.userId, userId));
+  const ownedReviews = await db.select({ id: reviews.id }).from(reviews).where(eq(reviews.userId, userId));
+  const ownedReviewIds = ownedReviews.map((review) => review.id);
+  if (ownedReviewIds.length) {
+    await db.delete(reviewComments).where(inArray(reviewComments.reviewId, ownedReviewIds));
+  }
   await db.delete(notifications).where(or(eq(notifications.userId, userId), eq(notifications.actorId, userId)));
   await db.delete(blocks).where(or(eq(blocks.userId, userId), eq(blocks.blockedUserId, userId)));
   await db.delete(reports).where(eq(reports.reporterId, userId));
@@ -975,14 +980,39 @@ export async function createChatMessage(input: Omit<InsertChatMessage, "id" | "c
 export async function updateChatMessage(userId: number, messageId: number, text: string) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  const result = await db.update(chatMessages).set({ text: text.trim() }).where(and(eq(chatMessages.id, messageId), eq(chatMessages.senderId, userId), isNull(chatMessages.deletedAt), isNull(chatMessages.mediaType)));
+  const existing = (await db.select().from(chatMessages).where(and(
+    eq(chatMessages.id, messageId),
+    eq(chatMessages.senderId, userId),
+    isNull(chatMessages.deletedAt),
+  )).limit(1))[0];
+  if (!existing) throw new Error("Message not found or not owned by this user");
+  if (existing.mediaType || existing.sharedMediaId) throw new Error("Only text messages can be edited");
+  const cleanText = text.trim();
+  if (!cleanText) throw new Error("Message cannot be empty");
+  await db.update(chatMessages).set({ text: cleanText })
+    .where(and(eq(chatMessages.id, messageId), eq(chatMessages.senderId, userId), isNull(chatMessages.deletedAt)));
+  await db.update(conversations).set({ updatedAt: new Date() }).where(eq(conversations.id, existing.conversationId));
   return { success: true } as const;
 }
 
 export async function deleteChatMessage(userId: number, messageId: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
+  const existing = (await db.select().from(chatMessages).where(and(
+    eq(chatMessages.id, messageId),
+    eq(chatMessages.senderId, userId),
+  )).limit(1))[0];
+  if (!existing) throw new Error("Message not found or not owned by this user");
+  if (existing.mediaKey) {
+    try {
+      await storageDelete(existing.mediaKey);
+    } catch (error) {
+      console.error("[Chat] Failed to delete message attachment:", error);
+    }
+  }
   await db.delete(chatMessages).where(and(eq(chatMessages.id, messageId), eq(chatMessages.senderId, userId)));
+  await db.update(conversations).set({ updatedAt: new Date() }).where(eq(conversations.id, existing.conversationId));
+  return { success: true } as const;
 }
 
 export async function deleteConversation(userId: number, otherUserId: number) {
