@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useLanguage } from '../context/LanguageContext';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Image } from '../components/AppImage';
 import * as ImagePicker from 'expo-image-picker';
@@ -39,6 +40,7 @@ function showProfileMessage(title: string, message: string) {
 }
 
 export default function EditProfileScreen() {
+  const { t } = useLanguage();
   const navigation = useNavigation<NativeStackNavigationProp<ContentStackParamList>>();
   const lib = useLibrary();
   const accountQuery = trpc.account.me.useQuery(undefined, { retry: false });
@@ -146,12 +148,12 @@ export default function EditProfileScreen() {
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
         <View style={styles.header}>
-          <Pressable onPress={() => navigation.goBack()} hitSlop={8} accessibilityLabel="إلغاء">
-            <Text style={styles.cancelText}>إلغاء</Text>
+          <Pressable onPress={() => navigation.goBack()} hitSlop={8} accessibilityLabel={t("إلغاء")}>
+            <Text style={styles.cancelText}>{t("إلغاء")}</Text>
           </Pressable>
-          <Text style={styles.headerTitle}>تعديل الملف الشخصي</Text>
+          <Text style={styles.headerTitle}>{t("تعديل الملف الشخصي")}</Text>
           <Pressable onPress={handleSave} hitSlop={8} disabled={saving} accessibilityRole="button">
-            {saving ? <ActivityIndicator size="small" color={colors.accent} /> : <Text style={styles.saveText}>حفظ</Text>}
+            {saving ? <ActivityIndicator size="small" color={colors.accent} /> : <Text style={styles.saveText}>{t("حفظ")}</Text>}
           </Pressable>
         </View>
 
@@ -165,11 +167,11 @@ export default function EditProfileScreen() {
               )}
               <View style={styles.cameraBadge}><Ionicons name="camera" size={16} color={colors.bg} /></View>
             </Pressable>
-            <Text style={styles.changePhoto}>اضغط لاختيار صورة</Text>
+            <Text style={styles.changePhoto}>{t("اضغط لاختيار صورة")}</Text>
             {avatarUri ? (
               <Pressable onPress={() => { setAvatarUri(null); setAvatarDimensions(null); }} disabled={saving} style={styles.removePhoto}>
                 <Ionicons name="trash-outline" size={15} color={colors.danger} />
-                <Text style={styles.removePhotoText}>إزالة الصورة</Text>
+                <Text style={styles.removePhotoText}>{t("إزالة الصورة")}</Text>
               </Pressable>
             ) : null}
           </View>
@@ -198,7 +200,7 @@ export default function EditProfileScreen() {
           </View>
 
           <View style={styles.favoritesSection}>
-            <Text style={styles.label}>المفضلات</Text>
+            <Text style={styles.label}>{t("المفضلات")}</Text>
             <ProfileFavoriteRail
               items={favoriteItems}
               onOpen={(item) => openCatalogItem(navigation, item)}
@@ -206,10 +208,10 @@ export default function EditProfileScreen() {
               horizontalPadding={0}
               availableWidthPadding={spacing.lg}
             />
-            <Text style={styles.favoriteHint}>أضف حتى خمسة عناوين إلى مفضلات ملفك الشخصي.</Text>
+            <Text style={styles.favoriteHint}>{t("أضف حتى خمسة عناوين إلى مفضلات ملفك الشخصي.")}</Text>
           </View>
 
-          <Text style={styles.label}>نبذة عنك</Text>
+          <Text style={styles.label}>{t("نبذة عنك")}</Text>
           <TextInput
             style={[styles.input, styles.textarea]}
             value={bio}

@@ -12,6 +12,7 @@ import ProfileScreen from '../screens/ProfileScreen';
 import { trpc } from '../lib/trpc';
 import { useAuth } from '../hooks/use-auth';
 import { colors } from '../lib/theme';
+import { useLanguage } from '../context/LanguageContext';
 
 const Tab = createBottomTabNavigator();
 
@@ -36,6 +37,7 @@ function ProfileStackScreen() {
 }
 
 export default function RootTabNavigator() {
+  const { t } = useLanguage();
   const insets = useSafeAreaInsets();
   const bottomInset = Math.min(Math.max(insets.bottom, Platform.OS === 'web' ? 6 : 4), 14);
   const tabBarHeight = 46 + bottomInset;
@@ -70,13 +72,13 @@ export default function RootTabNavigator() {
     >
       <Tab.Screen
         name="Home"
-        options={{ title: 'الرئيسية', tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'home' : 'home-outline'} size={20} color={color} /> }}
+        options={{ title: t('home'), tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'home' : 'home-outline'} size={20} color={color} /> }}
         component={HomeStackScreen}
       />
       <Tab.Screen
         name="Chats"
         options={{
-          title: 'المحادثات',
+          title: t('chats'),
           tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'chatbubbles' : 'chatbubbles-outline'} size={20} color={color} />,
           tabBarBadge: totalUnread > 0 ? totalUnread : undefined,
           tabBarBadgeStyle: { backgroundColor: colors.danger, color: '#fff', fontSize: 10, minWidth: 16, height: 16, lineHeight: 16 },
@@ -86,7 +88,7 @@ export default function RootTabNavigator() {
       <Tab.Screen
         name="Create"
         options={{
-          title: 'إنشاء',
+          title: t('create'),
           tabBarIcon: () => <View style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent, marginTop: -2, borderWidth: 2, borderColor: colors.bgElevated }}><Ionicons name="add" size={19} color={colors.bg} /></View>,
         }}
         component={CreateStackScreen}
@@ -94,7 +96,7 @@ export default function RootTabNavigator() {
       <Tab.Screen
         name="Notifications"
         options={{
-          title: 'الإشعارات',
+          title: t('notifications'),
           tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'notifications' : 'notifications-outline'} size={22} color={color} />,
           tabBarBadge: unreadNotifications > 0 ? (unreadNotifications > 99 ? '99+' : unreadNotifications) : undefined,
           tabBarBadgeStyle: { backgroundColor: colors.accent, color: colors.bg, fontSize: 10, minWidth: 16, height: 16, lineHeight: 16 },
@@ -103,7 +105,7 @@ export default function RootTabNavigator() {
       />
       <Tab.Screen
         name="Profile"
-        options={{ title: 'الملف الشخصي', tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'person' : 'person-outline'} size={22} color={color} /> }}
+        options={{ title: t('profile'), tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'person' : 'person-outline'} size={22} color={color} /> }}
         component={ProfileStackScreen}
       />
     </Tab.Navigator>

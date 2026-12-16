@@ -1,5 +1,4 @@
 import React from 'react';
-import { View } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ContentStackParamList } from './types';
 import DetailScreen from '../screens/DetailScreen';
@@ -19,6 +18,7 @@ import ReviewsScreen from '../screens/ReviewsScreen';
 import AllReviewsScreen from '../screens/AllReviewsScreen';
 import EditProfileScreen from '../screens/EditProfileScreen';
 import SettingsScreen from '../screens/SettingsScreen';
+import LanguagePickerScreen from '../screens/LanguagePickerScreen';
 import ReviewModalScreen from '../screens/ReviewModalScreen';
 import AddToListScreen from '../screens/AddToListScreen';
 import CreateScreen from '../screens/CreateScreen';
@@ -53,8 +53,7 @@ interface Props {
 
 export default function ContentStackNavigator({ initialRouteName, HomeComponent }: Props) {
   return (
-    <View style={{ flex: 1, minHeight: 0 }}>
-      <Stack.Navigator
+    <Stack.Navigator
         id={`${String(initialRouteName)}Stack`}
         initialRouteName={initialRouteName}
         screenOptions={{
@@ -84,6 +83,7 @@ export default function ContentStackNavigator({ initialRouteName, HomeComponent 
       <Stack.Screen name="UserProfile" component={UserProfileScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Settings" component={SettingsScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="LanguagePicker" component={LanguagePickerScreen} options={{ headerShown: false }} />
       <Stack.Screen name="CreateMain" component={CreateScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Lists" component={ListsScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ListDetail" component={ListDetailScreen} options={{ headerShown: false }} />
@@ -106,7 +106,6 @@ export default function ContentStackNavigator({ initialRouteName, HomeComponent 
         component={AddToListScreen}
         options={{ headerShown: false, presentation: 'modal' }}
       />
-      </Stack.Navigator>
-    </View>
+    </Stack.Navigator>
   );
 }

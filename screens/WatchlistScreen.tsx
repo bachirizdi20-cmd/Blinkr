@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLanguage } from '../context/LanguageContext';
 import { View, Text, StyleSheet, FlatList, Pressable, Dimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -21,6 +22,7 @@ const GUTTER = spacing.md;
 const CARD_WIDTH = (width - spacing.lg * 2 - GUTTER * (NUM_COLUMNS - 1)) / NUM_COLUMNS;
 
 export default function WatchlistScreen() {
+  const { t } = useLanguage();
   const navigation = useNavigation<Nav>();
   const lib = useLibrary();
   const [filter, setFilter] = useState<Filter>('all');
@@ -32,7 +34,7 @@ export default function WatchlistScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.headerRow}>
-        <Text style={styles.header}>قائمة المشاهدة والقراءة</Text>
+        <Text style={styles.header}>{t("قائمة المشاهدة والقراءة")}</Text>
         <Text style={styles.count}>{Object.values(lib.watchlist).length}</Text>
       </View>
       <View style={styles.filterRow}>
@@ -52,7 +54,7 @@ export default function WatchlistScreen() {
         contentContainerStyle={[styles.grid, items.length === 0 && styles.emptyGrid]}
         columnWrapperStyle={items.length ? { gap: GUTTER } : undefined}
         ItemSeparatorComponent={() => <View style={{ height: spacing.lg }} />}
-        ListEmptyComponent={<EmptyState icon="bookmark-outline" title="قائمة القراءة فارغة" message="أضف أفلامًا أو مسلسلات أو كتبًا للعودة إليها لاحقًا." />}
+        ListEmptyComponent={<EmptyState icon="bookmark-outline" title={t("قائمة القراءة فارغة")} message="أضف أفلامًا أو مسلسلات أو كتبًا للعودة إليها لاحقًا." />}
         renderItem={({ item }) => (
           <View>
             <PosterCard

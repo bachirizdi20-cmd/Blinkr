@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLanguage } from '../context/LanguageContext';
 import AppRefreshControl from '../components/AppRefreshControl';
 import {
   View,
@@ -50,6 +51,7 @@ function formatRuntime(mins: number | null) {
 }
 
 export default function DetailScreen() {
+  const { t } = useLanguage();
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteT>();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
@@ -305,12 +307,12 @@ export default function DetailScreen() {
 
           {myReviewQuery.data && (
             <View style={styles.ownReviewCard}>
-              <View style={styles.ownReviewHeader}><Text style={styles.sectionTitle}>مراجعتك</Text><FiveStarRating rating={myReviewQuery.data.rating} size={15} /></View>
+              <View style={styles.ownReviewHeader}><Text style={styles.sectionTitle}>{t("مراجعتك")}</Text><FiveStarRating rating={myReviewQuery.data.rating} size={15} /></View>
               {!!myReviewQuery.data.review && <Text style={styles.ownReviewBody}>{myReviewQuery.data.review}</Text>}
             </View>
           )}
 
-          <Text style={styles.sectionTitle}>نبذة</Text>
+          <Text style={styles.sectionTitle}>{t("نبذة")}</Text>
           <Text style={styles.overview}>{detail.overview || 'لا تتوفر نبذة لهذا العنوان.'}</Text>
 
           {director && (

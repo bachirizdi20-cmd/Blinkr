@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useLanguage } from '../context/LanguageContext';
 import { View, Text, StyleSheet, ScrollView, Pressable, Modal, RefreshControl } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -30,6 +31,7 @@ import { PlatformAlert as Alert } from '../lib/platform-alert';
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 
 export default function ProfileScreen() {
+  const { t } = useLanguage();
   const navigation = useNavigation<Nav>();
   const { user, loading: authLoading, error: authError, logout, refresh } = useAuth();
   const deleteMutation = trpc.account.delete.useMutation();
@@ -82,7 +84,7 @@ export default function ProfileScreen() {
       <SafeAreaView style={styles.safe} edges={['top']}>
         <ScrollView contentContainerStyle={styles.authScreen} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           <View style={styles.authIcon}><Ionicons name="person-circle-outline" size={54} color={colors.accent} /></View>
-          <Text style={styles.authTitle}>مساحتك في Blinkr</Text>
+          <Text style={styles.authTitle}>{t("مساحتك في Blinkr")}</Text>
           <Text style={styles.authBody}>سجّل الدخول لحفظ يومياتك وقوائم المشاهدة ومتابعة أصدقائك ومزامنة نشاطك.</Text>
           {!!authError && <Text style={styles.authError}>تعذّر التحقق من جلستك. حاول مرة أخرى.</Text>}
           <View style={styles.authPanelCard}><AuthPanel onAuthenticated={refresh} /></View>
@@ -95,7 +97,7 @@ export default function ProfileScreen() {
   if (!lib.loaded || accountQuery.isLoading) {
     return (
       <SafeAreaView style={styles.safe} edges={['top']}>
-        <ScrollView showsVerticalScrollIndicator={false}><ProfileSkeleton /><View style={styles.skeletonReviews}><Text style={styles.skeletonTitle}>أحدث مراجعاتك</Text><ReviewsSkeleton /></View></ScrollView>
+        <ScrollView showsVerticalScrollIndicator={false}><ProfileSkeleton /><View style={styles.skeletonReviews}><Text style={styles.skeletonTitle}>{t("أحدث مراجعاتك")}</Text><ReviewsSkeleton /></View></ScrollView>
       </SafeAreaView>
     );
   }
@@ -162,7 +164,7 @@ export default function ProfileScreen() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.topNav}>
         <Pressable onPress={() => navigation.goBack()} style={styles.topNavButton} accessibilityLabel="رجوع"><Ionicons name="chevron-back" size={24} color={colors.text} /></Pressable>
-        <Text style={styles.topNavTitle}>الملف الشخصي</Text>
+        <Text style={styles.topNavTitle}>{t("الملف الشخصي")}</Text>
         <Pressable onPress={() => setMenuVisible(true)} style={styles.topNavButton} accessibilityLabel="فتح قائمة الحساب"><Ionicons name="menu" size={25} color={colors.text} /></Pressable>
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.profileScrollContent} refreshControl={<RefreshControl refreshing={accountQuery.isRefetching || remoteReviewsQuery.isRefetching || remoteStatusesQuery.isRefetching} onRefresh={() => { void Promise.all([accountQuery.refetch(), remoteReviewsQuery.refetch(), remoteStatusesQuery.refetch()]); }} tintColor={colors.accent} />}>

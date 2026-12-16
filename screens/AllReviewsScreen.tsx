@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLanguage } from '../context/LanguageContext';
 import AppRefreshControl from '../components/AppRefreshControl';
 import { FlatList, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from '../components/AppImage';
@@ -25,6 +26,7 @@ function formatDate(value: string) {
 }
 
 export default function AllReviewsScreen() {
+  const { t } = useLanguage();
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteT>();
   const { mediaType, id, title } = route.params;
@@ -75,7 +77,7 @@ export default function AllReviewsScreen() {
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </Pressable>
         <View style={styles.headerCopy}>
-          <Text style={styles.title} numberOfLines={1}>جميع المراجعات</Text>
+          <Text style={styles.title} numberOfLines={1}>{t("جميع المراجعات")}</Text>
           <Text style={styles.subtitle} numberOfLines={1}>{title}</Text>
         </View>
         <View style={styles.countPill}><Text style={styles.countText}>{totalResults || '—'}</Text></View>
