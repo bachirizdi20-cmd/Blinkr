@@ -22,29 +22,8 @@ export default function ChatsScreen() {
   const { t } = useLanguage();
   const navigation = useNavigation<Nav>();
   const { user: authUser } = useAuth();
-  const remoteUsersQuery = trpc.social.users.useQuery({ query: '' }, { enabled: Boolean(authUser), retry: 1 });
   const conversationsQuery = trpc.social.conversations.useQuery(undefined, { enabled: Boolean(authUser), retry: 1, refetchInterval: 5000 });
   const [query, setQuery] = useState('');
-
-  const remoteContacts = useMemo<MockUser[]>(
-    () => (remoteUsersQuery.data ?? []).map((item) => ({
-      id: `remote-${item.id}`,
-      username: item.username ?? `user${item.id}`,
-      displayName: item.name ?? item.username ?? 'مستخدم Blinkr',
-      bio: item.bio ?? '',
-      avatarUrl: item.avatarUrl,
-      avatarColor: colors.accent,
-      favoriteGenre: '',
-      followsYou: false,
-    })),
-    [remoteUsersQuery.data]
-  );
-
-  const allContacts = remoteContacts;
-
-  const newFollowers = useMemo<MockUser[]>(() => [], []);
-
-  const contacts = allContacts;
 
   const conversationRows = useMemo<Array<{ user: MockUser; convo: { unread: number }; lastMessage: { sender: string; text?: string; createdAt: number } }>>(
     () => (conversationsQuery.data ?? []).map((item) => ({
@@ -68,25 +47,16 @@ export default function ChatsScreen() {
     [conversationsQuery.data, authUser?.id]
   );
 
-  const conversationIds = useMemo(() => new Set(conversationRows.map((row) => row.user.id)), [conversationRows]);
-  const startableContacts = contacts.filter((contact) => !conversationIds.has(contact.id));
-
   const q = query.trim().toLowerCase();
   const filteredRows = q
     ? conversationRows.filter(
         (r) => r.user.displayName.toLowerCase().includes(q) || r.user.username.toLowerCase().includes(q)
       )
     : conversationRows;
-  const filteredStartable = q
-    ? startableContacts.filter(
-        (u) => u.displayName.toLowerCase().includes(q) || u.username.toLowerCase().includes(q)
-      )
-    : startableContacts;
-
   const openConversation = (user: MockUser) => navigation.navigate('Conversation', { userId: user.id });
 
   const retryChats = () => {
-    void Promise.all([conversationsQuery.refetch(), remoteUsersQuery.refetch()]);
+    void conversationsQuery.refetch();
   };
 
   return (
@@ -114,61 +84,20 @@ export default function ChatsScreen() {
         )}
       </View>
 
-      {conversationsQuery.isError || remoteUsersQuery.isError ? (
+      {conversationsQuery.isError ? (
         <ApiErrorState message="تعذر تحميل المحادثات أو قائمة الأشخاص." onRetry={retryChats} />
       ) : <FlatList
         data={filteredRows}
         keyExtractor={(row) => row.user.id}
         contentContainerStyle={styles.listContent}
-        refreshControl={<RefreshControl refreshing={conversationsQuery.isRefetching || remoteUsersQuery.isRefetching} onRefresh={() => { void Promise.all([conversationsQuery.refetch(), remoteUsersQuery.refetch()]); }} tintColor={colors.accent} />}
+        refreshControl={<RefreshControl refreshing={conversationsQuery.isRefetching} onRefresh={() => { void conversationsQuery.refetch(); }} tintColor={colors.accent} />}
         ListHeaderComponent={
           <View>
-            {newFollowers.length > 0 && !q && (
-              <View style={styles.section}>
-                <Text style={styles.sectionTitle}>{t("متابعون جدد")}</Text>
-                <FlatList
-                  data={newFollowers}
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  keyExtractor={(u) => u.id}
-                  contentContainerStyle={{ gap: spacing.md }}
-                  renderItem={({ item }) => (
-                    <Pressable style={styles.followerCard} onPress={() => navigation.navigate('UserProfile', { userId: item.id })}>
-                      <UserAvatar name={item.displayName} color={item.avatarColor} size={56} ring />
-                      <Text numberOfLines={1} style={styles.followerName}>{item.displayName}</Text>
-                      <View style={styles.followBackBadge}>
-                        <Text style={styles.followBackText}>{t("متابعة بالمثل")}</Text>
-                      </View>
-                    </Pressable>
-                  )}
-                />
-              </View>
-            )}
-
-            {filteredStartable.length > 0 && (
-              <View style={styles.section}>
-                <Text style={styles.sectionTitle}>{t("ابدأ محادثة")}</Text>
-                <FlatList
-                  data={filteredStartable}
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  keyExtractor={(u) => u.id}
-                  contentContainerStyle={{ gap: spacing.lg }}
-                  renderItem={({ item }) => (
-                    <Pressable style={styles.startCard} onPress={() => openConversation(item)}>
-                      <UserAvatar name={item.displayName} color={item.avatarColor} size={56} imageUrl={item.avatarUrl ?? undefined} />
-                      <Text numberOfLines={1} style={styles.startName}>{item.displayName}</Text>
-                    </Pressable>
-                  )}
-                />
-              </View>
-            )}
-
             {filteredRows.length > 0 && <Text style={[styles.sectionTitle, { marginBottom: spacing.sm }]}>{t("الرسائل")}</Text>}
           </View>
         }
         ListEmptyComponent={
-          conversationsQuery.isLoading || remoteUsersQuery.isLoading ? <ChatListSkeleton /> : newFollowers.length === 0 && filteredStartable.length === 0 ? (
+          conversationsQuery.isLoading ? <ChatListSkeleton /> : (
             <EmptyState
               icon="chatbubbles-outline"
               title={t("لا توجد محادثات بعد")}
