@@ -232,17 +232,20 @@ export default function ProfileScreen() {
                 const poster = catalogPosterUrl(mediaType, review.posterPath, 'w200');
                 return (
                   <View key={review.id} style={styles.publishedReviewCard}>
-                    <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.md }}>
-                      <Pressable style={{ flex: 1, flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.md }} onPress={() => openCatalogItem(navigation, { mediaType, mediaId: review.mediaId, title: review.title, posterPath: review.posterPath })}>
-                        {poster ? <Image source={{ uri: poster }} style={styles.publishedReviewPoster} contentFit="cover" /> : <View style={[styles.publishedReviewPoster, styles.publishedPosterFallback]}><Ionicons name={mediaType === 'book' ? 'book-outline' : 'film-outline'} size={22} color={colors.textFaint} /></View>}
-                        <View style={styles.publishedReviewInfo}>
-                          <Text style={styles.publishedReviewTitle} numberOfLines={2}>{review.title}</Text>
-                          {review.rating != null ? <FiveStarRating rating={review.rating} size={12} showValue /> : null}
-                          <Text style={styles.publishedReviewDate}>{formatProfileDate(review.updatedAt)}</Text>
-                        </View>
-                      </Pressable>
-                      <Pressable onPress={() => Alert.alert('خيارات المراجعة', 'اختر إجراءً', [{ text: 'تعديل', onPress: () => navigation.navigate('ReviewModal', { mediaType, mediaId: review.mediaId, ...(review.mediaSource === 'hardcover' ? { mediaSource: 'hardcover' as const } : {}), title: review.title, posterPath: review.posterPath }) }, { text: 'حذف', style: 'destructive', onPress: () => Alert.alert('حذف المراجعة؟', 'سيتم حذفها نهائيًا.', [{ text: 'إلغاء', style: 'cancel' }, { text: 'حذف', style: 'destructive', onPress: async () => { await deleteReviewMutation.mutateAsync({ mediaType, mediaId: review.mediaId, ...(review.mediaSource === 'hardcover' ? { mediaSource: 'hardcover' as const } : {}) }); await remoteReviewsQuery.refetch(); } }]) }, { text: 'إلغاء', style: 'cancel' }])} hitSlop={8} accessibilityLabel="خيارات المراجعة"><Ionicons name="ellipsis-vertical" size={20} color={colors.textDim} /></Pressable>
+                    <View style={styles.publishedReviewTopLine}>
+                      <Text style={styles.publishedReviewEyebrow}>{mediaType === 'book' ? 'مراجعة كتاب' : mediaType === 'tv' ? 'مراجعة مسلسل' : 'مراجعة فيلم'}</Text>
+                      <Pressable onPress={() => Alert.alert('خيارات المراجعة', 'اختر إجراءً', [{ text: 'تعديل', onPress: () => navigation.navigate('ReviewModal', { mediaType, mediaId: review.mediaId, ...(review.mediaSource === 'hardcover' ? { mediaSource: 'hardcover' as const } : {}), title: review.title, posterPath: review.posterPath }) }, { text: 'حذف', style: 'destructive', onPress: () => Alert.alert('حذف المراجعة؟', 'سيتم حذفها نهائيًا.', [{ text: 'إلغاء', style: 'cancel' }, { text: 'حذف', style: 'destructive', onPress: async () => { await deleteReviewMutation.mutateAsync({ mediaType, mediaId: review.mediaId, ...(review.mediaSource === 'hardcover' ? { mediaSource: 'hardcover' as const } : {}) }); await remoteReviewsQuery.refetch(); } }]) }, { text: 'إلغاء', style: 'cancel' }])} hitSlop={8} accessibilityLabel="خيارات المراجعة"><Ionicons name="ellipsis-horizontal" size={20} color={colors.textDim} /></Pressable>
                     </View>
+                    <Pressable style={styles.publishedReviewHero} onPress={() => openCatalogItem(navigation, { mediaType, mediaId: review.mediaId, title: review.title, posterPath: review.posterPath })}>
+                      {poster ? <Image source={{ uri: poster }} style={styles.publishedReviewPoster} contentFit="cover" /> : <View style={[styles.publishedReviewPoster, styles.publishedPosterFallback]}><Ionicons name={mediaType === 'book' ? 'book-outline' : 'film-outline'} size={22} color={colors.textFaint} /></View>}
+                      <View style={styles.publishedReviewInfo}>
+                        <Text style={styles.publishedReviewTitle} numberOfLines={3}>{review.title}</Text>
+                        {review.rating != null ? <FiveStarRating rating={review.rating} size={13} showValue /> : null}
+                        <Text style={styles.publishedReviewDate}>{formatProfileDate(review.updatedAt)}</Text>
+                        <Text style={styles.publishedReviewOpen}>عرض تفاصيل العمل <Ionicons name="arrow-forward" size={11} color={colors.accent} /></Text>
+                      </View>
+                    </Pressable>
+                    <View style={styles.publishedReviewQuoteMark}><Ionicons name="chatbox-ellipses-outline" size={16} color={colors.accent} /></View>
                     <Text style={styles.publishedReviewBody} numberOfLines={5}>{review.review || 'قيّمت هذا العنوان دون إضافة تعليق مكتوب.'}</Text>
                   </View>
                 );
@@ -333,15 +336,20 @@ const styles = StyleSheet.create({
   verifyButton: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.md, alignSelf: 'flex-start' as const },
   verifyText: { color: colors.accent, fontSize: fontSizes.xs, fontWeight: '800' as const },
   publishedReviewsSection: { marginBottom: spacing.xl, paddingHorizontal: spacing.lg },
-  publishedReviewCard: { flexDirection: 'column', alignItems: 'stretch', gap: spacing.sm, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginBottom: spacing.md },
-  publishedReviewPoster: { width: 58, height: 82, borderRadius: radius.sm, backgroundColor: colors.surfaceHigh },
+  publishedReviewCard: { alignItems: 'stretch', backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginBottom: spacing.md, overflow: 'hidden' },
+  publishedReviewTopLine: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm },
+  publishedReviewEyebrow: { color: colors.accent, fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
+  publishedReviewHero: { flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.md, paddingBottom: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border },
+  publishedReviewPoster: { width: 76, height: 112, borderRadius: radius.md, backgroundColor: colors.surfaceHigh },
   publishedPosterFallback: { alignItems: 'center', justifyContent: 'center' },
-  publishedReviewInfo: { flex: 1, alignItems: 'flex-end', gap: 5 },
-  publishedReviewTitle: { color: colors.text, fontSize: fontSizes.md, fontWeight: '800', textAlign: 'right' },
+  publishedReviewInfo: { flex: 1, alignItems: 'flex-end', gap: 7 },
+  publishedReviewTitle: { color: colors.text, fontSize: fontSizes.lg, lineHeight: 25, fontWeight: '900', textAlign: 'right' },
+  publishedReviewOpen: { color: colors.accent, fontSize: 11, fontWeight: '700' },
+  publishedReviewQuoteMark: { alignItems: 'flex-end', marginTop: spacing.md, marginBottom: 2 },
   publishedRating: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.surfaceHigh, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 4 },
   publishedRatingText: { color: colors.text, fontSize: fontSizes.xs, fontWeight: '800' },
   publishedReviewDate: { color: colors.textDim, fontSize: 11, lineHeight: 16 },
-  publishedReviewBody: { color: colors.textDim, fontSize: fontSizes.sm, lineHeight: 21, textAlign: 'right', alignSelf: 'stretch', marginTop: spacing.xs },
+  publishedReviewBody: { color: colors.text, fontSize: fontSizes.sm, lineHeight: 24, textAlign: 'right', alignSelf: 'stretch', marginTop: 2 },
   publishedReviewsState: { minHeight: 90, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
   publishedReviewsEmpty: { alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.lg },
   publishedReviewsHint: { color: colors.textDim, fontSize: fontSizes.sm, textAlign: 'center' },
