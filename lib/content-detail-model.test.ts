@@ -25,7 +25,7 @@ describe('unified content detail model', () => {
       metadata: ['سنة النشر 2020', '240 صفحة', 'ISBN 1234567890'],
       scoreText: '4.2 / 5',
     });
-    expect(model.scoreLabel).toContain('125');
+    expect(model.scoreLabel).toContain((125).toLocaleString('ar'));
   });
 
   it('maps movie and TV data through the same contract without losing type labels', () => {
@@ -65,9 +65,9 @@ describe('unified content detail model', () => {
     );
 
     expect(movie.kind).toBe('movie');
-    expect(movie.metadata).toEqual(['2024  •  فيلم', '٢ س ٥ د']);
+    expect(movie.metadata).toEqual(['2024  •  فيلم', `${(2).toLocaleString('ar')} س ${(5).toLocaleString('ar')} د`]);
     expect(tv.kind).toBe('tv');
-    expect(tv.metadata).toEqual(['2024  •  مسلسل', '٣ موسم']);
+    expect(tv.metadata).toEqual(['2024  •  مسلسل', `${(3).toLocaleString('ar')} موسم`]);
     expect(movie.posterUri).toBe('poster-url');
     expect(movie.backdropUri).toBe('backdrop-url');
   });
