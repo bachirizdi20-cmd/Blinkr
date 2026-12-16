@@ -9,7 +9,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ContentStackParamList } from '../navigation/types';
-import { useLibrary, AVATAR_COLORS } from '../context/LibraryContext';
+import { useLibrary } from '../context/LibraryContext';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
 import { trpc } from '../lib/trpc';
 import { isStoredMediaUrl, resolveMediaUrl } from '../lib/media-url';
@@ -50,7 +50,6 @@ export default function EditProfileScreen() {
   const hydrated = useRef(false);
   const [username, setUsername] = useState(lib.profile.username);
   const [bio, setBio] = useState(lib.profile.bio);
-  const [avatarColor, setAvatarColor] = useState(lib.profile.avatarColor);
   const [avatarUri, setAvatarUri] = useState(lib.profile.avatarUri ?? null);
   const [avatarDimensions, setAvatarDimensions] = useState<{ width: number; height: number } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -122,7 +121,7 @@ export default function EditProfileScreen() {
       }
       await updateProfileMutation.mutateAsync({ username: cleanUsername, bio: cleanBio, avatarUrl: cloudAvatarUri });
       uncommittedAvatarKey = null;
-      lib.updateProfile({ username: cleanUsername, bio: cleanBio, avatarColor, avatarUri: cloudAvatarUri });
+      lib.updateProfile({ username: cleanUsername, bio: cleanBio, avatarColor: lib.profile.avatarColor, avatarUri: cloudAvatarUri });
       void accountQuery.refetch().catch(() => undefined);
       navigation.goBack();
     } catch (error) {
@@ -141,7 +140,7 @@ export default function EditProfileScreen() {
   };
 
   const previewUri = resolveMediaUrl(avatarUri);
-  const initials = 'B';
+  const initials = username.trim().slice(0, 1).toUpperCase() || 'B';
   const favoriteItems = Object.values(lib.likes).sort((a, b) => b.likedAt - a.likedAt).slice(0, 5);
 
   return (
@@ -161,7 +160,7 @@ export default function EditProfileScreen() {
           <View style={styles.avatarPreview}>
             <Pressable onPress={pickAvatar} disabled={saving} style={styles.avatarButton} accessibilityLabel="اختيار صورة الملف الشخصي">
               {previewUri ? <Image source={{ uri: previewUri }} style={styles.avatar} contentFit="cover" /> : (
-                <View style={[styles.avatar, styles.avatarFallback, { backgroundColor: avatarColor }]}>
+                <View style={[styles.avatar, styles.avatarFallback, { backgroundColor: colors.surface }]}>
                   <Text style={styles.avatarText}>{initials}</Text>
                 </View>
               )}
@@ -190,16 +189,25 @@ export default function EditProfileScreen() {
             </View>
           ) : null}
 
-          <Text style={styles.label}>لون الصورة البديلة</Text>
-          <View style={styles.colorRow}>
-            {AVATAR_COLORS.map((color) => (
-              <Pressable key={color} onPress={() => setAvatarColor(color)} style={[styles.colorDot, { backgroundColor: color }, avatarColor === color && styles.colorDotActive]} accessibilityLabel="اختيار لون الصورة البديلة">
-                {avatarColor === color && <Ionicons name="checkmark" size={16} color="#04120C" />}
-              </Pressable>
-            ))}
+          <View style={styles.sectionCard}>
+            <Text style={styles.sectionTitle}>معلومات الحساب</Text>
+            <Text style={styles.label}>اسم المستخدم</Text>
+            <TextInput
+              style={styles.input}
+              value={username}
+              onChangeText={setUsername}
+              placeholder="اكتب اسم المستخدم"
+              maxLength={64}
+              autoCapitalize="none"
+              autoCorrect={false}
+              placeholderTextColor={colors.textFaint}
+              textAlign="right"
+            />
+            <Text style={styles.helperText}>يظهر اسم المستخدم في ملفك الشخصي ويمكن للآخرين العثور عليك به.</Text>
           </View>
 
-          <View style={styles.favoritesSection}>
+          <View style={styles.sectionCard}>
+            <View style={styles.favoritesSection}>
             <Text style={styles.label}>{t("المفضلات")}</Text>
             <ProfileFavoriteRail
               items={favoriteItems}
@@ -216,13 +224,14 @@ export default function EditProfileScreen() {
             style={[styles.input, styles.textarea]}
             value={bio}
             onChangeText={setBio}
-            placeholder="ما الأفلام أو المسلسلات التي تحبها؟"
+            placeholder="اكتب نبذة قصيرة عن اهتماماتك..."
             maxLength={160}
             placeholderTextColor={colors.textFaint}
             multiline
             textAlign="right"
           />
           <Text style={styles.counter}>{bio.length}/160</Text>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -249,11 +258,11 @@ const styles = StyleSheet.create({
   warningBox: { flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.sm, padding: spacing.md, marginBottom: spacing.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md },
   warningText: { flex: 1, color: colors.textDim, fontSize: fontSizes.xs, lineHeight: 18, textAlign: 'right', writingDirection: 'rtl' },
   label: { color: colors.textDim, fontSize: fontSizes.sm, fontWeight: '700', marginBottom: spacing.sm, textAlign: 'right', writingDirection: 'rtl' },
-  colorRow: { flexDirection: 'row-reverse', justifyContent: 'flex-start', gap: spacing.sm, marginBottom: spacing.lg },
-  favoritesSection: { marginBottom: spacing.lg },
+  sectionCard: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginBottom: spacing.lg },
+  sectionTitle: { color: colors.text, fontSize: fontSizes.md, fontWeight: '800', textAlign: 'right', marginBottom: spacing.md },
+  helperText: { color: colors.textFaint, fontSize: fontSizes.xs, textAlign: 'right', marginTop: -spacing.md, marginBottom: spacing.sm },
+  favoritesSection: { marginBottom: spacing.md },
   favoriteHint: { color: colors.textFaint, fontSize: fontSizes.xs, textAlign: 'right', marginTop: spacing.sm },
-  colorDot: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },
-  colorDotActive: { borderColor: colors.text },
   input: { backgroundColor: colors.surface, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm + 4, color: colors.text, fontSize: fontSizes.md, borderWidth: 1, borderColor: colors.border, marginBottom: spacing.lg },
   textarea: { minHeight: 100, textAlignVertical: 'top' },
   counter: { color: colors.textFaint, fontSize: 11, textAlign: 'left', marginTop: -spacing.md, marginBottom: spacing.md },
