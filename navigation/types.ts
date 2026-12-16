@@ -27,6 +27,7 @@ export type ContentStackParamList = {
   AllReviews: { mediaType: MediaType; id: number; title: string };
   EditProfile: undefined;
   Settings: undefined;
+  LanguagePicker: undefined;
   Conversation: { userId: string };
   People: { initialFilter?: PeopleFilter; shareMedia?: { mediaType: ReviewMediaType; mediaId: number; mediaSource?: 'hardcover'; title: string; posterPath: string | null; rating: number; overview?: string | null } } | undefined;
   Notifications: undefined;

@@ -4,6 +4,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ContentStackParamList } from './types';
 import DetailScreen from '../screens/DetailScreen';
 import DetailScreenErrorBoundary from '../components/DetailScreenErrorBoundary';
+import ScreenDiagnosticProbe from '../components/ScreenDiagnosticProbe';
 import BookDetailScreen from '../screens/BookDetailScreen';
 import AuthorBooksScreen from '../screens/AuthorBooksScreen';
 import ComicCreatorScreen from '../screens/ComicCreatorScreen';
@@ -19,6 +20,7 @@ import ReviewsScreen from '../screens/ReviewsScreen';
 import AllReviewsScreen from '../screens/AllReviewsScreen';
 import EditProfileScreen from '../screens/EditProfileScreen';
 import SettingsScreen from '../screens/SettingsScreen';
+import LanguagePickerScreen from '../screens/LanguagePickerScreen';
 import ReviewModalScreen from '../screens/ReviewModalScreen';
 import AddToListScreen from '../screens/AddToListScreen';
 import CreateScreen from '../screens/CreateScreen';
@@ -32,11 +34,23 @@ import { colors } from '../lib/theme';
 const Stack = createNativeStackNavigator<ContentStackParamList>();
 
 function MovieOrSeriesDetailRoute() {
-  return <DetailScreenErrorBoundary><DetailScreen /></DetailScreenErrorBoundary>;
+  return <ScreenDiagnosticProbe label="Movie/TV Detail"><DetailScreenErrorBoundary><DetailScreen /></DetailScreenErrorBoundary></ScreenDiagnosticProbe>;
 }
 
 function BookDetailRoute() {
-  return <DetailScreenErrorBoundary><BookDetailScreen /></DetailScreenErrorBoundary>;
+  return <ScreenDiagnosticProbe label="Book Detail"><DetailScreenErrorBoundary><BookDetailScreen /></DetailScreenErrorBoundary></ScreenDiagnosticProbe>;
+}
+
+function CategoryListRoute() {
+  return <ScreenDiagnosticProbe label="See All - Movies/TV"><CategoryListScreen /></ScreenDiagnosticProbe>;
+}
+
+function SearchRoute() {
+  return <ScreenDiagnosticProbe label="Search / See All - Books"><SearchScreen /></ScreenDiagnosticProbe>;
+}
+
+function CreateRoute() {
+  return <ScreenDiagnosticProbe label="Create"><CreateScreen /></ScreenDiagnosticProbe>;
 }
 
 const headerOptions = {
@@ -77,14 +91,15 @@ export default function ContentStackNavigator({ initialRouteName, HomeComponent 
       <Stack.Screen name="Season" component={SeasonScreen} options={{ title: '' }} />
       <Stack.Screen name="Person" component={PersonScreen} options={{ title: '' }} />
       <Stack.Screen name="HistoryPerson" component={HistoryPersonScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="CategoryList" component={CategoryListScreen} options={({ route }: any) => ({ title: route.params?.title ?? '' })} />
-      <Stack.Screen name="Search" component={SearchScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="CategoryList" component={CategoryListRoute} options={({ route }: any) => ({ title: route.params?.title ?? '' })} />
+      <Stack.Screen name="Search" component={SearchRoute} options={{ headerShown: false }} />
       <Stack.Screen name="Conversation" component={ConversationScreen} options={{ headerShown: false }} />
       <Stack.Screen name="People" component={PeopleScreen} options={{ headerShown: false }} />
       <Stack.Screen name="UserProfile" component={UserProfileScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Settings" component={SettingsScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="CreateMain" component={CreateScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="LanguagePicker" component={LanguagePickerScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="CreateMain" component={CreateRoute} options={{ headerShown: false }} />
       <Stack.Screen name="Lists" component={ListsScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ListDetail" component={ListDetailScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Diary" component={DiaryScreen} options={{ headerShown: false }} />

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useLanguage } from '../context/LanguageContext';
 import AppRefreshControl from '../components/AppRefreshControl';
 import {
   View,
@@ -56,6 +57,7 @@ async function readUriAsBase64(uri: string): Promise<string> {
 }
 
 export default function ConversationScreen() {
+  const { t } = useLanguage();
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteT>();
   const { userId } = route.params;
@@ -124,15 +126,15 @@ export default function ConversationScreen() {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
         <View style={styles.header}>
-          <Pressable onPress={() => navigation.goBack()} hitSlop={8} accessibilityLabel="رجوع"><Ionicons name="chevron-back" size={24} color={colors.text} /></Pressable>
-          <Text style={styles.headerName}>المحادثة</Text>
+          <Pressable onPress={() => navigation.goBack()} hitSlop={8} accessibilityLabel={t("رجوع")}><Ionicons name="chevron-back" size={24} color={colors.text} /></Pressable>
+          <Text style={styles.headerName}>{t("المحادثة")}</Text>
         </View>
         {remoteProfileQuery.isLoading ? (
           <ProfileSkeleton />
         ) : remoteProfileQuery.isError ? (
           <ApiErrorState message="تعذر تحميل بيانات المستخدم." onRetry={() => void remoteProfileQuery.refetch()} />
         ) : (
-          <EmptyState icon="alert-circle-outline" title="المستخدم غير متاح" message="قد يكون الحساب قد حُذف أو لم يعد متاحًا." />
+          <EmptyState icon="alert-circle-outline" title={t("المستخدم غير متاح")} message={t("قد يكون الحساب قد حُذف أو لم يعد متاحًا.")} />
         )}
       </SafeAreaView>
     );
@@ -397,8 +399,8 @@ export default function ConversationScreen() {
                   {selectedMessageId === item.id ? (
                     <View style={[styles.messageQuickActions, mine ? styles.quickActionsMine : styles.quickActionsTheirs]}>
                       {item.text ? <Pressable style={styles.quickAction} onPress={() => void handleCopyMessage(item)} accessibilityLabel="نسخ الرسالة"><Ionicons name="copy-outline" size={15} color={colors.textDim} /><Text style={styles.quickActionText}>نسخ</Text></Pressable> : null}
-                      {mine && item.text ? <Pressable style={styles.quickAction} onPress={() => handleEditSelectedMessage(item)} accessibilityLabel="تعديل الرسالة"><Ionicons name="create-outline" size={15} color={colors.textDim} /><Text style={styles.quickActionText}>تعديل</Text></Pressable> : null}
-                      {mine ? <Pressable style={styles.quickAction} onPress={() => handleDeleteSelectedMessage(item)} accessibilityLabel="حذف الرسالة"><Ionicons name="trash-outline" size={15} color="#E87979" /><Text style={[styles.quickActionText, styles.quickActionDestructive]}>حذف</Text></Pressable> : null}
+                      {mine && item.text ? <Pressable style={styles.quickAction} onPress={() => handleEditSelectedMessage(item)} accessibilityLabel="تعديل الرسالة"><Ionicons name="create-outline" size={15} color={colors.textDim} /><Text style={styles.quickActionText}>{t("تعديل")}</Text></Pressable> : null}
+                      {mine ? <Pressable style={styles.quickAction} onPress={() => handleDeleteSelectedMessage(item)} accessibilityLabel="حذف الرسالة"><Ionicons name="trash-outline" size={15} color="#E87979" /><Text style={[styles.quickActionText, styles.quickActionDestructive]}>{t("حذف")}</Text></Pressable> : null}
                     </View>
                   ) : null}
                   <Text style={[styles.bubbleTime, mine ? styles.bubbleTimeMine : styles.bubbleTimeTheirs]}>

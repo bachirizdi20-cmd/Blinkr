@@ -19,6 +19,8 @@ import { AuthPanel } from "@/components/AuthPanel";
 import { colors, fontSizes, spacing } from "@/lib/theme";
 import WebPullToRefresh from "@/components/WebPullToRefresh";
 import { Skeleton, HeroSkeleton, PosterSkeletonRow } from "@/components/Skeleton";
+import { LanguageProvider, useLanguage } from "@/context/LanguageContext";
+import { LanguagePickerView } from "@/screens/LanguagePickerScreen";
 
 type ErrorBoundaryState = { error: Error | null };
 
@@ -74,6 +76,10 @@ class AppErrorBoundary extends React.Component<React.PropsWithChildren, ErrorBou
 
 function FirstLaunchGate() {
   const { user, loading, error, refresh } = useAuth();
+  const { ready: languageReady, hasChosenLanguage } = useLanguage();
+
+  if (!languageReady) return <StartupLoading />;
+  if (!hasChosenLanguage) return <LanguagePickerView firstLaunch />;
 
   if (loading) {
     return <StartupLoading />;
@@ -107,6 +113,11 @@ function FirstLaunchGate() {
       <AuthenticatedTabs />
     </LibraryProvider>
   );
+}
+
+function LanguageDirectionRoot({ children }: React.PropsWithChildren) {
+  const { isRTL } = useLanguage();
+  return <View style={{ flex: 1, direction: isRTL ? "rtl" : "ltr" }}>{children}</View>;
 }
 
 function AuthenticatedTabs() {
@@ -161,16 +172,20 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <trpc.Provider client={trpcClient} queryClient={queryClient}>
             <WebPullToRefresh />
-            <AuthProvider>
-              <MetadataProvider>
-                <SocialProvider>
-                  <StatusBar style="light" />
-                  <AppErrorBoundary>
-                    <FirstLaunchGate />
-                  </AppErrorBoundary>
-                </SocialProvider>
-              </MetadataProvider>
-            </AuthProvider>
+            <LanguageProvider>
+              <LanguageDirectionRoot>
+              <AuthProvider>
+                <MetadataProvider>
+                  <SocialProvider>
+                    <StatusBar style="light" />
+                    <AppErrorBoundary>
+                      <FirstLaunchGate />
+                    </AppErrorBoundary>
+                  </SocialProvider>
+                </MetadataProvider>
+              </AuthProvider>
+              </LanguageDirectionRoot>
+            </LanguageProvider>
           </trpc.Provider>
         </QueryClientProvider>
       </SafeAreaProvider>

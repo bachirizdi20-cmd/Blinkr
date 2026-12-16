@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLanguage } from '../context/LanguageContext';
 import {
   View,
   Text,
@@ -81,6 +82,7 @@ function mergeRankedCatalogs<T>(...lists: T[][]): T[] {
 }
 
 export default function HomeScreen() {
+  const { t } = useLanguage();
   const navigation = useNavigation<Nav>();
   const { user } = useAuth();
   const bookTrendingQuery = trpc.books.trending.useQuery({ limit: 20 }, { retry: 1, staleTime: 10 * 60 * 1000 });
@@ -251,7 +253,7 @@ export default function HomeScreen() {
               <Image source={{ uri: backdropUrl(hero.backdropPath, 'w1280') ?? catalogPosterUrl(hero.mediaType, hero.posterPath, 'w500') ?? undefined }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
               <LinearGradient colors={['transparent', 'rgba(6,8,11,0.55)', colors.bg]} style={StyleSheet.absoluteFill} />
               <View style={styles.heroContent}>
-                <View style={styles.trendingTag}><Ionicons name="flame" size={12} color={colors.accent2} /><Text style={styles.trendingTagText}>الرائج اليوم</Text></View>
+                <View style={styles.trendingTag}><Ionicons name="flame" size={12} color={colors.accent2} /><Text style={styles.trendingTagText}>{t("الرائج اليوم")}</Text></View>
                 <Text style={styles.heroTitle} numberOfLines={2}>{hero.title}</Text>
                 <View style={styles.heroMetaRow}><Text style={styles.heroMetaText}>{hero.date?.slice(0, 4)}</Text><Text style={styles.heroDot}>•</Text><Text style={styles.heroMetaText}>{hero.mediaType === 'movie' ? 'فيلم' : 'مسلسل'}</Text></View>
               </View>
@@ -262,8 +264,8 @@ export default function HomeScreen() {
 
         <View style={styles.bookSection}>
           <View style={styles.bookSectionHeader}>
-            <View><Text style={styles.bookSectionTitle}>الكتب الرائجة</Text></View>
-            <Pressable style={styles.bookSectionMoreButton} onPress={() => navigation.navigate('Search', { booksTrending: true })}><Text style={styles.bookSectionMore}>عرض الكل</Text><Ionicons name="chevron-forward" size={14} color={colors.accent} /></Pressable>
+            <View><Text style={styles.bookSectionTitle}>{t("الكتب الرائجة")}</Text></View>
+            <Pressable style={styles.bookSectionMoreButton} onPress={() => navigation.navigate('Search', { booksTrending: true })}><Text style={styles.bookSectionMore}>{t("عرض الكل")}</Text><Ionicons name="chevron-forward" size={14} color={colors.accent} /></Pressable>
           </View>
           {bookTrendingQuery.isLoading && bookItems.length === 0 ? <PosterSkeletonRow count={4} />
             : bookTrendingQuery.isError && bookItems.length === 0 ? <Pressable onPress={() => { void bookTrendingQuery.refetch(); }} style={styles.bookError}><Text style={styles.bookErrorText}>تعذر تحميل الكتب — اضغط لإعادة المحاولة.</Text></Pressable>
@@ -282,14 +284,14 @@ export default function HomeScreen() {
         </View>
 
         <SectionRow
-          title="العروض التلفزيونية الرائجة"
+          title={t("العروض التلفزيونية الرائجة")}
           data={trendingTvItems}
           loading={loading}
           onSeeAll={() => navigation.navigate('CategoryList', { title: 'العروض التلفزيونية الرائجة', feed: { kind: 'seriesAndAnime' } })}
           onItemPress={openDetail}
         />
         <SectionRow
-          title="الأفلام الرائجة"
+          title={t("الأفلام الرائجة")}
           data={trendingMovieItems}
           loading={loading}
           onSeeAll={() => navigation.navigate('CategoryList', { title: 'الأفلام الرائجة', feed: { kind: 'moviesAndAnime' } })}
@@ -314,15 +316,16 @@ type FeedRow = {
 };
 
 function SocialReviewFeed({ onOpenDetail, enabled, refreshToken }: { onOpenDetail: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void; enabled: boolean; refreshToken: number }) {
+  const { t } = useLanguage();
   const feedQuery = trpc.social.feed.useQuery(undefined, { enabled, retry: 1, staleTime: 60 * 1000 });
   useEffect(() => { if (refreshToken > 0) void feedQuery.refetch(); }, [refreshToken, feedQuery.refetch]);
   const rows = ((feedQuery.data ?? []) as FeedRow[]).filter((row) => row.review.mediaType === 'book' || row.review.mediaType === 'movie' || row.review.mediaType === 'tv');
 
   return (
     <View style={styles.socialSection}>
-      <SectionHeader title="مراجعات المتابعين" subtitle="آخر ما نشره الأشخاص الذين تتابعهم" />
+      <SectionHeader title={t("مراجعات المتابعين")} subtitle={t("آخر ما نشره الأشخاص الذين تتابعهم")} />
       {!enabled ? (
-        <View style={styles.socialEmpty}><Ionicons name="people-outline" size={24} color={colors.textFaint} /><Text style={styles.socialEmptyTitle}>سجّل الدخول لمتابعة المراجعات</Text><Text style={styles.socialEmptyText}>ستظهر هنا مراجعات الأشخاص الذين تتابعهم.</Text></View>
+        <View style={styles.socialEmpty}><Ionicons name="people-outline" size={24} color={colors.textFaint} /><Text style={styles.socialEmptyTitle}>{t("سجّل الدخول لمتابعة المراجعات")}</Text><Text style={styles.socialEmptyText}>{t("ستظهر هنا مراجعات الأشخاص الذين تتابعهم.")}</Text></View>
       ) : feedQuery.isLoading ? (
         <ReviewsSkeleton />
       ) : feedQuery.isError ? (
@@ -330,8 +333,8 @@ function SocialReviewFeed({ onOpenDetail, enabled, refreshToken }: { onOpenDetai
       ) : rows.length === 0 ? (
         <View style={styles.socialEmpty}>
           <Ionicons name="chatbubble-ellipses-outline" size={24} color={colors.textFaint} />
-          <Text style={styles.socialEmptyTitle}>لا توجد مراجعات جديدة بعد</Text>
-          <Text style={styles.socialEmptyText}>عندما ينشر من تتابعهم مراجعة ستظهر هنا.</Text>
+          <Text style={styles.socialEmptyTitle}>{t("لا توجد مراجعات جديدة بعد")}</Text>
+          <Text style={styles.socialEmptyText}>{t("عندما ينشر من تتابعهم مراجعة ستظهر هنا.")}</Text>
         </View>
       ) : (
         <FlatList
@@ -369,6 +372,7 @@ function FeedReviewCard({
     onOpenDetail: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void;
   onChanged: () => void;
 }) {
+  const { t } = useLanguage();
   const { review, username, displayName, avatarUrl, likeCount, commentCount, likedByMe } = row;
   const navigation = useNavigation<Nav>();
   const { user } = useAuth();
@@ -469,7 +473,7 @@ function FeedReviewCard({
           <View>
             <TextInput value={editingCommentText} onChangeText={setEditingCommentText} style={styles.commentEditInput} multiline maxLength={1000} textAlign="right" />
             <View style={styles.commentInlineActions}>
-              <Pressable onPress={() => { setEditingCommentId(null); setEditingCommentText(''); }}><Text style={styles.replyAction}>إلغاء</Text></Pressable>
+              <Pressable onPress={() => { setEditingCommentId(null); setEditingCommentText(''); }}><Text style={styles.replyAction}>{t("إلغاء")}</Text></Pressable>
               <Pressable disabled={!editingCommentText.trim() || updateCommentMutation.isPending} onPress={() => updateCommentMutation.mutate({ commentId: comment.comment.id, text: editingCommentText.trim() })}><Text style={styles.replyAction}>{updateCommentMutation.isPending ? 'جارٍ الحفظ…' : 'حفظ'}</Text></Pressable>
             </View>
           </View>

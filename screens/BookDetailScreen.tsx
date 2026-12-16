@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useLanguage } from '../context/LanguageContext';
 import { Image } from '../components/AppImage';
 import { LinearGradient } from 'expo-linear-gradient';
 import AppRefreshControl from '../components/AppRefreshControl';
@@ -27,6 +28,7 @@ type Nav = NativeStackNavigationProp<ContentStackParamList>;
 type RouteT = RouteProp<ContentStackParamList, 'BookDetail'>;
 
 export default function BookDetailScreen() {
+  const { t } = useLanguage();
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteT>();
   const workId = Number(route.params.workId);
@@ -155,32 +157,32 @@ export default function BookDetailScreen() {
           scoreText={book.ratingsAverage != null && book.ratingsCount > 0 ? `${book.ratingsAverage.toFixed(1)} / 5` : null}
           scoreLabel={book.ratingsCount > 0 ? `Hardcover · ${book.ratingsCount.toLocaleString('ar')} تقييم` : undefined}
         >
-          {book.authorNames.length > 0 ? <View style={styles.authorRow}>{book.authorNames.map((author) => <Pressable key={author} onPress={() => navigation.navigate('AuthorBooks', { authorName: author, excludeWorkId: workId })} accessibilityRole="button" accessibilityLabel={`عرض كتب ${author}`}><Text style={styles.authors}>{author}</Text></Pressable>)}</View> : <Text style={styles.muted}>المؤلف غير محدد</Text>}
+          {book.authorNames.length > 0 ? <View style={styles.authorRow}>{book.authorNames.map((author) => <Pressable key={author} onPress={() => navigation.navigate('AuthorBooks', { authorName: author, excludeWorkId: workId })} accessibilityRole="button" accessibilityLabel={`عرض كتب ${author}`}><Text style={styles.authors}>{author}</Text></Pressable>)}</View> : <Text style={styles.muted}>{t("المؤلف غير محدد")}</Text>}
         </ContentDetailHero>
 
         <DetailActionBar
           completed={isRead}
           inList={inWatchlist}
-          completionLabel="تمت قراءته"
-          listLabel="قائمة القراءة"
+          completionLabel={t("تمت قراءته")}
+          listLabel={t("قائمة القراءة")}
           onReview={openReview}
           onToggleList={() => void handleWatchlistToggle()}
           onToggleCompleted={() => void handleReadToggle()}
           inProgress={isReading}
-          inProgressLabel="أقرأ الآن"
-          startProgressLabel="بدء القراءة"
+          inProgressLabel={t("أقرأ الآن")}
+          startProgressLabel={t("بدء القراءة")}
           onToggleInProgress={() => void handleReadingToggle()}
           rating={rating}
           onRatingChange={(value) => { lib.setQuickRating(mediaRef, value); if (user) void saveReviewMutation.mutateAsync({ mediaType: 'book', mediaId: workId, mediaSource, title: book.title, posterPath: book.coverUrl, rating: value, review: myReviewQuery.data?.review ?? '', spoiler: false, watchedDate: myReviewQuery.data?.watchedDate ? new Date(myReviewQuery.data.watchedDate).toISOString() : new Date().toISOString() }).then(() => myReviewQuery.refetch()).catch((error) => Alert.alert('تعذر حفظ التقييم', error instanceof Error ? error.message : 'حاول مرة أخرى.')); }}
         />
 
-        {myReviewQuery.data ? <Pressable style={styles.ownReviewCard} onPress={openReview} accessibilityRole="button"><View style={styles.ownReviewHeader}><Text style={styles.sectionTitle}>مراجعتك</Text><FiveStarRating rating={myReviewQuery.data.rating} size={15} /></View>{!!myReviewQuery.data.review ? <Text style={styles.ownReviewText}>{myReviewQuery.data.review}</Text> : <Text style={styles.muted}>اضغط لتعديل تقييمك.</Text>}</Pressable> : null}
+        {myReviewQuery.data ? <Pressable style={styles.ownReviewCard} onPress={openReview} accessibilityRole="button"><View style={styles.ownReviewHeader}><Text style={styles.sectionTitle}>{t("مراجعتك")}</Text><FiveStarRating rating={myReviewQuery.data.rating} size={15} /></View>{!!myReviewQuery.data.review ? <Text style={styles.ownReviewText}>{myReviewQuery.data.review}</Text> : <Text style={styles.muted}>{t("اضغط لتعديل تقييمك.")}</Text>}</Pressable> : null}
 
-        <View style={styles.section}><Text style={styles.sectionTitle}>نبذة</Text><Text style={styles.description}>{book.description || 'لا يتوفر وصف لهذا الكتاب بعد.'}</Text></View>
-        {book.subjects.length ? <View style={styles.section}><Text style={styles.sectionTitle}>التصنيفات</Text><View style={styles.subjects}>{book.subjects.slice(0, 8).map((subject) => <View key={subject} style={styles.subject}><Text style={styles.subjectText}>{subject}</Text></View>)}</View></View> : null}
+        <View style={styles.section}><Text style={styles.sectionTitle}>{t("نبذة")}</Text><Text style={styles.description}>{book.description || 'لا يتوفر وصف لهذا الكتاب بعد.'}</Text></View>
+        {book.subjects.length ? <View style={styles.section}><Text style={styles.sectionTitle}>{t("التصنيفات")}</Text><View style={styles.subjects}>{book.subjects.slice(0, 8).map((subject) => <View key={subject} style={styles.subject}><Text style={styles.subjectText}>{subject}</Text></View>)}</View></View> : null}
         <View style={styles.similarSection}>
-          <Text style={styles.sectionTitle}>كتب مشابهة</Text>
-          {similarQuery.isLoading ? <Text style={styles.muted}>جارٍ تحميل الكتب المشابهة…</Text> : similarQuery.isError ? <Pressable onPress={() => void similarQuery.refetch()}><Text style={styles.muted}>تعذر تحميل الكتب المشابهة — اضغط لإعادة المحاولة.</Text></Pressable> : similarQuery.data?.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.similarList}>{similarQuery.data.filter((item) => Boolean(item.coverUrl)).map((item) => <BookCard key={item.workId} book={item} width={112} onPress={() => navigation.push('BookDetail', { workId: item.workId, book: item })} />)}</ScrollView> : <Text style={styles.muted}>لا توجد كتب مشابهة بأغلفة متاحة حاليًا.</Text>}
+          <Text style={styles.sectionTitle}>{t("كتب مشابهة")}</Text>
+          {similarQuery.isLoading ? <Text style={styles.muted}>{t("جارٍ تحميل الكتب المشابهة…")}</Text> : similarQuery.isError ? <Pressable onPress={() => void similarQuery.refetch()}><Text style={styles.muted}>{t("تعذر تحميل الكتب المشابهة — اضغط لإعادة المحاولة.")}</Text></Pressable> : similarQuery.data?.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.similarList}>{similarQuery.data.filter((item) => Boolean(item.coverUrl)).map((item) => <BookCard key={item.workId} book={item} width={112} onPress={() => navigation.push('BookDetail', { workId: item.workId, book: item })} />)}</ScrollView> : <Text style={styles.muted}>{t("لا توجد كتب مشابهة بأغلفة متاحة حاليًا.")}</Text>}
         </View>
         {book.sourceUrl ? <Pressable onPress={() => Linking.openURL(book.sourceUrl!)} style={styles.sourceLink}><Text style={styles.sourceText}>عرض المصدر على Hardcover</Text><Ionicons name="open-outline" size={15} color={colors.accent} /></Pressable> : null}
         {!detailCompatible ? <Text style={styles.muted}>تعذر التحقق من مصدر الكتاب المحفوظ؛ نعرض بياناته المحفوظة فقط.</Text> : null}

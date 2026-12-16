@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useLanguage } from '../context/LanguageContext';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -26,6 +27,7 @@ import FiveStarRating from '../components/FiveStarRating';
 type RouteT = RouteProp<ContentStackParamList, 'ReviewModal'>;
 
 export default function ReviewModalScreen() {
+  const { t } = useLanguage();
   const navigation = useNavigation<any>();
   const route = useRoute<RouteT>();
   const { mediaType, mediaId, mediaSource, title, posterPath, genreIds, entryId } = route.params;
@@ -148,22 +150,22 @@ export default function ReviewModalScreen() {
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>تقييمك</Text>
+            <Text style={styles.sectionTitle}>{t("تقييمك")}</Text>
             <View style={styles.ratingControls}><FiveStarRating rating={rating} onChange={(value) => { setRating(value); setEdited(true); }} size={30} showValue /></View>
             {rating > 0 ? <Pressable onPress={() => { setRating(0); setEdited(true); }} style={{ alignSelf: 'center', marginTop: spacing.sm }}><Text style={styles.clearRatingText}>إزالة التقييم</Text></Pressable> : null}
           </View>
 
           <View style={styles.section}>
-            <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>مراجعتك</Text><Text style={styles.counter}>{review.length}/1000</Text></View>
-            <TextInput style={styles.reviewInput} value={review} onChangeText={(value) => { setReview(value.slice(0, 1000)); setEdited(true); }} placeholder="اكتب مراجعتك..." placeholderTextColor={colors.textFaint} multiline textAlignVertical="top" />
-            {!review ? <Text style={styles.reviewHint}>شارك أفكارك وانطباعاتك حول هذا العمل...</Text> : null}
+            <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>{t("مراجعتك")}</Text><Text style={styles.counter}>{review.length}/1000</Text></View>
+            <TextInput style={styles.reviewInput} value={review} onChangeText={(value) => { setReview(value.slice(0, 1000)); setEdited(true); }} placeholder={t("اكتب مراجعتك...")} placeholderTextColor={colors.textFaint} multiline textAlignVertical="top" />
+            {!review ? <Text style={styles.reviewHint}>{t("شارك أفكارك وانطباعاتك حول هذا العمل...")}</Text> : null}
           </View>
 
           <Pressable onPress={handleSave} disabled={saving} style={({ pressed }) => [styles.postButton, pressed && styles.postPressed, saving && styles.disabled]}>
             {saving ? <ActivityIndicator color={colors.bg} /> : <Ionicons name="send" size={18} color={colors.bg} />}
             <Text style={styles.postText}>{saving ? 'جارٍ الحفظ…' : isEditing ? 'حفظ التغييرات' : 'نشر المراجعة'}</Text>
           </Pressable>
-          {isEditing ? <Pressable onPress={handleDelete} style={styles.deleteButton}><Ionicons name="trash-outline" size={17} color={colors.danger} /><Text style={styles.deleteText}>حذف المراجعة</Text></Pressable> : null}
+          {isEditing ? <Pressable onPress={handleDelete} style={styles.deleteButton}><Ionicons name="trash-outline" size={17} color={colors.danger} /><Text style={styles.deleteText}>{t("حذف المراجعة")}</Text></Pressable> : null}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
