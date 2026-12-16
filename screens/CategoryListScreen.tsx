@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import AppRefreshControl from '../components/AppRefreshControl';
-import { FlatList, View, StyleSheet, useWindowDimensions } from 'react-native';
+import { FlatList, View, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -23,7 +23,6 @@ const GUTTER = spacing.md;
 export default function CategoryListScreen() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteT>();
-  useWindowDimensions();
   const [containerWidth, setContainerWidth] = useState(0);
   const cardWidth = Math.max(0, (containerWidth - spacing.lg * 2 - GUTTER * (NUM_COLUMNS - 1)) / NUM_COLUMNS);
   // Depend on the descriptor's value, not its object identity. Navigation can
