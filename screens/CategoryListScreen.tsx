@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import AppRefreshControl from '../components/AppRefreshControl';
-import { View, StyleSheet, ScrollView, useWindowDimensions } from 'react-native';
+import { FlatList, View, StyleSheet, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -23,8 +23,9 @@ const GUTTER = spacing.md;
 export default function CategoryListScreen() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteT>();
-  const { width: windowWidth } = useWindowDimensions();
-  const cardWidth = Math.max(0, (windowWidth - spacing.lg * 2 - GUTTER * (NUM_COLUMNS - 1)) / NUM_COLUMNS);
+  useWindowDimensions();
+  const [containerWidth, setContainerWidth] = useState(0);
+  const cardWidth = Math.max(0, (containerWidth - spacing.lg * 2 - GUTTER * (NUM_COLUMNS - 1)) / NUM_COLUMNS);
   // Depend on the descriptor's value, not its object identity. Navigation can
   // recreate params objects during renders; that must not restart the catalog load.
   const feed = route.params?.feed;
@@ -113,7 +114,10 @@ export default function CategoryListScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['bottom']}>
+    <SafeAreaView style={styles.safe} edges={['bottom']} onLayout={(event) => {
+      const nextWidth = event.nativeEvent.layout.width;
+      if (nextWidth > 0 && Math.abs(nextWidth - containerWidth) > 1) setContainerWidth(nextWidth);
+    }}>
       {loading && items.length === 0 ? (
         <View style={styles.fill}><PosterGridSkeleton count={9} columns={NUM_COLUMNS} /></View>
       ) : error && items.length === 0 ? (
@@ -122,29 +126,28 @@ export default function CategoryListScreen() {
         <View style={[styles.fill, styles.emptyFill]}><EmptyState icon="film-outline" title="لا توجد عناوين لعرضها" message="لم تصل نتائج لهذا القسم. يمكنك السحب للتحديث أو المحاولة لاحقًا." /></View>
       ) : (
         <View style={styles.fill}>
-        <ScrollView
-          style={styles.scroll}
-          contentContainerStyle={styles.grid}
-          refreshControl={<AppRefreshControl onRefresh={() => { setLoading(true); return loadPage(1, true); }} />}
-          scrollEventThrottle={250}
-          onScroll={(event) => {
-            const { layoutMeasurement, contentOffset, contentSize } = event.nativeEvent;
-            if (layoutMeasurement.height + contentOffset.y >= contentSize.height - 320) handleEnd();
-          }}
-        >
-          <View style={styles.cardsGrid}>
-            {items.map((item) => (
+          <FlatList
+            data={items}
+            keyExtractor={(item) => `${item.mediaType}-${item.id}`}
+            numColumns={NUM_COLUMNS}
+            renderItem={({ item }) => (
               <PosterCard
-                key={`${item.mediaType}-${item.id}`}
                 item={item}
                 width={cardWidth}
                 onPress={() => openCatalogItem(navigation, { mediaType: item.mediaType, mediaId: item.id, title: item.title, posterPath: item.posterPath, backdropPath: item.backdropPath, overview: item.overview, date: item.date, voteAverage: item.voteAverage, voteCount: item.voteCount, genreIds: item.genreIds, originalLanguage: item.originalLanguage, isAnime: item.isAnime, popularity: item.popularity })}
               />
-            ))}
-          </View>
-          {loadingMore ? <PosterGridSkeleton count={3} columns={NUM_COLUMNS} /> : null}
-          {error && items.length > 0 ? <GeneralErrorState title="More results unavailable" message={error} retryLabel="Retry" onRetry={() => { setLoadingMore(true); setError(null); loadPage(page + 1, false); }} /> : null}
-        </ScrollView>
+            )}
+            columnWrapperStyle={styles.gridRow}
+            contentContainerStyle={styles.grid}
+            refreshControl={<AppRefreshControl onRefresh={() => { setLoading(true); return loadPage(1, true); }} />}
+            onEndReached={handleEnd}
+            onEndReachedThreshold={0.45}
+            ListFooterComponent={
+              loadingMore ? <PosterGridSkeleton count={3} columns={NUM_COLUMNS} /> :
+              error && items.length > 0 ? <GeneralErrorState title="تعذر تحميل المزيد" message={error} retryLabel="إعادة المحاولة" onRetry={() => { setLoadingMore(true); setError(null); loadPage(page + 1, false); }} /> : null
+            }
+            showsVerticalScrollIndicator={false}
+          />
         </View>
       )}
     </SafeAreaView>
@@ -154,12 +157,8 @@ export default function CategoryListScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   fill: { flex: 1, minHeight: 0, width: '100%' },
-  scroll: { flex: 1, minHeight: 0, width: '100%' },
   emptyFill: { alignItems: 'center', justifyContent: 'center' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  grid: { flexGrow: 1, padding: spacing.lg },
-  // RN Web can collapse an intrinsic wrapping child inside ScrollView content.
-  // Books use FlatList and did not hit this path; movie/TV received data but
-  // had no measurable card host. Stretch the shared grid explicitly.
-  cardsGrid: { width: '100%', alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', gap: GUTTER },
+  grid: { flexGrow: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.xl },
+  gridRow: { justifyContent: 'flex-start', columnGap: GUTTER, marginBottom: GUTTER },
 });
