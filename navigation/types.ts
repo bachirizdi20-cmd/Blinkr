@@ -2,7 +2,6 @@ import { MediaType, ReviewMediaType, NormalizedItem } from '../types/tmdb';
 import { FeedDescriptor } from '../lib/tmdb';
 import { PeopleFilter } from '../types/social';
 import { BookSummary } from '../types/books';
-import { ComicSummary } from '../types/comics';
 
 export type ContentStackParamList = {
   HomeMain: undefined;
