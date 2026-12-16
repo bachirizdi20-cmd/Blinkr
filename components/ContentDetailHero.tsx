@@ -52,7 +52,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     minHeight: 174,
-    marginHorizontal: spacing.lg,
     padding: spacing.md,
     borderRadius: radius.xl,
     backgroundColor: colors.surface,
