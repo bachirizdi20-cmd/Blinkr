@@ -3,7 +3,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { Image } from '../components/AppImage';
 import { LinearGradient } from 'expo-linear-gradient';
 import AppRefreshControl from '../components/AppRefreshControl';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -31,6 +31,8 @@ export default function BookDetailScreen() {
   const { t } = useLanguage();
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteT>();
+  const { height: windowHeight } = useWindowDimensions();
+  const backdropHeight = Math.max(220, Math.min(windowHeight * 0.36, 360));
   const workId = Number(route.params.workId);
   const { book: fallback } = route.params;
   const { user } = useAuth();
@@ -142,7 +144,7 @@ export default function BookDetailScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
       <ScrollView style={styles.scroll} refreshControl={<AppRefreshControl />} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.backdrop}>
+        <View style={[styles.backdrop, { height: backdropHeight }]}>
           {book.coverUrl ? <Image source={{ uri: book.coverUrl }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={8} /> : null}
           <LinearGradient colors={['rgba(6,8,11,0.28)', 'rgba(6,8,11,0.58)', colors.bg]} style={StyleSheet.absoluteFill} />
           <SafeAreaView edges={['top']} style={styles.topBar}>
@@ -194,7 +196,7 @@ export default function BookDetailScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  backdrop: { height: 190, backgroundColor: colors.surface, overflow: 'hidden' },
+  backdrop: { backgroundColor: colors.surface, overflow: 'hidden' },
   topBar: { flexDirection: 'row-reverse', justifyContent: 'flex-start', paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
   errorTopBar: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.sm },
   iconButton: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(10,13,18,0.6)' },
