@@ -252,12 +252,14 @@ export const appRouter = router({
         return { success: true, physicallyDeleted: deleted } as const;
       }),
     updateProfile: protectedProcedure
-      .input(z.object({ username: z.string().trim().min(2).max(64).optional(), bio: z.string().trim().max(160).optional(), avatarUrl: z.string().max(2_000_000).nullable().optional() }))
+      .input(z.object({ name: z.string().trim().min(1).max(80).optional(), username: z.string().trim().min(2).max(64).optional(), bio: z.string().trim().max(160).optional(), avatarUrl: z.string().max(2_000_000).nullable().optional() }))
       .mutation(async ({ ctx, input }) => {
-        const previous = input.avatarUrl === undefined ? null : await db.getUserData(ctx.user.id);
-        const updated = await db.upsertUserData(ctx.user.id, input);
+        if (input.name !== undefined) await db.updateUserDisplayName(ctx.user.id, input.name);
+        const { name: _name, ...profileInput } = input;
+        const previous = profileInput.avatarUrl === undefined ? null : await db.getUserData(ctx.user.id);
+        const updated = await db.upsertUserData(ctx.user.id, profileInput);
         const previousKey = storageKeyFromUrl(previous?.avatarUrl ?? null);
-        const nextKey = storageKeyFromUrl(input.avatarUrl ?? null);
+        const nextKey = storageKeyFromUrl(profileInput.avatarUrl ?? null);
         const ownedKeyPattern = new RegExp(`^avatars/(?:db/)?user-${ctx.user.id}_[a-f0-9]{8}$`);
         if (previousKey && previousKey !== nextKey && ownedKeyPattern.test(previousKey)) {
           try {
