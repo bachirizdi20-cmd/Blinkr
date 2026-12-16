@@ -265,6 +265,7 @@ export default function DetailScreen() {
         </View>
 
         {error ? <Pressable style={styles.fallbackNotice} onPress={() => void load()} accessibilityRole="button"><Text style={styles.fallbackNoticeText}>{error} · إعادة المحاولة</Text></Pressable> : null}
+        <View style={{ paddingHorizontal: spacing.lg }}>
         <ContentDetailHero
           title={detail.title}
           imageUri={poster}
@@ -273,6 +274,7 @@ export default function DetailScreen() {
           scoreText={Number(detail.voteAverage ?? 0).toFixed(1)}
           scoreLabel={`TMDB · ${Number(detail.voteCount ?? 0).toLocaleString('ar')} تقييم`}
         />
+        </View>
 
         <View style={styles.body}>
           <GenreChips names={detail.genres.map((g) => g.name)} />
