@@ -85,7 +85,7 @@ export default function ChatsScreen() {
       </View>
 
       {conversationsQuery.isError ? (
-        <ApiErrorState message="تعذر تحميل المحادثات أو قائمة الأشخاص." onRetry={retryChats} />
+        <ApiErrorState message="تعذر تحميل المحادثات." onRetry={retryChats} />
       ) : <FlatList
         data={filteredRows}
         keyExtractor={(row) => row.user.id}
@@ -101,9 +101,9 @@ export default function ChatsScreen() {
             <EmptyState
               icon="chatbubbles-outline"
               title={t("لا توجد محادثات بعد")}
-              message={t("تابع أشخاصًا من صفحة الاستكشاف لبدء محادثات حول ما تشاهده.")}
+              message={t("ابحث عن شخص من زر إضافة الأشخاص لبدء محادثة.")}
             />
-          ) : null
+          )
         }
         renderItem={({ item }) => {
           const isTyping = false;
@@ -153,14 +153,7 @@ const styles = StyleSheet.create({
   },
   searchInput: { flex: 1, color: colors.text, fontSize: fontSizes.sm },
   listContent: { paddingBottom: spacing.xxl },
-  section: { marginBottom: spacing.xl, paddingHorizontal: spacing.lg },
   sectionTitle: { color: colors.textDim, fontSize: fontSizes.sm, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: spacing.md },
-  followerCard: { alignItems: 'center', width: 78 },
-  followerName: { color: colors.text, fontSize: fontSizes.xs, fontWeight: '700', marginTop: spacing.xs },
-  followBackBadge: { backgroundColor: colors.accent, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2, marginTop: 4 },
-  followBackText: { color: '#04120C', fontSize: 9, fontWeight: '800' },
-  startCard: { alignItems: 'center', width: 66 },
-  startName: { color: colors.text, fontSize: fontSizes.xs, fontWeight: '700', marginTop: spacing.xs },
   chatRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm + 2 },
   chatRowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   chatName: { color: colors.text, fontSize: fontSizes.md, fontWeight: '700', flex: 1, marginRight: spacing.sm },
