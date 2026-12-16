@@ -3,28 +3,37 @@ import { Image } from './AppImage';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
+import type { ContentDetailModel } from '../lib/content-detail-model';
 
 type Props = {
-  title: string;
+  model?: ContentDetailModel;
+  title?: string;
   imageUri?: string | null;
-  fallbackIcon: React.ComponentProps<typeof Ionicons>['name'];
+  fallbackIcon?: React.ComponentProps<typeof Ionicons>['name'];
   metadata?: Array<string | null | undefined>;
   scoreText?: string | null;
   scoreLabel?: string;
   children?: ReactNode;
 };
 
-export default function ContentDetailHero({ title, imageUri, fallbackIcon, metadata = [], scoreText, scoreLabel, children }: Props) {
+export default function ContentDetailHero({ model, title, imageUri, fallbackIcon, metadata = [], scoreText, scoreLabel, children }: Props) {
+  const displayTitle = model?.title ?? title ?? '';
+  const displayImage = model?.posterUri ?? imageUri;
+  const displayFallbackIcon = model?.kind === 'book' ? 'book-outline' : fallbackIcon ?? 'film-outline';
+  const displayMetadata = model?.metadata ?? metadata;
+  const displayScoreText = model ? model.scoreText : scoreText;
+  const displayScoreLabel = model?.scoreLabel ?? scoreLabel;
+
   return (
     <View style={styles.container}>
       <View style={styles.artworkFrame}>
-        {imageUri ? <Image source={{ uri: imageUri }} style={styles.artwork} contentFit="cover" transition={160} /> : <View style={[styles.artwork, styles.fallback]}><Ionicons name={fallbackIcon} size={38} color={colors.textFaint} /></View>}
+        {displayImage ? <Image source={{ uri: displayImage }} style={styles.artwork} contentFit="cover" transition={160} /> : <View style={[styles.artwork, styles.fallback]}><Ionicons name={displayFallbackIcon} size={38} color={colors.textFaint} /></View>}
       </View>
       <View style={styles.copy}>
-        <Text style={styles.title} numberOfLines={3}>{title}</Text>
+        <Text style={styles.title} numberOfLines={3}>{displayTitle}</Text>
         {children}
-        {metadata.filter((item): item is string => Boolean(item)).map((item, index) => <Text key={`${index}-${item}`} style={styles.meta} numberOfLines={2}>{item}</Text>)}
-        {scoreText ? <View style={styles.scoreRow}><Ionicons name="star" size={15} color={colors.gold} /><Text style={styles.score}>{scoreText}</Text>{scoreLabel ? <Text style={styles.scoreLabel}>{scoreLabel}</Text> : null}</View> : null}
+        {displayMetadata.filter((item): item is string => Boolean(item)).map((item, index) => <Text key={`${index}-${item}`} style={styles.meta} numberOfLines={2}>{item}</Text>)}
+        {displayScoreText ? <View style={styles.scoreRow}><Ionicons name="star" size={15} color={colors.gold} /><Text style={styles.score}>{displayScoreText}</Text>{displayScoreLabel ? <Text style={styles.scoreLabel}>{displayScoreLabel}</Text> : null}</View> : null}
       </View>
     </View>
   );
