@@ -61,9 +61,6 @@ export default function ContentStackNavigator({ initialRouteName, HomeComponent 
           ...headerOptions,
           gestureEnabled: true,
           animation: 'none',
-          // Keep every nested stack scene bounded by its navigator so screens
-          // with ScrollView/FlatList content can measure and render correctly.
-          contentStyle: { flex: 1, minHeight: 0 },
         }}
       >
       <Stack.Screen name="HomeMain" component={HomeComponent} options={{ headerShown: false }} />
