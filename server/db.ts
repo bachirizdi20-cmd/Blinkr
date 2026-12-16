@@ -185,6 +185,15 @@ export async function getUserById(id: number) {
   return result[0];
 }
 
+export async function updateUserDisplayName(userId: number, name: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const cleanName = name.trim();
+  if (!cleanName) throw new Error("Display name cannot be empty");
+  await db.update(users).set({ name: cleanName }).where(eq(users.id, userId));
+  return { success: true } as const;
+}
+
 export async function getUserByEmail(email: string) {
   const db = await getDb();
   if (!db) {
