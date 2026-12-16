@@ -61,8 +61,8 @@ export default function EditProfileScreen() {
     const remoteProfile = accountQuery.data?.data;
     if (!accountQuery.data || hydrated.current) return;
     hydrated.current = true;
+    setDisplayName(accountQuery.data.user?.name ?? '');
     if (remoteProfile) {
-      setDisplayName(accountQuery.data.user?.name ?? '');
       setUsername(remoteProfile.username || lib.profile.username);
       setBio(remoteProfile.bio ?? '');
       setAvatarUri(remoteProfile.avatarUrl ?? null);
