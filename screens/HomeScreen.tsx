@@ -450,15 +450,19 @@ function FeedReviewCard({
         </View>
         <Pressable onPress={openReviewMenu} accessibilityLabel="خيارات المراجعة"><Ionicons name="ellipsis-vertical" size={20} color={colors.textDim} /></Pressable>
       </View>
-      <Pressable style={styles.socialMediaRow} onPress={() => onOpenDetail({ mediaType: review.mediaType, mediaId: review.mediaId, title: review.title, posterPath: review.posterPath })}>
-        {poster ? <Image source={{ uri: poster }} style={styles.socialPoster} contentFit="cover" /> : <View style={[styles.socialPoster, styles.socialPosterFallback]}><Ionicons name={review.mediaType === 'book' ? 'book-outline' : 'film-outline'} size={20} color={colors.textFaint} /></View>}
+      <Pressable style={styles.socialMediaRow} onPress={() => onOpenDetail({ mediaType: review.mediaType, mediaId: review.mediaId, title: review.title, posterPath: review.posterPath })} accessibilityRole="button">
+        {poster ? <Image source={{ uri: poster }} style={styles.socialPoster} contentFit="cover" /> : <View style={[styles.socialPoster, styles.socialPosterFallback]}><Ionicons name={review.mediaType === 'book' ? 'book-outline' : 'film-outline'} size={24} color={colors.textFaint} /></View>}
         <View style={styles.socialMediaInfo}>
+          <Text style={styles.socialMediaType}>{review.mediaType === 'book' ? 'كتاب' : review.mediaType === 'tv' ? 'مسلسل' : 'فيلم'}</Text>
           <Text style={styles.socialMediaTitle} numberOfLines={2}>{review.title}</Text>
-          <FiveStarRating rating={review.rating} size={12} showValue />
+          <FiveStarRating rating={review.rating} size={13} showValue />
           <Text style={styles.socialMediaMeta}>{formatSocialTime(createdAtMs)}</Text>
         </View>
       </Pressable>
-      <Text style={styles.socialReviewText}>{review.review}</Text>
+      <View style={styles.socialReviewBody}>
+        <View style={styles.reviewQuoteMark}><Ionicons name="chatbox-ellipses" size={16} color={colors.accent} /></View>
+        <Text style={styles.socialReviewText}>{review.review}</Text>
+      </View>
       <View style={styles.socialActions}>
         <Pressable style={styles.socialAction} onPress={() => toggleLikeMutation.mutate({ reviewId: review.id })} accessibilityRole="button" accessibilityLabel={likedByMe ? 'إلغاء التفاعل مع المراجعة' : 'التفاعل مع المراجعة'}>
           <Ionicons name={likedByMe ? 'heart' : 'heart-outline'} size={20} color={likedByMe ? colors.accent : colors.textDim} />
@@ -643,7 +647,7 @@ const styles = StyleSheet.create({
   socialEmpty: { alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg },
   socialEmptyTitle: { color: colors.text, fontSize: fontSizes.sm, fontWeight: '800', marginTop: spacing.sm },
   socialEmptyText: { color: colors.textDim, fontSize: fontSizes.xs, textAlign: 'center', marginTop: 4 },
-  socialCard: { width: SCREEN_W - spacing.lg * 2 - spacing.md, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginRight: spacing.md, marginVertical: 2 },
+  socialCard: { width: SCREEN_W - spacing.lg * 2 - spacing.md, backgroundColor: '#10151A', borderRadius: radius.xl, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', padding: spacing.md, marginRight: spacing.md, marginVertical: 2, overflow: 'hidden' },
   socialCardHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   socialAvatar: { width: 40, height: 40, borderRadius: 20, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   socialAvatarText: { color: colors.bg, fontSize: fontSizes.md, fontWeight: '800' },
@@ -652,14 +656,17 @@ const styles = StyleSheet.create({
   socialHandle: { color: colors.textFaint, fontSize: 11, marginTop: 2 },
   socialRating: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   socialRatingText: { color: colors.gold, fontSize: fontSizes.sm, fontWeight: '800' },
-  socialMediaRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md },
-  socialPoster: { width: 46, height: 68, borderRadius: radius.sm, backgroundColor: colors.surfaceHigh },
+  socialMediaRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.md, marginTop: spacing.md, padding: spacing.sm, borderRadius: radius.lg, backgroundColor: 'rgba(255,255,255,0.035)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
+  socialPoster: { width: 82, height: 122, borderRadius: radius.md, backgroundColor: colors.surfaceHigh },
   socialPosterFallback: { alignItems: 'center', justifyContent: 'center' },
-  socialMediaInfo: { flex: 1, alignItems: 'flex-start', gap: 5 },
+  socialMediaInfo: { flex: 1, alignItems: 'flex-end', gap: 7, paddingVertical: spacing.xs },
+  socialMediaType: { color: colors.accent, fontSize: 10, fontWeight: '800', letterSpacing: 0.4 },
   socialMediaMeta: { color: colors.textFaint, fontSize: 11, marginTop: 1 },
-  socialMediaTitle: { color: colors.text, fontSize: fontSizes.md, fontWeight: '800' },
+  socialMediaTitle: { color: colors.text, fontSize: fontSizes.lg, lineHeight: 24, fontWeight: '900', textAlign: 'right' },
   socialMediaHint: { color: colors.accent, fontSize: 11, marginTop: 4, fontWeight: '700' },
-  socialReviewText: { color: colors.textDim, fontSize: fontSizes.sm, lineHeight: 20, marginTop: spacing.md },
+  socialReviewBody: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: spacing.sm, marginTop: spacing.md, paddingHorizontal: spacing.xs },
+  reviewQuoteMark: { width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(51,214,166,0.10)', alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  socialReviewText: { flex: 1, color: '#D3D9DE', fontSize: fontSizes.sm, lineHeight: 23, textAlign: 'right' },
   socialActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, borderTopWidth: 1, borderTopColor: colors.border, marginTop: spacing.md, paddingTop: spacing.sm },
   socialAction: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   socialActionText: { color: colors.textDim, fontSize: fontSizes.xs, fontWeight: '700' },
