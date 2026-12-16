@@ -49,7 +49,6 @@ export default function RootTabNavigator() {
     <Tab.Navigator backBehavior="history"
       screenOptions={{
         headerShown: false,
-        sceneStyle: { flex: 1, minHeight: 0 },
         tabBarStyle: {
           backgroundColor: colors.bg,
           borderTopColor: colors.border,
