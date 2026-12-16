@@ -255,7 +255,7 @@ export const appRouter = router({
       .input(z.object({ name: z.string().trim().min(1).max(80).optional(), username: z.string().trim().min(2).max(64).optional(), bio: z.string().trim().max(160).optional(), avatarUrl: z.string().max(2_000_000).nullable().optional() }))
       .mutation(async ({ ctx, input }) => {
         if (input.name !== undefined) await db.updateUserDisplayName(ctx.user.id, input.name);
-        const { name: _name, ...profileInput } = input;
+        const profileInput = { username: input.username, bio: input.bio, avatarUrl: input.avatarUrl };
         const previous = profileInput.avatarUrl === undefined ? null : await db.getUserData(ctx.user.id);
         const updated = await db.upsertUserData(ctx.user.id, profileInput);
         const previousKey = storageKeyFromUrl(previous?.avatarUrl ?? null);
