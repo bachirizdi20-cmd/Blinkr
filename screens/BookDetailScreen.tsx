@@ -22,6 +22,7 @@ import FiveStarRating from '../components/FiveStarRating';
 import ContentDetailHero from '../components/ContentDetailHero';
 import { ContentDetailSkeleton } from '../components/Skeleton';
 import { readPersistentCache, writePersistentCache } from '../lib/persistent-cache';
+import { createBookContentDetailModel } from '../lib/content-detail-model';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 type RouteT = RouteProp<ContentStackParamList, 'BookDetail'>;
@@ -131,11 +132,7 @@ export default function BookDetailScreen() {
     return <SafeAreaView style={styles.safe}><View style={styles.errorTopBar}><Pressable onPress={() => navigation.goBack()} style={styles.iconButton} accessibilityLabel="رجوع"><Ionicons name="chevron-back" size={22} color={colors.text} /></Pressable></View><ApiErrorState message={detailQuery.error instanceof Error ? `تعذر تحميل تفاصيل الكتاب: ${detailQuery.error.message}` : "لم تُرجع خدمة الكتب بيانات لهذا المعرّف. أعد المحاولة أو افتح الكتاب من بطاقة صالحة."} onRetry={() => void detailQuery.refetch()} /></SafeAreaView>;
   }
 
-  const info = [
-    book.firstPublishYear ? `سنة النشر ${book.firstPublishYear}` : book.firstPublishDate,
-    book.pageCount ? `${book.pageCount} صفحة` : null,
-    book.isbn ? `ISBN ${book.isbn}` : null,
-  ].filter(Boolean);
+  const contentModel = createBookContentDetailModel(book, workId);
 
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
@@ -147,14 +144,7 @@ export default function BookDetailScreen() {
             <Pressable onPress={() => navigation.goBack()} style={styles.iconButton} accessibilityLabel="رجوع"><Ionicons name="chevron-back" size={22} color={colors.text} /></Pressable>
           </SafeAreaView>
         </View>
-        <ContentDetailHero
-          title={book.title}
-          imageUri={book.coverUrl}
-          fallbackIcon="book-outline"
-          metadata={info}
-          scoreText={book.ratingsAverage != null && book.ratingsCount > 0 ? `${book.ratingsAverage.toFixed(1)} / 5` : null}
-          scoreLabel={book.ratingsCount > 0 ? `Hardcover · ${book.ratingsCount.toLocaleString('ar')} تقييم` : undefined}
-        >
+        <ContentDetailHero model={contentModel}>
           {book.authorNames.length > 0 ? <View style={styles.authorRow}>{book.authorNames.map((author) => <Pressable key={author} onPress={() => navigation.navigate('AuthorBooks', { authorName: author, excludeWorkId: workId })} accessibilityRole="button" accessibilityLabel={`عرض كتب ${author}`}><Text style={styles.authors}>{author}</Text></Pressable>)}</View> : <Text style={styles.muted}>المؤلف غير محدد</Text>}
         </ContentDetailHero>
 
@@ -176,7 +166,7 @@ export default function BookDetailScreen() {
 
         {myReviewQuery.data ? <Pressable style={styles.ownReviewCard} onPress={openReview} accessibilityRole="button"><View style={styles.ownReviewHeader}><Text style={styles.sectionTitle}>مراجعتك</Text><FiveStarRating rating={myReviewQuery.data.rating} size={15} /></View>{!!myReviewQuery.data.review ? <Text style={styles.ownReviewText}>{myReviewQuery.data.review}</Text> : <Text style={styles.muted}>اضغط لتعديل تقييمك.</Text>}</Pressable> : null}
 
-        <View style={styles.section}><Text style={styles.sectionTitle}>نبذة</Text><Text style={styles.description}>{book.description || 'لا يتوفر وصف لهذا الكتاب بعد.'}</Text></View>
+        <View style={styles.section}><Text style={styles.sectionTitle}>نبذة</Text><Text style={styles.description}>{contentModel.description || 'لا يتوفر وصف لهذا الكتاب بعد.'}</Text></View>
         {book.subjects.length ? <View style={styles.section}><Text style={styles.sectionTitle}>التصنيفات</Text><View style={styles.subjects}>{book.subjects.slice(0, 8).map((subject) => <View key={subject} style={styles.subject}><Text style={styles.subjectText}>{subject}</Text></View>)}</View></View> : null}
         <View style={styles.similarSection}>
           <Text style={styles.sectionTitle}>كتب مشابهة</Text>
