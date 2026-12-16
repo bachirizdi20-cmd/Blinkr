@@ -255,12 +255,16 @@ function RemoteUserProfile({
                   const spoilerVisible = !review.spoiler || revealedSpoilers[review.id];
                   return (
                     <View key={review.id} style={styles.reviewCard}>
+                      <View style={styles.reviewCardEyebrow}>
+                        <Text style={styles.reviewTypeLabel}>{mediaType === 'book' ? 'مراجعة كتاب' : mediaType === 'tv' ? 'مراجعة مسلسل' : 'مراجعة فيلم'}</Text>
+                        <Pressable onPress={() => reportReview(review.id)} hitSlop={8} accessibilityRole="button" accessibilityLabel="الإبلاغ عن المراجعة"><Ionicons name="ellipsis-horizontal" size={19} color={colors.textDim} /></Pressable>
+                      </View>
                       <Pressable style={styles.reviewTop} onPress={() => onOpenMedia({ mediaType, mediaId: review.mediaId, title: review.title, posterPath: review.posterPath })} accessibilityRole="button">
                         {poster ? <Image source={{ uri: poster }} style={styles.poster} contentFit="cover" /> : <View style={[styles.poster, styles.posterFallback]}><Ionicons name={mediaType === 'book' ? 'book-outline' : 'film-outline'} size={25} color={colors.textFaint} /></View>}
-                        <View style={styles.reviewInfo}><Text style={styles.reviewTitle} numberOfLines={2}>{review.title}</Text><FiveStarRating rating={review.rating} size={12} showValue />{reviewDate ? <Text style={styles.reviewDate}>{reviewDate}</Text> : null}</View>
+                        <View style={styles.reviewInfo}><Text style={styles.reviewTitle} numberOfLines={3}>{review.title}</Text><FiveStarRating rating={review.rating} size={13} showValue />{reviewDate ? <Text style={styles.reviewDate}>{reviewDate}</Text> : null}</View>
                         <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
                       </Pressable>
-                      <Pressable onPress={() => reportReview(review.id)} hitSlop={8} accessibilityRole="button" accessibilityLabel="الإبلاغ عن المراجعة"><Ionicons name="ellipsis-vertical" size={19} color={colors.textDim} /></Pressable>
+                      <View style={styles.reviewQuoteMark}><Ionicons name="chatbox-ellipses-outline" size={16} color={colors.accent} /></View>
                       {review.spoiler && !spoilerVisible ? (
                         <Pressable style={styles.spoilerNotice} onPress={() => setRevealedSpoilers((current) => ({ ...current, [review.id]: true }))}><Ionicons name="warning-outline" size={15} color={colors.gold} /><Text style={styles.spoilerText}>تحتوي المراجعة على حرق — اضغط لإظهارها</Text></Pressable>
                       ) : review.review ? <Text style={styles.reviewBody} numberOfLines={5}>{review.review}</Text> : <Text style={styles.reviewBodyMuted}>قيّم هذا العنوان دون إضافة تعليق مكتوب.</Text>}
@@ -368,16 +372,19 @@ const styles = StyleSheet.create({
   emptyTitle: { color: colors.text, fontSize: fontSizes.md, fontWeight: '800' },
   emptyText: { color: colors.textDim, fontSize: fontSizes.sm, textAlign: 'center' },
   reviewsList: { gap: spacing.md },
-  reviewCard: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
+  reviewCard: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, overflow: 'hidden' },
+  reviewCardEyebrow: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm },
+  reviewTypeLabel: { color: colors.accent, fontSize: 10, fontWeight: '800' },
+  reviewQuoteMark: { alignItems: 'flex-end', marginTop: spacing.md, marginBottom: 2 },
   reviewTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  poster: { width: 58, height: 82, borderRadius: radius.sm, backgroundColor: colors.surfaceHigh },
+  poster: { width: 76, height: 112, borderRadius: radius.md, backgroundColor: colors.surfaceHigh },
   posterFallback: { alignItems: 'center', justifyContent: 'center' },
   reviewInfo: { flex: 1, alignItems: 'flex-end', gap: 5 },
-  reviewTitle: { color: colors.text, fontSize: fontSizes.md, fontWeight: '800', textAlign: 'right' },
+  reviewTitle: { color: colors.text, fontSize: fontSizes.lg, lineHeight: 25, fontWeight: '900', textAlign: 'right' },
   ratingPill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.surfaceHigh, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 4 },
   ratingText: { color: colors.text, fontSize: fontSizes.xs, fontWeight: '800' },
   reviewDate: { color: colors.textDim, fontSize: 11, lineHeight: 16 },
-  reviewBody: { color: colors.textDim, fontSize: fontSizes.sm, lineHeight: 21, textAlign: 'right', marginTop: spacing.md },
+  reviewBody: { color: colors.text, fontSize: fontSizes.sm, lineHeight: 24, textAlign: 'right', marginTop: 2 },
   reviewBodyMuted: { color: colors.textDim, fontSize: 12, lineHeight: 18, textAlign: 'right', marginTop: spacing.md },
   spoilerNotice: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6, padding: spacing.md, marginTop: spacing.md, backgroundColor: colors.surfaceHigh, borderRadius: radius.sm },
   spoilerText: { color: colors.gold, fontSize: fontSizes.xs, fontWeight: '700', textAlign: 'right' },
