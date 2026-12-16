@@ -49,7 +49,7 @@ export default function CategoryListScreen() {
           ? data.results.filter((item) => item && Number.isFinite(item.id) && (item.mediaType === 'movie' || item.mediaType === 'tv'))
           : [];
         if (!Array.isArray(data?.results)) throw new Error('استجابة المحتوى غير صالحة.');
-        if (requestId !== requestIdRef.current) return;
+        if (requestId !== requestIdRef.current) return false;
         setError(null);
         setTotalPages(Number.isFinite(data.totalPages) ? Math.max(1, data.totalPages) : 1);
         setItems((prev) => {
@@ -59,9 +59,11 @@ export default function CategoryListScreen() {
           return Array.from(merged.values());
         });
         setPage(Number.isFinite(data.page) ? data.page : pageToLoad);
+        return true;
       } catch (err) {
-        if (requestId !== requestIdRef.current) return;
+        if (requestId !== requestIdRef.current) return false;
         setError(err instanceof Error ? err.message : 'تعذر تحميل هذا القسم.');
+        return false;
       } finally {
         if (requestId === requestIdRef.current) {
           setLoading(false);
@@ -69,11 +71,12 @@ export default function CategoryListScreen() {
         }
       }
     },
-    [feedKey, windowWidth, cardWidth]
+    [feedKey]
   );
 
   useEffect(() => {
     let cancelled = false;
+    let liveRequestSucceeded = false;
     setLoading(true);
     setLoadingMore(false);
     setError(null);
@@ -84,15 +87,19 @@ export default function CategoryListScreen() {
     // Show the last saved first page immediately; refresh it from the API in parallel.
     if (feed) {
       void readCachedFeedPage(feed, 1).then((cached) => {
-        if (cancelled || !cached?.results?.length) return;
+        if (cancelled || liveRequestSucceeded || !cached?.results?.length) return;
         setItems(cached.results);
         setPage(cached.page || 1);
         setTotalPages(Math.max(1, cached.totalPages || 1));
         setLoading(false);
         setError(null);
+      }).catch(() => {
+        // A cache read failure must not prevent the live catalog request.
       });
     }
-    void loadPage(1, true);
+    void loadPage(1, true).then((succeeded) => {
+      if (!cancelled && succeeded) liveRequestSucceeded = true;
+    });
     return () => {
       cancelled = true;
       requestIdRef.current += 1;
