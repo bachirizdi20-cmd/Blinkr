@@ -950,8 +950,9 @@ export async function listConversations(userId: number) {
       db.select().from(chatMessages).where(and(eq(chatMessages.conversationId, conversation.id), isNull(chatMessages.deletedAt))).orderBy(desc(chatMessages.createdAt)).limit(1),
       db.select({ id: chatMessages.id }).from(chatMessages).where(and(eq(chatMessages.conversationId, conversation.id), eq(chatMessages.senderId, otherUserId), isNull(chatMessages.readAt), isNull(chatMessages.deletedAt))),
     ]);
-    if (!person[0]) continue;
-    result.push({ conversationId: conversation.id, otherUserId, otherUser: person[0], lastMessage: lastRows[0] ?? null, unreadCount: unreadRows.length, updatedAt: conversation.updatedAt });
+    // Do not surface empty conversations created by merely opening a profile/chat.
+    if (!person[0] || !lastRows[0]) continue;
+    result.push({ conversationId: conversation.id, otherUserId, otherUser: person[0], lastMessage: lastRows[0], unreadCount: unreadRows.length, updatedAt: conversation.updatedAt });
   }
   return result;
 }
