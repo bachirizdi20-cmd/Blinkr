@@ -63,7 +63,6 @@ function Action({ icon, label, active, onPress }: { icon: React.ComponentProps<t
 
 const styles = StyleSheet.create({
   card: {
-    marginHorizontal: spacing.lg,
     marginTop: spacing.lg,
     padding: spacing.md,
     borderRadius: radius.xl,
