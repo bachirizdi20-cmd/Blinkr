@@ -385,12 +385,15 @@ function FeedReviewCard({
   const toggleLikeMutation = trpc.social.toggleLike.useMutation({ onSuccess: onChanged });
   const addCommentMutation = trpc.social.addComment.useMutation({
     onSuccess: () => { setCommentText(''); setReplyTarget(null); commentsQuery.refetch(); onChanged(); },
+    onError: () => Alert.alert('تعذر نشر التعليق', 'تحقق من اتصالك ثم حاول مرة أخرى.'),
   });
   const updateCommentMutation = trpc.social.updateComment.useMutation({
     onSuccess: () => { setEditingCommentId(null); setEditingCommentText(''); void commentsQuery.refetch(); },
+    onError: () => Alert.alert('تعذر تعديل التعليق', 'لم يتم حفظ التعديل. حاول مرة أخرى.'),
   });
   const deleteCommentMutation = trpc.social.deleteComment.useMutation({
     onSuccess: () => { void commentsQuery.refetch(); onChanged(); },
+    onError: () => Alert.alert('تعذر حذف التعليق', 'لم يتم حذف التعليق. حاول مرة أخرى.'),
   });
   const reportMutation = trpc.social.report.useMutation({ onSuccess: () => Alert.alert('تم إرسال البلاغ', 'شكرًا، سيراجع فريق Blinkr البلاغ.') });
   const deleteReviewMutation = trpc.reviews.delete.useMutation({ onSuccess: onChanged });
