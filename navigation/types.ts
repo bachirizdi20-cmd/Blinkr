@@ -2,7 +2,6 @@ import { MediaType, ReviewMediaType, NormalizedItem } from '../types/tmdb';
 import { FeedDescriptor } from '../lib/tmdb';
 import { PeopleFilter } from '../types/social';
 import { BookSummary } from '../types/books';
-import { ComicSummary } from '../types/comics';
 
 export type ContentStackParamList = {
   HomeMain: undefined;
@@ -10,7 +9,7 @@ export type ContentStackParamList = {
   WatchlistMain: undefined;
   CreateMain: undefined;
   ProfileMain: undefined;
-  Detail: { mediaType: ReviewMediaType; id: number; comic?: Partial<ComicSummary>; fallback?: Partial<NormalizedItem> };
+  Detail: { mediaType: MediaType; id: number; fallback?: Partial<NormalizedItem> };
   BookDetail: { workId: number; book?: Partial<BookSummary> };
   AuthorBooks: { authorName: string; excludeWorkId: number };
   ComicCreator: { creatorName: string; excludeId?: number };
