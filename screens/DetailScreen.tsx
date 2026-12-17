@@ -27,7 +27,7 @@ import ApiErrorState from '../components/ApiErrorState';
 import { ContentStackParamList } from '../navigation/types';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
 import { fetchDetail, readCachedDetail, posterUrl, backdropUrl, profileUrl } from '../lib/tmdb';
-import { DetailResult } from '../types/tmdb';
+import { DetailResult, MediaType } from '../types/tmdb';
 import { useLibrary, mediaKey } from '../context/LibraryContext';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
 import { trpc } from '../lib/trpc';
@@ -82,7 +82,7 @@ export default function DetailScreen() {
     }
     try {
       const cached = await Promise.race([
-        readCachedDetail(mediaType, id),
+        readCachedDetail(mediaType as MediaType, id),
         new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
       ]);
       if (version !== loadVersion.current) return;
@@ -96,7 +96,7 @@ export default function DetailScreen() {
     }
     try {
       const data = await Promise.race([
-        fetchDetail(mediaType, id),
+        fetchDetail(mediaType as MediaType, id),
         new Promise<DetailResult>((_, reject) => setTimeout(() => reject(new Error('TMDB detail request timed out')), 15000)),
       ]);
       if (version !== loadVersion.current) return;
@@ -333,7 +333,7 @@ export default function DetailScreen() {
             {detail.reviews.length > 0 && (
               <Pressable
                 style={styles.allReviewsButton}
-                onPress={() => navigation.navigate('AllReviews', { mediaType, id, title: detail.title })}
+                onPress={() => navigation.navigate('AllReviews', { mediaType: mediaType as MediaType, id, title: detail.title })}
                 accessibilityRole="button"
                 accessibilityLabel="عرض جميع المراجعات"
               >
