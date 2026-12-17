@@ -1,7 +1,7 @@
 import React from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { createStackNavigator } from '@react-navigation/stack';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ContentStackNavigator from './ContentStack';
@@ -11,7 +11,6 @@ import CreateScreen from '../screens/CreateScreen';
 import NotificationsScreen from '../screens/NotificationsScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import DetailScreen from '../screens/DetailScreen';
-import GameDetailScreen from '../screens/GameDetailScreen';
 import BookDetailScreen from '../screens/BookDetailScreen';
 import ComicDetailScreen from '../screens/ComicDetailScreen';
 import { ContentStackParamList } from './types';
@@ -21,7 +20,7 @@ import { colors } from '../lib/theme';
 
 const Tab = createBottomTabNavigator();
 type RootStackParamList = ContentStackParamList & { Tabs: undefined };
-const RootStack = createStackNavigator<RootStackParamList>();
+const RootStack = createNativeStackNavigator<RootStackParamList>();
 
 function HomeStackScreen() {
   return <ContentStackNavigator initialRouteName="HomeMain" HomeComponent={HomeScreen} />;
@@ -123,7 +122,6 @@ export default function RootTabNavigator() {
     <RootStack.Navigator initialRouteName="Tabs" screenOptions={{ headerShown: false, animation: 'none' }}>
       <RootStack.Screen name="Tabs" component={TabsNavigator} />
       <RootStack.Screen name="Detail" component={DetailScreen} />
-      <RootStack.Screen name="GameDetail" component={GameDetailScreen} />
       <RootStack.Screen name="BookDetail" component={BookDetailScreen} />
       <RootStack.Screen name="ComicDetail" component={ComicDetailScreen} />
     </RootStack.Navigator>
