@@ -1,6 +1,7 @@
 import React from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ContentStackNavigator from './ContentStack';
@@ -9,11 +10,16 @@ import ChatsScreen from '../screens/ChatsScreen';
 import CreateScreen from '../screens/CreateScreen';
 import NotificationsScreen from '../screens/NotificationsScreen';
 import ProfileScreen from '../screens/ProfileScreen';
+import DetailScreen from '../screens/DetailScreen';
+import BookDetailScreen from '../screens/BookDetailScreen';
+import { ContentStackParamList } from './types';
 import { trpc } from '../lib/trpc';
 import { useAuth } from '../hooks/use-auth';
 import { colors } from '../lib/theme';
 
 const Tab = createBottomTabNavigator();
+type RootStackParamList = ContentStackParamList & { Tabs: undefined };
+const RootStack = createNativeStackNavigator<RootStackParamList>();
 
 function HomeStackScreen() {
   return <ContentStackNavigator initialRouteName="HomeMain" HomeComponent={HomeScreen} />;
@@ -35,7 +41,7 @@ function ProfileStackScreen() {
   return <ContentStackNavigator initialRouteName="ProfileMain" HomeComponent={ProfileScreen} />;
 }
 
-export default function RootTabNavigator() {
+function TabsNavigator() {
   const insets = useSafeAreaInsets();
   const bottomInset = Math.min(Math.max(insets.bottom, Platform.OS === 'web' ? 6 : 4), 14);
   const tabBarHeight = 46 + bottomInset;
@@ -107,5 +113,15 @@ export default function RootTabNavigator() {
         component={ProfileStackScreen}
       />
     </Tab.Navigator>
+  );
+}
+
+export default function RootTabNavigator() {
+  return (
+    <RootStack.Navigator initialRouteName="Tabs" screenOptions={{ headerShown: false, animation: 'none' }}>
+      <RootStack.Screen name="Tabs" component={TabsNavigator} />
+      <RootStack.Screen name="Detail" component={DetailScreen} />
+      <RootStack.Screen name="BookDetail" component={BookDetailScreen} />
+    </RootStack.Navigator>
   );
 }
