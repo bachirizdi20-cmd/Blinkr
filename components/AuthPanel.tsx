@@ -1,8 +1,9 @@
 import React from "react";
-import { ActivityIndicator, Platform, Pressable, Text, View } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Svg, { Path } from "react-native-svg";
 import { AuthTextInput, type AuthTextInputHandle } from "@/components/AuthTextInput";
+import { Skeleton } from "@/components/Skeleton";
 import * as WebBrowser from "expo-web-browser";
 import { createUserWithEmailAndPassword, getRedirectResult, GoogleAuthProvider, reload, sendEmailVerification, sendPasswordResetEmail, signInWithCredential, signInWithEmailAndPassword, signInWithPopup, signInWithRedirect, updateProfile, type User } from "firebase/auth";
 import { trpc } from "@/lib/trpc";
@@ -494,7 +495,7 @@ export function AuthPanel({ onAuthenticated }: Props) {
         accessibilityRole="button"
         accessibilityLabel={submitLabel}
       >
-        {busy ? <ActivityIndicator color={colors.bg} /> : <Text style={styles.primaryText}>{submitLabel}</Text>}
+        {busy ? <Skeleton width={116} height={13} radiusValue={7} /> : <Text style={styles.primaryText}>{submitLabel}</Text>}
       </Pressable>
 
       {!isForgot ? <>
@@ -511,8 +512,13 @@ export function AuthPanel({ onAuthenticated }: Props) {
             accessibilityRole="button"
             accessibilityLabel={isRegister ? "إنشاء حساب باستخدام Google" : "تسجيل الدخول باستخدام Google"}
           >
-            {isGoogleSubmitting ? <ActivityIndicator size="small" color="#4285F4" /> : <GoogleGMark />}
-            <Text style={styles.socialButtonText}>{isGoogleSubmitting ? "جارٍ إكمال تسجيل Google…" : "المتابعة باستخدام Google"}</Text>
+            {isGoogleSubmitting ? <>
+              <Skeleton width={20} height={20} radiusValue={10} />
+              <Skeleton width={156} height={13} radiusValue={7} />
+            </> : <>
+              <GoogleGMark />
+              <Text style={styles.socialButtonText}>المتابعة باستخدام Google</Text>
+            </>}
           </Pressable>
         </View>
       </> : null}
