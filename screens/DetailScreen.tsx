@@ -27,7 +27,7 @@ import ApiErrorState from '../components/ApiErrorState';
 import { ContentStackParamList } from '../navigation/types';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
 import { fetchDetail, readCachedDetail, posterUrl, backdropUrl, profileUrl } from '../lib/tmdb';
-import { DetailResult } from '../types/tmdb';
+import { DetailResult, MediaType } from '../types/tmdb';
 import { useLibrary, mediaKey } from '../context/LibraryContext';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
 import { trpc } from '../lib/trpc';
@@ -55,15 +55,17 @@ function formatRuntime(mins: number | null) {
 export default function DetailScreen() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteT>();
-  const { mediaType } = route.params;
+  const routeMediaType = route.params.mediaType;
+  const isSupportedMediaType = routeMediaType === 'movie' || routeMediaType === 'tv';
+  const mediaType: MediaType = routeMediaType === 'tv' ? 'tv' : 'movie';
   const id = Number(route.params.id);
   const lib = useLibrary();
   const { user } = useAuth();
   const setStatusMutation = trpc.library.setStatus.useMutation();
   const removeStatusMutation = trpc.library.removeStatus.useMutation();
   const saveReviewMutation = trpc.reviews.save.useMutation();
-  const myReviewQuery = trpc.reviews.getMine.useQuery({ mediaType, mediaId: id }, { enabled: !!user, retry: false });
-  const myStatusQuery = trpc.library.getStatus.useQuery({ mediaType, mediaId: id }, { enabled: !!user, retry: false });
+  const myReviewQuery = trpc.reviews.getMine.useQuery({ mediaType, mediaId: id }, { enabled: !!user && isSupportedMediaType, retry: false });
+  const myStatusQuery = trpc.library.getStatus.useQuery({ mediaType, mediaId: id }, { enabled: !!user && isSupportedMediaType, retry: false });
 
   const [detail, setDetail] = useState<DetailResult | null>(null);
   const [loading, setLoading] = useState(true);
@@ -75,6 +77,11 @@ export default function DetailScreen() {
     let hasCached = false;
     setLoading(true);
     setError(null);
+    if (!isSupportedMediaType) {
+      setLoading(false);
+      setError('نوع المحتوى غير مدعوم في هذه الواجهة. افتح الكتب من واجهة تفاصيل الكتب.');
+      return;
+    }
     if (!Number.isInteger(id) || id <= 0) {
       setLoading(false);
       setError('معرّف هذا العنوان غير صالح. أعد فتحه من القائمة.');
@@ -107,7 +114,7 @@ export default function DetailScreen() {
     } finally {
       if (version === loadVersion.current) setLoading(false);
     }
-  }, [mediaType, id]);
+  }, [mediaType, id, isSupportedMediaType]);
 
   useEffect(() => {
     void load();
