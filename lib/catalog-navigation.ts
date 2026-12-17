@@ -40,6 +40,9 @@ export function openCatalogItem(
   item: CatalogItemLink,
 ) {
   if (item.mediaType === "comic") return;
+  const targetNavigation = (typeof document !== "undefined"
+    ? navigation.getParent()?.getParent()
+    : navigation) as { navigate: (name: string, params?: object) => void };
   if (item.mediaType === "book") {
     const fallback: Partial<BookSummary> | undefined = item.book || item.title || item.posterPath || item.date ? {
       workId: item.mediaId,
@@ -48,7 +51,7 @@ export function openCatalogItem(
       coverUrl: item.posterPath ?? null,
       ...item.book,
     } : undefined;
-    navigation.navigate("BookDetail", { workId: item.mediaId });
+    targetNavigation.navigate("BookDetail", { workId: item.mediaId });
     return;
   }
 
@@ -67,5 +70,5 @@ export function openCatalogItem(
     isAnime: item.isAnime ?? false,
     popularity: Number.isFinite(item.popularity) ? Number(item.popularity) : 0,
   };
-  navigation.navigate("Detail", { mediaType: item.mediaType, id: item.mediaId });
+  targetNavigation.navigate("Detail", { mediaType: item.mediaType, id: item.mediaId });
 }
