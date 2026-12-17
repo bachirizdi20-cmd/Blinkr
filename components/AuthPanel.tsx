@@ -135,7 +135,7 @@ export function AuthPanel({ onAuthenticated }: Props) {
   }, []);
 
   const completeFederatedSignIn = React.useCallback(async (user: User) => {
-    const idToken = await user.getIdToken(true);
+    const idToken = await user.getIdToken();
     const result = await firebaseSession.mutateAsync({
       idToken,
       name: user.displayName || undefined,
@@ -336,6 +336,15 @@ export function AuthPanel({ onAuthenticated }: Props) {
 
   return (
     <View style={styles.container}>
+      <View style={styles.brandHeader}>
+        <View style={styles.brandMark}>
+          <Ionicons name="sparkles" size={19} color={colors.bg} />
+        </View>
+        <View style={styles.brandCopy}>
+          <Text style={styles.brandName}>BLINKR</Text>
+          <Text style={styles.brandTagline}>مساحتك لاكتشاف ومشاركة ما تحب</Text>
+        </View>
+      </View>
       <Text style={styles.modeTitle}>{isRegister ? "إنشاء حساب" : isForgot ? "استعادة كلمة المرور" : "تسجيل الدخول"}</Text>
       <Text style={styles.modeSubtitle}>
         {isForgot
@@ -345,25 +354,7 @@ export function AuthPanel({ onAuthenticated }: Props) {
             : "أدخل بيانات حسابك للمتابعة إلى Blinkr."}
       </Text>
 
-      {!isForgot ? <>
-        <View style={styles.socialButtons}>
-          <Pressable
-            onPress={handleGoogleSignIn}
-            disabled={busy}
-            style={({ pressed }) => [styles.socialButton, pressed && styles.pressed, busy && styles.disabled]}
-            accessibilityRole="button"
-            accessibilityLabel={isRegister ? "إنشاء حساب باستخدام Google" : "تسجيل الدخول باستخدام Google"}
-          >
-            {isGoogleSubmitting ? <ActivityIndicator size="small" color="#4285F4" /> : <GoogleGMark />}
-            <Text style={styles.socialButtonText}>{isGoogleSubmitting ? "جارٍ إكمال تسجيل Google…" : "المتابعة باستخدام Google"}</Text>
-          </Pressable>
-        </View>
-        <View style={styles.socialDivider}>
-          <View style={styles.socialDividerLine} />
-          <Text style={styles.socialDividerText}>أو بالبريد الإلكتروني</Text>
-          <View style={styles.socialDividerLine} />
-        </View>
-      </> : null}
+
 
       {isRegister ? <>
         <Text style={styles.label}>الاسم</Text>
@@ -501,7 +492,46 @@ export function AuthPanel({ onAuthenticated }: Props) {
         {busy ? <ActivityIndicator color={colors.bg} /> : <Text style={styles.primaryText}>{submitLabel}</Text>}
       </Pressable>
 
-      {mode === "login" ? <Pressable onPress={() => changeMode("forgot")} disabled={busy} style={styles.switch}><Text style={styles.switchText}>نسيت كلمة المرور؟</Text></Pressable> : null}
+      {!isForgot ? <>
+        <View style={styles.socialButtons}>
+          <Pressable
+            onPress={handleGoogleSignIn}
+            disabled={busy}
+            style={({ pressed }) => [styles.socialButton, pressed && styles.pressed, busy && styles.disabled]}
+            accessibilityRole="button"
+            accessibilityLabel={isRegister ? "إنشاء حساب باستخدام Google" : "تسجيل الدخول باستخدام Google"}
+          >
+            {isGoogleSubmitting ? <ActivityIndicator size="small" color="#4285F4" /> : <GoogleGMark />}
+            <Text style={styles.socialButtonText}>{isGoogleSubmitting ? "جارٍ إكمال تسجيل Google…" : "المتابعة باستخدام Google"}</Text>
+          </Pressable>
+          <Pressable
+            disabled
+            style={[styles.futureSocialButton, styles.futureSocialButtonSpacing]}
+            accessibilityRole="button"
+            accessibilityLabel="المتابعة باستخدام Microsoft، قريباً"
+          >
+            <Ionicons name="logo-microsoft" size={19} color={colors.text} />
+            <Text style={styles.futureSocialButtonText}>المتابعة باستخدام Microsoft</Text>
+            <Text style={styles.comingSoon}>قريباً</Text>
+          </Pressable>
+          <Pressable
+            disabled
+            style={styles.futureSocialButton}
+            accessibilityRole="button"
+            accessibilityLabel="المتابعة برقم الهاتف، قريباً"
+          >
+            <Ionicons name="call-outline" size={19} color={colors.text} />
+            <Text style={styles.futureSocialButtonText}>المتابعة برقم الهاتف</Text>
+            <Text style={styles.comingSoon}>قريباً</Text>
+          </Pressable>
+        </View>
+        <View style={styles.socialDivider}>
+          <View style={styles.socialDividerLine} />
+          <Text style={styles.socialDividerText}>أو بالبريد الإلكتروني</Text>
+          <View style={styles.socialDividerLine} />
+        </View>
+      </> : null}
+
       {isForgot ? <Pressable onPress={() => changeMode("login")} disabled={busy} style={styles.switch}><Text style={styles.switchText}>العودة إلى تسجيل الدخول</Text></Pressable> : null}
       <Pressable onPress={() => changeMode(isRegister ? "login" : "register")} disabled={busy} style={[styles.switch, styles.modeSwitch]}>
         <Text style={styles.switchText}>{isRegister ? "لديك حساب بالفعل؟ سجّل الدخول" : "مستخدم جديد؟ أنشئ حسابًا"}</Text>
@@ -512,34 +542,43 @@ export function AuthPanel({ onAuthenticated }: Props) {
 }
 
 const styles = {
-  container: { width: "100%" as const, maxWidth: 420, alignSelf: "center" as const, direction: "rtl" as const },
-  modeTitle: { color: colors.text, fontSize: fontSizes.xl, fontWeight: "900" as const, lineHeight: 30, textAlign: "center" as const, marginBottom: spacing.sm, writingDirection: "rtl" as const },
-  modeSubtitle: { color: colors.textDim, fontSize: fontSizes.md, lineHeight: 23, textAlign: "center" as const, marginBottom: spacing.lg, writingDirection: "rtl" as const },
-  label: { color: colors.text, fontSize: fontSizes.sm, fontWeight: "800" as const, lineHeight: 20, textAlign: "right" as const, marginTop: spacing.md, marginBottom: spacing.xs, writingDirection: "rtl" as const },
-  input: { backgroundColor: colors.surfaceHigh, borderWidth: 1, borderColor: colors.borderLight, borderRadius: radius.md, color: colors.text, paddingHorizontal: spacing.lg, paddingVertical: 14, fontSize: 16, lineHeight: 22, minHeight: 56 },
+  container: { width: "100%" as const, maxWidth: 440, alignSelf: "center" as const, direction: "rtl" as const, backgroundColor: colors.bgElevated, borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, paddingHorizontal: spacing.xl, paddingVertical: spacing.xl },
+  brandHeader: { flexDirection: "row-reverse" as const, alignItems: "center" as const, justifyContent: "center" as const, gap: spacing.md, marginBottom: spacing.xl },
+  brandMark: { width: 40, height: 40, borderRadius: 13, backgroundColor: colors.accent, alignItems: "center" as const, justifyContent: "center" as const },
+  brandCopy: { alignItems: "flex-start" as const, gap: 2 },
+  brandName: { color: colors.text, fontSize: 16, fontWeight: "900" as const, letterSpacing: 2, lineHeight: 20 },
+  brandTagline: { color: colors.textDim, fontSize: 11, lineHeight: 16, writingDirection: "rtl" as const },
+  modeTitle: { color: colors.text, fontSize: 25, fontWeight: "900" as const, lineHeight: 34, textAlign: "center" as const, marginBottom: spacing.sm, writingDirection: "rtl" as const },
+  modeSubtitle: { color: colors.textDim, fontSize: fontSizes.md, lineHeight: 24, textAlign: "center" as const, marginBottom: spacing.lg, writingDirection: "rtl" as const },
+  label: { color: colors.text, fontSize: fontSizes.sm, fontWeight: "700" as const, lineHeight: 20, textAlign: "right" as const, marginTop: spacing.md, marginBottom: spacing.xs, writingDirection: "rtl" as const },
+  input: { backgroundColor: colors.surfaceHigh, borderWidth: 1, borderColor: colors.borderLight, borderRadius: radius.md, color: colors.text, paddingHorizontal: spacing.lg, paddingVertical: 11, fontSize: 16, lineHeight: 22, minHeight: 52 },
   rtlInput: { textAlign: "right" as const, writingDirection: "rtl" as const },
   ltrInput: { textAlign: "left" as const, writingDirection: "ltr" as const },
   inputInvalid: { borderColor: colors.danger, borderWidth: 1.5 },
-  passwordRow: { flexDirection: "row-reverse" as const, alignItems: "center" as const, backgroundColor: colors.surfaceHigh, borderWidth: 1, borderColor: colors.borderLight, borderRadius: radius.md, minHeight: 56, overflow: "hidden" as const },
-  passwordInput: { flex: 1, minWidth: 0, color: colors.text, paddingHorizontal: spacing.lg, paddingVertical: 14, fontSize: 16, lineHeight: 22, minHeight: 56 },
+  passwordRow: { flexDirection: "row-reverse" as const, alignItems: "center" as const, backgroundColor: colors.surfaceHigh, borderWidth: 1, borderColor: colors.borderLight, borderRadius: radius.md, minHeight: 52, overflow: "hidden" as const },
+  passwordInput: { flex: 1, minWidth: 0, color: colors.text, paddingHorizontal: spacing.lg, paddingVertical: 11, fontSize: 16, lineHeight: 22, minHeight: 52 },
   eyeButton: { minWidth: 54, minHeight: 54, alignItems: "center" as const, justifyContent: "center" as const, alignSelf: "stretch" as const, backgroundColor: colors.surfaceHigh },
   fieldError: { color: colors.danger, fontSize: 13, lineHeight: 19, textAlign: "right" as const, marginTop: spacing.xs, writingDirection: "rtl" as const },
-  errorBox: { flexDirection: "row-reverse" as const, alignItems: "flex-start" as const, gap: 9, backgroundColor: "rgba(255, 92, 122, 0.12)", borderWidth: 1, borderColor: "rgba(255, 92, 122, 0.38)", borderRadius: radius.md, padding: spacing.md, marginTop: spacing.lg },
-  errorText: { flex: 1, color: colors.text, fontSize: fontSizes.sm, lineHeight: 22, textAlign: "right" as const, writingDirection: "rtl" as const },
+  errorBox: { flexDirection: "row-reverse" as const, alignItems: "flex-start" as const, gap: 9, backgroundColor: "rgba(255, 92, 122, 0.12)", borderWidth: 1, borderColor: "rgba(255, 92, 122, 0.38)", borderRadius: radius.md, padding: spacing.sm, marginTop: spacing.sm },
+  errorText: { flex: 1, color: colors.text, fontSize: 13, lineHeight: 19, textAlign: "right" as const, writingDirection: "rtl" as const },
   googleRedirectFallback: { flexDirection: "row-reverse" as const, alignItems: "center" as const, justifyContent: "center" as const, gap: 8, minHeight: 48, marginTop: spacing.sm, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.accent, borderRadius: radius.md, backgroundColor: colors.surface },
   googleRedirectFallbackText: { color: colors.accent, fontSize: fontSizes.sm, fontWeight: "800" as const, writingDirection: "rtl" as const },
   noticeBox: { flexDirection: "row-reverse" as const, alignItems: "flex-start" as const, gap: 9, backgroundColor: "rgba(51, 214, 166, 0.10)", borderWidth: 1, borderColor: "rgba(51, 214, 166, 0.34)", borderRadius: radius.md, padding: spacing.md, marginTop: spacing.lg },
   noticeText: { flex: 1, color: colors.text, fontSize: fontSizes.sm, lineHeight: 22, textAlign: "right" as const, writingDirection: "rtl" as const },
-  primary: { width: "100%" as const, alignSelf: "center" as const, marginTop: spacing.xl, backgroundColor: colors.accent, borderRadius: radius.md, paddingHorizontal: spacing.lg, paddingVertical: 15, alignItems: "center" as const, justifyContent: "center" as const, minHeight: 58, borderWidth: 1, borderColor: "rgba(255,255,255,0.12)" },
+  primary: { width: "100%" as const, alignSelf: "center" as const, marginTop: spacing.md, backgroundColor: colors.accent, borderRadius: radius.md, paddingHorizontal: spacing.lg, paddingVertical: 13, alignItems: "center" as const, justifyContent: "center" as const, minHeight: 52, borderWidth: 1, borderColor: "rgba(255,255,255,0.12)" },
   primaryText: { color: "#06120F", fontSize: fontSizes.md, fontWeight: "900" as const, lineHeight: 22, textAlign: "center" as const, writingDirection: "rtl" as const },
   switch: { width: "100%" as const, alignSelf: "center" as const, alignItems: "center" as const, justifyContent: "center" as const, minHeight: 42, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
-  modeSwitch: { minHeight: 50, marginTop: spacing.sm, borderWidth: 1, borderColor: "rgba(51, 214, 166, 0.55)", borderRadius: radius.md, backgroundColor: "rgba(51, 214, 166, 0.08)" },
+  modeSwitch: { minHeight: 50, marginTop: spacing.xs, borderWidth: 1, borderColor: "rgba(51, 214, 166, 0.55)", borderRadius: radius.md, backgroundColor: "rgba(51, 214, 166, 0.08)" },
   switchText: { color: colors.accent, fontSize: fontSizes.sm, fontWeight: "700" as const, textAlign: "center" as const, writingDirection: "rtl" as const },
   passwordHint: { color: colors.textDim, fontSize: 12, lineHeight: 18, textAlign: "center" as const, marginTop: spacing.xs, writingDirection: "rtl" as const },
   socialButtons: { width: "100%" as const, marginTop: spacing.xs },
-  socialButton: { width: "100%" as const, alignSelf: "center" as const, flexDirection: "row-reverse" as const, alignItems: "center" as const, justifyContent: "center" as const, gap: 10, minHeight: 58, paddingHorizontal: spacing.lg, borderWidth: 1, borderColor: "#D2D7DE", borderRadius: radius.md, backgroundColor: "#FFFFFF" },
+  socialButton: { width: "100%" as const, alignSelf: "center" as const, flexDirection: "row-reverse" as const, alignItems: "center" as const, justifyContent: "center" as const, gap: 10, minHeight: 54, paddingHorizontal: spacing.lg, borderWidth: 1, borderColor: "#E5E7EB", borderRadius: radius.lg, backgroundColor: "#FFFFFF", elevation: 0 },
   socialButtonText: { color: "#1F2933", fontSize: fontSizes.md, fontWeight: "800" as const, lineHeight: 22, textAlign: "center" as const, writingDirection: "rtl" as const },
-  socialDivider: { flexDirection: "row" as const, alignItems: "center" as const, gap: spacing.sm, marginTop: spacing.lg, marginBottom: spacing.xs },
+  futureSocialButton: { width: "100%" as const, alignSelf: "center" as const, flexDirection: "row-reverse" as const, alignItems: "center" as const, justifyContent: "center" as const, gap: 10, minHeight: 54, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.borderLight, borderRadius: radius.lg, backgroundColor: colors.surface, opacity: 0.78 },
+  futureSocialButtonSpacing: { marginTop: spacing.sm },
+  futureSocialButtonText: { color: colors.text, fontSize: fontSizes.sm, fontWeight: "700" as const, lineHeight: 22, textAlign: "center" as const, writingDirection: "rtl" as const },
+  comingSoon: { color: colors.accent, fontSize: 10, fontWeight: "800" as const, writingDirection: "rtl" as const },
+  socialDivider: { flexDirection: "row" as const, alignItems: "center" as const, gap: spacing.sm, marginTop: spacing.md, marginBottom: spacing.xs },
   socialDividerLine: { flex: 1, height: 1, backgroundColor: colors.borderLight },
   socialDividerText: { color: colors.textDim, fontSize: 12, writingDirection: "rtl" as const },
   pressed: { opacity: 0.82 },

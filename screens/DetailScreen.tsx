@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import AppRefreshControl from '../components/AppRefreshControl';
 import {
   View,
   Text,
@@ -17,14 +18,15 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import CastRow from '../components/CastRow';
 import SectionRow from '../components/SectionRow';
 import GenreChips from '../components/GenreChips';
-import RatingStars from '../components/RatingStars';
+import FiveStarRating from '../components/FiveStarRating';
+import ContentDetailHero from '../components/ContentDetailHero';
 import DetailActionBar from '../components/DetailActionBar';
 import LoadingView from '../components/LoadingView';
 import EmptyState from '../components/EmptyState';
 import ApiErrorState from '../components/ApiErrorState';
 import { ContentStackParamList } from '../navigation/types';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
-import { fetchDetail, posterUrl, backdropUrl, profileUrl } from '../lib/tmdb';
+import { fetchDetail, readCachedDetail, posterUrl, backdropUrl, profileUrl } from '../lib/tmdb';
 import { DetailResult } from '../types/tmdb';
 import { useLibrary, mediaKey } from '../context/LibraryContext';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
@@ -53,34 +55,62 @@ function formatRuntime(mins: number | null) {
 export default function DetailScreen() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteT>();
-  const { mediaType, id } = route.params;
+  const { mediaType } = route.params;
+  const id = Number(route.params.id);
   const lib = useLibrary();
   const { user } = useAuth();
   const setStatusMutation = trpc.library.setStatus.useMutation();
   const removeStatusMutation = trpc.library.removeStatus.useMutation();
+  const saveReviewMutation = trpc.reviews.save.useMutation();
   const myReviewQuery = trpc.reviews.getMine.useQuery({ mediaType, mediaId: id }, { enabled: !!user, retry: false });
   const myStatusQuery = trpc.library.getStatus.useQuery({ mediaType, mediaId: id }, { enabled: !!user, retry: false });
 
   const [detail, setDetail] = useState<DetailResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const loadVersion = useRef(0);
 
   const load = useCallback(async () => {
+    const version = ++loadVersion.current;
+    let hasCached = false;
     setLoading(true);
     setError(null);
+    if (!Number.isInteger(id) || id <= 0) {
+      setLoading(false);
+      setError('معرّف هذا العنوان غير صالح. أعد فتحه من القائمة.');
+      return;
+    }
     try {
-      const data = await fetchDetail(mediaType, id);
+      const cached = await Promise.race([
+        readCachedDetail(mediaType, id),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
+      ]);
+      if (version !== loadVersion.current) return;
+      if (cached) {
+        hasCached = true;
+        setDetail(cached);
+        setLoading(false);
+      }
+    } catch {
+      // Cache failures must never block the live request.
+    }
+    try {
+      const data = await Promise.race([
+        fetchDetail(mediaType, id),
+        new Promise<DetailResult>((_, reject) => setTimeout(() => reject(new Error('TMDB detail request timed out')), 15000)),
+      ]);
+      if (version !== loadVersion.current) return;
       setDetail(data);
     } catch (err) {
       console.warn(err);
-      setError('تعذر تحميل بيانات هذا العنوان. تحقق من الاتصال وحاول مجددًا.');
+      if (!hasCached && version === loadVersion.current) setError('تعذر تحميل بيانات هذا العنوان. تحقق من الاتصال وحاول مجددًا.');
     } finally {
-      setLoading(false);
+      if (version === loadVersion.current) setLoading(false);
     }
   }, [mediaType, id]);
 
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
 
   const key = mediaKey(mediaType, id);
@@ -88,7 +118,7 @@ export default function DetailScreen() {
   const liked = lib.isLiked(mediaType, id);
   const watched = lib.isWatched(mediaType, id) || myStatusQuery.data?.status === 'watched';
   const watching = myStatusQuery.data?.status === 'watching';
-  const userRating = lib.getLatestRating(mediaType, id) || myReviewQuery.data?.rating || 0;
+  const userRating = lib.getLatestRating(mediaType, id) ?? myReviewQuery.data?.rating ?? 0;
   const diaryEntries = lib.getDiaryForMedia(mediaType, id);
 
   const mediaRef = useMemo(
@@ -127,11 +157,18 @@ export default function DetailScreen() {
   const runtimeLabel =
     mediaType === 'movie'
       ? formatRuntime(detail.runtimeMinutes)
-      : `${detail.numberOfSeasons.toLocaleString('ar')} موسم`;
+      : `${Number(detail.numberOfSeasons ?? 0).toLocaleString('ar')} موسم`;
 
-  const handleRate = (rating: number) => {
+  const handleRate = async (rating: number) => {
     if (!mediaRef) return;
     lib.setQuickRating(mediaRef, rating);
+    if (!user) return;
+    try {
+      await saveReviewMutation.mutateAsync({ mediaType, mediaId: id, title: detail.title, posterPath: detail.posterPath, rating, review: myReviewQuery.data?.review ?? '', spoiler: false, watchedDate: myReviewQuery.data?.watchedDate ? new Date(myReviewQuery.data.watchedDate).toISOString() : new Date().toISOString() });
+      await myReviewQuery.refetch();
+    } catch (error) {
+      Alert.alert('تعذر حفظ التقييم', error instanceof Error ? error.message : 'حاول مرة أخرى.');
+    }
   };
 
   const handleToggleWatched = async () => {
@@ -180,7 +217,7 @@ export default function DetailScreen() {
 
   return (
     <View style={styles.container}>
-      <ScrollView showsVerticalScrollIndicator={false} bounces={false}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} refreshControl={<AppRefreshControl />} showsVerticalScrollIndicator={false} bounces={false}>
         <View style={{ height: BACKDROP_HEIGHT, backgroundColor: colors.surface }}>
           {backdrop && <Image source={{ uri: backdrop }} style={StyleSheet.absoluteFill} contentFit="cover" />}
           <LinearGradient colors={['rgba(6,8,11,0.3)', 'transparent', colors.bg]} style={StyleSheet.absoluteFill} />
@@ -196,28 +233,14 @@ export default function DetailScreen() {
           </SafeAreaView>
         </View>
 
-        <View style={styles.headerRow}>
-          <View style={styles.posterWrap}>
-            {poster ? (
-              <Image source={{ uri: poster }} style={styles.poster} contentFit="cover" />
-            ) : (
-              <View style={[styles.poster, styles.posterFallback]}>
-                <Ionicons name="film-outline" size={30} color={colors.textFaint} />
-              </View>
-            )}
-          </View>
-          <View style={styles.headerInfo}>
-            <Text style={styles.title} numberOfLines={3}>{detail.title}</Text>
-            <Text style={styles.metaLine}>
-              {year}{runtimeLabel ? `  •  ${runtimeLabel}` : ''}{'  •  '}{mediaType === 'movie' ? 'فيلم' : 'مسلسل'}
-            </Text>
-            <View style={styles.tmdbRow}>
-              <Ionicons name="star" size={14} color={colors.gold} />
-              <Text style={styles.tmdbScore}>{detail.voteAverage.toFixed(1)}</Text>
-              <Text style={styles.tmdbLabel}>TMDB ({detail.voteCount.toLocaleString()})</Text>
-            </View>
-          </View>
-        </View>
+        <ContentDetailHero
+          title={detail.title}
+          imageUri={poster}
+          fallbackIcon="film-outline"
+          metadata={[`${year}  •  ${mediaType === 'movie' ? 'فيلم' : 'مسلسل'}`, ...(runtimeLabel ? [runtimeLabel] : [])]}
+          scoreText={Number(detail.voteAverage ?? 0).toFixed(1)}
+          scoreLabel={`TMDB · ${Number(detail.voteCount ?? 0).toLocaleString('ar')} تقييم`}
+        />
 
         <View style={styles.body}>
           <GenreChips names={detail.genres.map((g) => g.name)} />
@@ -232,6 +255,10 @@ export default function DetailScreen() {
             onReview={() => navigation.navigate('ReviewModal', { mediaType, mediaId: id, title: detail.title, posterPath: detail.posterPath, genreIds: detail.genreIds })}
             onToggleList={handleToggleWatchlist}
             onToggleCompleted={handleToggleWatched}
+            inProgress={watching}
+            inProgressLabel="أشاهده الآن"
+            startProgressLabel="بدء المشاهدة"
+            onToggleInProgress={handleSetWatching}
             rating={userRating}
             onRatingChange={handleRate}
           />
@@ -248,7 +275,7 @@ export default function DetailScreen() {
 
           {myReviewQuery.data && (
             <View style={styles.ownReviewCard}>
-              <View style={styles.ownReviewHeader}><Text style={styles.sectionTitle}>مراجعتك</Text><RatingStars rating={myReviewQuery.data.rating} size={15} /></View>
+              <View style={styles.ownReviewHeader}><Text style={styles.sectionTitle}>مراجعتك</Text><FiveStarRating rating={myReviewQuery.data.rating} size={15} /></View>
               {!!myReviewQuery.data.review && <Text style={styles.ownReviewBody}>{myReviewQuery.data.review}</Text>}
             </View>
           )}
@@ -335,10 +362,9 @@ export default function DetailScreen() {
                     )}
                     <View style={styles.reviewAuthorBlock}>
                       <Text style={styles.reviewAuthor} numberOfLines={1}>{review.author}</Text>
-                      {!!review.authorUsername && <Text style={styles.reviewUsername} numberOfLines={1}>@{review.authorUsername}</Text>}
                     </View>
                     {review.rating !== null && (
-                      <View style={styles.reviewRating}><Ionicons name="star" size={13} color={colors.gold} /><Text style={styles.reviewRatingText}>{review.rating}/10</Text></View>
+                      <FiveStarRating rating={review.rating} size={13} showValue />
                     )}
                   </View>
                   <Text style={styles.reviewBody} numberOfLines={7}>{review.content.trim()}</Text>
@@ -407,7 +433,7 @@ export default function DetailScreen() {
                   </Text>
                   {entry.rewatch && <Text style={styles.rewatchTag}>إعادة المشاهدة</Text>}
                 </View>
-                {!!entry.rating && <RatingStars rating={entry.rating} size={15} />}
+                {!!entry.rating && <FiveStarRating rating={entry.rating} size={15} />}
                 {!!entry.review && <Text style={styles.reviewText} numberOfLines={4}>{entry.review}</Text>}
               </Pressable>
             ))}
@@ -429,10 +455,12 @@ export default function DetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.bg },
+  container: { flex: 1, minHeight: 0, backgroundColor: colors.bg },
+  scroll: { flex: 1, minHeight: 0, width: '100%' },
+  scrollContent: { flexGrow: 1 },
   stateScreen: { flex: 1, backgroundColor: colors.bg },
   stateTopBar: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
-  topBar: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
+  topBar: { flexDirection: 'row-reverse', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
   iconBtn: {
     width: 38,
     height: 38,
@@ -443,14 +471,14 @@ const styles = StyleSheet.create({
   },
   animeTag: { backgroundColor: colors.accent3, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill, justifyContent: 'center' },
   animeTagText: { color: '#04121B', fontSize: 10, fontWeight: '800' },
-  headerRow: { flexDirection: 'row', paddingHorizontal: spacing.lg, marginTop: -70, gap: spacing.md },
+  headerRow: { flexDirection: 'row-reverse', paddingHorizontal: spacing.lg, marginTop: -70, gap: spacing.md },
   posterWrap: { width: 108, height: 162, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.bg },
   poster: { width: '100%', height: '100%' },
   posterFallback: { alignItems: 'center', justifyContent: 'center' },
-  headerInfo: { flex: 1, justifyContent: 'flex-end', paddingBottom: spacing.xs },
-  title: { color: colors.text, fontSize: fontSizes.xl, fontWeight: '800', lineHeight: 26 },
-  metaLine: { color: colors.textDim, fontSize: fontSizes.sm, marginTop: 6, fontWeight: '600' },
-  tmdbRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: spacing.sm },
+  headerInfo: { flex: 1, justifyContent: 'flex-end', paddingBottom: spacing.xs, alignItems: 'flex-end' },
+  title: { color: colors.text, fontSize: fontSizes.xl, fontWeight: '800', lineHeight: 26, textAlign: 'right', writingDirection: 'rtl' },
+  metaLine: { color: colors.textDim, fontSize: fontSizes.sm, marginTop: 6, fontWeight: '600', textAlign: 'right', writingDirection: 'rtl' },
+  tmdbRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 5, marginTop: spacing.sm },
   tmdbScore: { color: colors.text, fontWeight: '800', fontSize: fontSizes.md },
   tmdbLabel: { color: colors.textFaint, fontSize: fontSizes.xs },
   body: { paddingHorizontal: spacing.lg, marginTop: spacing.lg },
@@ -481,7 +509,7 @@ const styles = StyleSheet.create({
   trailerText: { color: colors.bg, fontWeight: '800', fontSize: fontSizes.md },
   sectionTitle: { color: colors.text, fontSize: fontSizes.lg, fontWeight: '800', marginTop: spacing.xl, marginBottom: spacing.sm },
   ownReviewCard: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginBottom: spacing.lg },
-  ownReviewHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  ownReviewHeader: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center' },
   ownReviewBody: { color: colors.textDim, fontSize: fontSizes.sm, lineHeight: 20, marginTop: spacing.sm },
   overview: { color: colors.textDim, fontSize: fontSizes.md, lineHeight: 22 },
   directorText: { fontSize: fontSizes.sm, marginTop: spacing.md },
@@ -501,7 +529,7 @@ const styles = StyleSheet.create({
   allReviewsText: { color: colors.accent, fontSize: fontSizes.xs, fontWeight: '800' },
   reviewsRow: { paddingHorizontal: spacing.lg, gap: spacing.md },
   reviewCard: { width: Math.min(width * 0.78, 330), backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
-  reviewHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  reviewHeader: { flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.sm },
   reviewAvatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.surfaceHigh },
   reviewAuthorBlock: { flex: 1 },
   reviewAuthor: { color: colors.text, fontSize: fontSizes.sm, fontWeight: '800' },

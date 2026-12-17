@@ -1,11 +1,12 @@
 import React from 'react';
+import AppRefreshControl from '../components/AppRefreshControl';
 import { View, Text, StyleSheet, FlatList, Pressable } from 'react-native';
 import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import RatingStars from '../components/RatingStars';
+import FiveStarRating from '../components/FiveStarRating';
 import EmptyState from '../components/EmptyState';
 import { ContentStackParamList } from '../navigation/types';
 import { useLibrary, DiaryEntry } from '../context/LibraryContext';
@@ -37,7 +38,7 @@ export default function DiaryScreen() {
       <View style={{ flex: 1 }}>
         <Text style={styles.title} numberOfLines={1}>{item.title}</Text>
         <Text style={styles.date}>{item.watchedDate}{item.rewatch ? (item.mediaType === 'book' ? '  •  إعادة قراءة' : '  •  إعادة مشاهدة') : ''}</Text>
-        {!!item.rating && <RatingStars rating={item.rating} size={14} />}
+        {!!item.rating && <FiveStarRating rating={item.rating} size={14} />}
         {!!item.review && <Text numberOfLines={2} style={styles.review}>{item.review}</Text>}
       </View>
       <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
@@ -50,7 +51,7 @@ export default function DiaryScreen() {
       {entries.length === 0 ? (
         <EmptyState icon="book-outline" title="لا توجد إدخالات بعد" message="سجّل كتابًا أو فيلمًا أو مسلسلًا من صفحة التفاصيل لبدء يومياتك." />
       ) : (
-        <FlatList
+        <FlatList refreshControl={<AppRefreshControl />}
           data={entries}
           keyExtractor={(item) => item.id}
           contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm }}

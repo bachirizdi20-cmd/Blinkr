@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState, useCallback } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ReviewMediaType } from '../types/tmdb';
-import { getAccountLibraryStorageKeys, loadAccountLibraryStorage } from '../lib/library-storage';
+import { getAccountLibraryStorageKeys } from '../lib/library-storage';
 
 export interface MediaRef {
   mediaType: ReviewMediaType;
@@ -131,7 +131,9 @@ export function LibraryProvider({ children, accountId }: { children: React.React
     let active = true;
     void (async () => {
       try {
-        const { values } = await loadAccountLibraryStorage(AsyncStorage, accountId);
+        const fields = ['watchlist', 'diary', 'lists', 'likes', 'profile', 'episodes'] as const;
+        const storedValues = await Promise.all(fields.map((field) => AsyncStorage.getItem(storageKeys[field])));
+        const values = Object.fromEntries(fields.map((field, index) => [field, storedValues[index]])) as Record<(typeof fields)[number], string | null>;
         if (!active) return;
         if (values.watchlist) setWatchlist(JSON.parse(values.watchlist));
         if (values.diary) setDiary(JSON.parse(values.diary));
@@ -147,7 +149,7 @@ export function LibraryProvider({ children, accountId }: { children: React.React
       }
     })();
     return () => { active = false; };
-  }, [accountId, loadAttempt]);
+  }, [accountId, loadAttempt, storageKeys]);
 
   useEffect(() => { if (loaded) AsyncStorage.setItem(storageKeys.watchlist, JSON.stringify(watchlist)); }, [watchlist, loaded, storageKeys.watchlist]);
   useEffect(() => { if (loaded) AsyncStorage.setItem(storageKeys.diary, JSON.stringify(diary)); }, [diary, loaded, storageKeys.diary]);

@@ -16,6 +16,7 @@ import { sendAuthEmail } from "./email";
 import { verifyFirebaseIdToken } from "./_core/firebase-auth";
 import { HardcoverError, getHardcoverAuthorBooks, getHardcoverBook, getHardcoverSimilarBooks, getHardcoverTrendingBooks, searchHardcoverBooks } from "./hardcover";
 import { ComicVineError, getComicVineComic, getSimilarComicVine, getTrendingComicVine, searchComicVine } from "./comic-vine";
+import { getHistoryPerson, HumansOfHistoryError, searchHistoryPeople } from "./humans-of-history";
 
 const tmdbPathSchema = z.string().regex(
   /^\/(?:trending|movie|tv|discover|genre|search|person|authentication)(?:\/[A-Za-z0-9_,-]+)*$/,
@@ -259,7 +260,7 @@ export const appRouter = router({
       mediaSource: z.literal("hardcover").optional(),
       title: z.string().trim().min(1).max(255),
       posterPath: z.string().max(255).nullable().optional(),
-      rating: z.number().int().min(0).max(10),
+      rating: z.number().min(0).max(10).multipleOf(0.5),
       review: z.string().trim().max(5000),
       spoiler: z.boolean().default(false),
       watchedDate: z.string().datetime().nullable().optional(),
@@ -309,7 +310,9 @@ export const appRouter = router({
     }),
     toggleLike: protectedProcedure.input(z.object({ reviewId: z.number().int().positive() })).mutation(({ ctx, input }) => db.toggleReviewLike(ctx.user.id, input.reviewId)),
     comments: protectedProcedure.input(z.object({ reviewId: z.number().int().positive() })).query(({ ctx, input }) => db.listReviewComments(ctx.user.id, input.reviewId)),
-    addComment: protectedProcedure.input(z.object({ reviewId: z.number().int().positive(), text: z.string().trim().min(1).max(1000) })).mutation(({ ctx, input }) => db.addReviewComment(ctx.user.id, input.reviewId, input.text)),
+    addComment: protectedProcedure.input(z.object({ reviewId: z.number().int().positive(), text: z.string().trim().min(1).max(1000), parentCommentId: z.number().int().positive().optional() })).mutation(({ ctx, input }) => db.addReviewComment(ctx.user.id, input.reviewId, input.text, input.parentCommentId)),
+    updateComment: protectedProcedure.input(z.object({ commentId: z.number().int().positive(), text: z.string().trim().min(1).max(1000) })).mutation(({ ctx, input }) => db.updateReviewComment(ctx.user.id, input.commentId, input.text)),
+    deleteComment: protectedProcedure.input(z.object({ commentId: z.number().int().positive() })).mutation(({ ctx, input }) => db.deleteReviewComment(ctx.user.id, input.commentId)),
     conversation: protectedProcedure.input(z.object({ otherUserId: z.number().int().positive() })).query(({ ctx, input }) => db.getOrCreateConversation(ctx.user.id, input.otherUserId)),
     conversations: protectedProcedure.query(({ ctx }) => db.listConversations(ctx.user.id)),
     messages: protectedProcedure.input(z.object({ otherUserId: z.number().int().positive() })).query(({ ctx, input }) => db.listChatMessages(ctx.user.id, input.otherUserId)),
@@ -318,6 +321,7 @@ export const appRouter = router({
       if (!conversation) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Conversation unavailable' });
       return db.createChatMessage({ conversationId: conversation.id, senderId: ctx.user.id, text: input.text, replyToId: input.replyToId ?? null }, input.otherUserId);
     }),
+    updateMessage: protectedProcedure.input(z.object({ messageId: z.number().int().positive(), text: z.string().trim().min(1).max(4000) })).mutation(({ ctx, input }) => db.updateChatMessage(ctx.user.id, input.messageId, input.text)),
     deleteMessage: protectedProcedure.input(z.object({ messageId: z.number().int().positive() })).mutation(({ ctx, input }) => db.deleteChatMessage(ctx.user.id, input.messageId)),
     deleteConversation: protectedProcedure.input(z.object({ otherUserId: z.number().int().positive() })).mutation(({ ctx, input }) => db.deleteConversation(ctx.user.id, input.otherUserId)),
     shareMedia: protectedProcedure.input(z.object({ otherUserId: z.number().int().positive(), mediaType: z.enum(['movie', 'tv', 'book', 'comic']), mediaId: z.number().int().positive(), mediaSource: z.literal("hardcover").optional(), title: z.string().trim().min(1).max(255), posterPath: z.string().max(255).nullable().optional(), rating: z.number().min(0).max(10), overview: z.string().max(1200).nullable().optional() })).mutation(async ({ ctx, input }) => {
@@ -450,6 +454,39 @@ export const appRouter = router({
       try { return await getSimilarComicVine(input.id, input.title, input.publisher ?? null, input.limit); }
       catch (error) { throw new TRPCError({ code: "BAD_GATEWAY", message: error instanceof ComicVineError ? error.message : "تعذر تحميل الكوميك المشابهة." }); }
     }),
+  }),
+  history: router({
+    search: publicProcedure
+      .input(z.object({
+        query: z.string().trim().max(120).optional(),
+        era: z.enum(["ancient", "medieval", "early-modern", "modern", "contemporary"]).optional(),
+        occupation: z.string().trim().max(80).optional(),
+        category: z.string().trim().max(80).optional(),
+        page: z.number().int().min(1).max(1000).default(1),
+        limit: z.number().int().min(1).max(25).default(25),
+      }))
+      .query(async ({ input }) => {
+        try {
+          return await searchHistoryPeople(input);
+        } catch (error) {
+          if (error instanceof HumansOfHistoryError) {
+            throw new TRPCError({ code: error.status === 404 ? "NOT_FOUND" : error.status === 429 ? "TOO_MANY_REQUESTS" : "BAD_GATEWAY", message: error.message });
+          }
+          throw new TRPCError({ code: "BAD_GATEWAY", message: "تعذر البحث في الأرشيف التاريخي." });
+        }
+      }),
+    person: publicProcedure
+      .input(z.object({ slug: z.string().trim().min(1).max(160) }))
+      .query(async ({ input }) => {
+        try {
+          return await getHistoryPerson(input.slug);
+        } catch (error) {
+          if (error instanceof HumansOfHistoryError) {
+            throw new TRPCError({ code: error.status === 404 ? "NOT_FOUND" : error.status === 429 ? "TOO_MANY_REQUESTS" : "BAD_GATEWAY", message: error.message });
+          }
+          throw new TRPCError({ code: "BAD_GATEWAY", message: "تعذر تحميل بيانات الشخصية التاريخية." });
+        }
+      }),
   }),
   tmdb: router({
     get: publicProcedure

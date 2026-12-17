@@ -1,4 +1,4 @@
-import { boolean, customType, index, int, longtext, mysqlEnum, mysqlTable, text, timestamp, uniqueIndex, varchar } from "drizzle-orm/mysql-core";
+import { boolean, customType, float, index, int, longtext, mysqlEnum, mysqlTable, text, timestamp, uniqueIndex, varchar } from "drizzle-orm/mysql-core";
 
 const mediumblob = customType<{ data: Buffer; driverData: Buffer }>({
   dataType: () => "mediumblob",
@@ -109,6 +109,7 @@ export const reviewComments = mysqlTable("review_comments", {
   id: int("id").autoincrement().primaryKey(),
   reviewId: int("reviewId").notNull(),
   userId: int("userId").notNull(),
+  parentCommentId: int("parentCommentId"),
   text: text("text").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
@@ -152,7 +153,7 @@ export const reviews = mysqlTable("reviews", {
   mediaSource: varchar("mediaSource", { length: 32 }),
   title: varchar("title", { length: 255 }).notNull(),
   posterPath: varchar("posterPath", { length: 255 }),
-  rating: int("rating").notNull(),
+  rating: float("rating").notNull(),
   review: longtext("review").notNull(),
   spoiler: boolean("spoiler").notNull().default(false),
   watchedDate: timestamp("watchedDate"),

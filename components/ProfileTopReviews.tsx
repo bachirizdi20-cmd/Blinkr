@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
+import FiveStarRating from './FiveStarRating';
 import { catalogPosterUrl } from '../lib/catalog-navigation';
 import { ReviewMediaType } from '../types/tmdb';
 
@@ -51,7 +52,7 @@ export function ProfileTopReviews({
               <Pressable key={item.id} style={styles.card} onPress={() => onOpen(item.mediaType, item.mediaId)} accessibilityRole="button">
                 <View style={styles.posterWrap}>
                   {poster ? <Image source={{ uri: poster }} style={styles.poster} contentFit="cover" /> : <View style={[styles.poster, styles.posterFallback]}><Ionicons name={item.mediaType === 'book' ? 'book-outline' : 'film-outline'} size={26} color={colors.textFaint} /></View>}
-                  <View style={styles.rating}><Ionicons name="star" size={11} color={colors.gold} /><Text style={styles.ratingText}>{item.rating}/10</Text></View>
+                  <View style={styles.rating}><FiveStarRating rating={item.rating} size={11} showValue /></View>
                 </View>
                 <Text style={styles.itemTitle} numberOfLines={2}>{item.title}</Text>
               </Pressable>

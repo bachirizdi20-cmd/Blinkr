@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
 import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -8,6 +9,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import UserAvatar from '../components/UserAvatar';
 import EmptyState from '../components/EmptyState';
 import ApiErrorState from '../components/ApiErrorState';
+import FiveStarRating from '../components/FiveStarRating';
 import { ContentStackParamList } from '../navigation/types';
 import { trpc } from '../lib/trpc';
 import { catalogPosterUrl, normalizeReviewMediaType, openCatalogItem } from '../lib/catalog-navigation';
@@ -111,12 +113,32 @@ function RemoteUserProfile({
     diary: mergeProfileMediaItems(rawPublicLibrary.diary, mediaStatuses, ['watched']),
   }), [rawPublicLibrary, mediaStatuses]);
 
+  const reportReview = (reviewId: number) => {
+    Alert.alert('الإبلاغ عن المراجعة', 'اختر سبب الإبلاغ.', [
+      { text: 'محتوى مزعج', onPress: () => reportMutation.mutate({ targetType: 'review', targetId: reviewId, reason: 'spam' }) },
+      { text: 'مضايقة أو إساءة', onPress: () => reportMutation.mutate({ targetType: 'review', targetId: reviewId, reason: 'harassment' }) },
+      { text: 'سبب آخر', onPress: () => reportMutation.mutate({ targetType: 'review', targetId: reviewId, reason: 'other' }) },
+      { text: 'إلغاء', style: 'cancel' },
+    ]);
+  };
+
   const confirmBlock = () => {
     setMenuOpen(false);
     Alert.alert('حظر هذا المستخدم؟', 'لن تتمكنا من متابعة بعضكما أو مراسلة بعضكما، ولن ترى محتوى هذا المستخدم.', [
       { text: 'إلغاء', style: 'cancel' },
       { text: 'حظر', style: 'destructive', onPress: () => blockMutation.mutate({ userId }) },
     ]);
+  };
+
+  const copyProfileLink = async () => {
+    try {
+      const username = profileQuery.data?.username || String(userId);
+      await Clipboard.setStringAsync(`https://bachirizdi20-cmd.github.io/Blinkr/?profile=${encodeURIComponent(username)}`);
+      setMenuOpen(false);
+      Alert.alert('تم نسخ الرابط', 'يمكنك الآن مشاركة رابط الحساب.');
+    } catch {
+      Alert.alert('تعذر نسخ الرابط', 'حاول مرة أخرى.');
+    }
   };
 
   const confirmReport = () => {
@@ -157,13 +179,14 @@ function RemoteUserProfile({
         <View style={styles.menuOverlay}>
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setMenuOpen(false)} accessibilityLabel="إغلاق القائمة" />
           <View style={styles.menuCard}>
+            <Pressable style={styles.menuItem} onPress={() => void copyProfileLink()}><Ionicons name="copy-outline" size={17} color={colors.text} /><Text style={styles.menuText}>نسخ رابط الحساب</Text></Pressable>
             <Pressable style={styles.menuItem} onPress={confirmReport}><Ionicons name="flag-outline" size={17} color={colors.text} /><Text style={styles.menuText}>الإبلاغ عن المستخدم</Text></Pressable>
             <Pressable style={styles.menuItem} onPress={confirmBlock}><Ionicons name="ban-outline" size={17} color={colors.danger} /><Text style={[styles.menuText, styles.dangerText]}>حظر المستخدم</Text></Pressable>
           </View>
         </View>
       ) : null}
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={profileQuery.isRefetching || reviewsQuery.isRefetching || publicLibraryQuery.isRefetching || mediaStatusesQuery.isRefetching} onRefresh={() => { void Promise.all([profileQuery.refetch(), reviewsQuery.refetch(), publicLibraryQuery.refetch(), mediaStatusesQuery.refetch()]); }} tintColor={colors.accent} />}>
         <ProfileIdentity
           name={displayName}
           avatar={<UserAvatar name={displayName} color={colors.accent} size={64} imageUrl={profile.avatarUrl ?? undefined} />}
@@ -179,6 +202,7 @@ function RemoteUserProfile({
             />
           )}
         />
+        <ProfileBio bio={profile.bio} />
         <View style={styles.profileActions}>
           {profile.isSelf ? <Text style={styles.selfLabel}>هذا ملفك الشخصي</Text> : (
             <>
@@ -193,10 +217,6 @@ function RemoteUserProfile({
                   {profile.isFollowing ? 'تتابعه' : 'متابعة'}
                 </Text>
               </Pressable>
-              <Pressable style={[styles.actionButton, styles.secondaryButton]} onPress={() => void Share.share({ message: `تابع ${displayName} على Blinkr.` })} accessibilityRole="button" accessibilityLabel="مشاركة رابط الملف">
-                <Ionicons name="share-outline" size={16} color={colors.text} />
-                <Text style={[styles.actionText, styles.secondaryButtonText]}>مشاركة</Text>
-              </Pressable>
               <Pressable style={[styles.actionButton, styles.secondaryButton]} onPress={onMessage} accessibilityRole="button">
                 <Ionicons name="chatbubble-outline" size={16} color={colors.text} />
                 <Text style={[styles.actionText, styles.secondaryButtonText]}>الدردشة</Text>
@@ -204,8 +224,6 @@ function RemoteUserProfile({
             </>
           )}
         </View>
-
-        <ProfileBio bio={profile.bio} fallback="لم يضف هذا المستخدم نبذة شخصية بعد." />
 
         <View style={styles.favoritesSection}>
           <View style={styles.favoritesHeader}><Text style={styles.sectionTitle}>المفضلات</Text></View>
@@ -238,13 +256,14 @@ function RemoteUserProfile({
                     <View key={review.id} style={styles.reviewCard}>
                       <Pressable style={styles.reviewTop} onPress={() => onOpenMedia({ mediaType, mediaId: review.mediaId, title: review.title, posterPath: review.posterPath })} accessibilityRole="button">
                         {poster ? <Image source={{ uri: poster }} style={styles.poster} contentFit="cover" /> : <View style={[styles.poster, styles.posterFallback]}><Ionicons name={mediaType === 'book' ? 'book-outline' : 'film-outline'} size={25} color={colors.textFaint} /></View>}
-                        <View style={styles.reviewInfo}><Text style={styles.reviewTitle} numberOfLines={2}>{review.title}</Text><View style={styles.ratingPill}><Ionicons name="star" size={13} color={colors.gold} /><Text style={styles.ratingText}>{review.rating}/10</Text></View>{reviewDate ? <Text style={styles.reviewDate}>{reviewDate}</Text> : null}</View>
+                        <View style={styles.reviewInfo}><Text style={styles.reviewTitle} numberOfLines={2}>{review.title}</Text><FiveStarRating rating={review.rating} size={12} showValue />{reviewDate ? <Text style={styles.reviewDate}>{reviewDate}</Text> : null}</View>
                         <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
                       </Pressable>
+                      <Pressable onPress={() => reportReview(review.id)} hitSlop={8} accessibilityRole="button" accessibilityLabel="الإبلاغ عن المراجعة"><Ionicons name="ellipsis-vertical" size={19} color={colors.textDim} /></Pressable>
                       {review.spoiler && !spoilerVisible ? (
                         <Pressable style={styles.spoilerNotice} onPress={() => setRevealedSpoilers((current) => ({ ...current, [review.id]: true }))}><Ionicons name="warning-outline" size={15} color={colors.gold} /><Text style={styles.spoilerText}>تحتوي المراجعة على حرق — اضغط لإظهارها</Text></Pressable>
                       ) : review.review ? <Text style={styles.reviewBody} numberOfLines={5}>{review.review}</Text> : <Text style={styles.reviewBodyMuted}>قيّم هذا العنوان دون إضافة تعليق مكتوب.</Text>}
-                      <View style={styles.reviewFooter}><Text style={styles.reviewMeta}>{item.commentCount.toLocaleString('ar')} تعليق</Text><Pressable style={styles.likeButton} disabled={likeMutation.isPending} onPress={() => likeMutation.mutate({ reviewId: review.id })} accessibilityRole="button" accessibilityLabel={item.likedByMe ? 'إلغاء الإعجاب بالمراجعة' : 'أعجبني'}><Ionicons name={item.likedByMe ? 'heart' : 'heart-outline'} size={17} color={item.likedByMe ? colors.danger : colors.textDim} /><Text style={styles.reviewMeta}>{item.likeCount.toLocaleString('ar')}</Text></Pressable></View>
+                      <View style={styles.reviewFooter}><Text style={styles.reviewMeta}>{item.commentCount.toLocaleString('ar')} تعليق</Text><Pressable style={styles.likeButton} disabled={likeMutation.isPending} onPress={() => likeMutation.mutate({ reviewId: review.id })} accessibilityRole="button" accessibilityLabel={item.likedByMe ? 'إلغاء التفاعل مع المراجعة' : 'التفاعل مع المراجعة'}><Ionicons name={item.likedByMe ? 'heart' : 'heart-outline'} size={17} color={item.likedByMe ? colors.accent : colors.textDim} /><Text style={styles.reviewMeta}>{item.likeCount.toLocaleString('ar')}</Text></Pressable></View>
                     </View>
                   );
                 })}

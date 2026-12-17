@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import AppRefreshControl from '../components/AppRefreshControl';
 import { ActivityIndicator, View, Text, StyleSheet, FlatList, Pressable, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -75,7 +76,7 @@ export default function PeopleScreen() {
         <Ionicons name="search" size={16} color={colors.textFaint} />
         <TextInput
           style={styles.searchInput}
-          placeholder="ابحث بالاسم أو اسم المستخدم"
+          placeholder="ابحث عن الأشخاص"
           placeholderTextColor={colors.textFaint}
           value={query}
           onChangeText={setQuery}
@@ -108,7 +109,7 @@ export default function PeopleScreen() {
       ) : filtered.length === 0 ? (
         <EmptyState icon="people-outline" title="لا يوجد أشخاص" message="جرّب اسمًا آخر أو غيّر عامل التصفية." />
       ) : (
-        <FlatList
+        <FlatList refreshControl={<AppRefreshControl />}
           data={filtered}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
@@ -130,7 +131,6 @@ export default function PeopleScreen() {
                       <Text style={styles.name} numberOfLines={1}>{item.displayName}</Text>
                       {item.followsYou ? <View style={styles.followsYouTag}><Text style={styles.followsYouText}>يتابعك</Text></View> : null}
                     </View>
-                    <Text style={styles.username} numberOfLines={1}>@{item.username}</Text>
                     <Text style={styles.bio} numberOfLines={1}>{item.bio || 'لم يضف نبذة بعد'}</Text>
                   </View>
                 </Pressable>

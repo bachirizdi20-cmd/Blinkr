@@ -10,6 +10,7 @@ import {
 import { createTRPCClient } from '@/lib/trpc';
 import { resolveMediaUrl } from './media-url';
 import { isAnimeItem, TMDB_ANIME_GENRE_ID } from './media-categories';
+import { readPersistentCache, writePersistentCache } from './persistent-cache';
 
 const tmdbClient = createTRPCClient();
 export const IMG_BASE = 'https://image.tmdb.org/t/p/';
@@ -205,9 +206,20 @@ export async function fetchReviews(mediaType: MediaType, id: number, page = 1): 
 }
 
 export async function fetchDetail(mediaType: MediaType, id: number): Promise<DetailResult> {
-  const data = await tmdbGet(`/${mediaType}/${id}`, {
-    append_to_response: 'credits,videos,similar,reviews',
-  });
+  let data: any;
+  try {
+    // TMDB's appended resources can occasionally fail as a group. Retry the
+    // core title endpoint so a valid film/series page is not lost with them.
+    data = await tmdbGet(`/${mediaType}/${id}`, {
+      append_to_response: 'credits,videos,similar,reviews',
+    });
+  } catch (appendError) {
+    try {
+      data = await tmdbGet(`/${mediaType}/${id}`);
+    } catch {
+      throw appendError;
+    }
+  }
   const base = mediaType === 'movie' ? normalizeMovie(data) : normalizeTV(data);
   const cast = (data.credits?.cast ?? []).slice(0, 20);
   const crew = (data.credits?.crew ?? []).filter((c: any) =>
@@ -219,7 +231,7 @@ export async function fetchDetail(mediaType: MediaType, id: number): Promise<Det
     .slice(0, 20);
   const reviews = (data.reviews?.results ?? []).slice(0, 8).map(mapReview);
 
-  return {
+  const result: DetailResult = {
     ...base,
     genres: data.genres ?? [],
     runtimeMinutes: mediaType === 'movie' ? data.runtime ?? null : data.episode_run_time?.[0] ?? null,
@@ -234,6 +246,33 @@ export async function fetchDetail(mediaType: MediaType, id: number): Promise<Det
     numberOfEpisodes: data.number_of_episodes ?? 0,
     reviews,
   };
+  void writePersistentCache(`tmdb-detail:${mediaType}:${id}`, result);
+  return result;
+}
+
+export function readCachedDetail(mediaType: MediaType, id: number) {
+  return readPersistentCache<Partial<DetailResult>>(`tmdb-detail:${mediaType}:${id}`).then((cached) => {
+    if (!cached || typeof cached.title !== 'string') return null;
+
+    // Older app versions could persist a partial detail object. Normalize every
+    // collection before rendering so a stale cache can never crash the screen.
+    return {
+      ...cached,
+      genres: Array.isArray(cached.genres) ? cached.genres : [],
+      cast: Array.isArray(cached.cast) ? cached.cast : [],
+      crew: Array.isArray(cached.crew) ? cached.crew : [],
+      videos: Array.isArray(cached.videos) ? cached.videos : [],
+      similar: Array.isArray(cached.similar) ? cached.similar : [],
+      seasons: Array.isArray(cached.seasons) ? cached.seasons : [],
+      reviews: Array.isArray(cached.reviews)
+        ? cached.reviews.map((review) => ({
+            ...review,
+            content: typeof review.content === 'string' ? review.content : '',
+            author: typeof review.author === 'string' ? review.author : 'TMDB user',
+          }))
+        : [],
+    } as DetailResult;
+  });
 }
 
 export async function fetchSeasonDetail(tvId: number, seasonNumber: number): Promise<SeasonDetail> {
@@ -258,6 +297,8 @@ export type FeedDescriptor =
   | { kind: 'movieList'; list: 'popular' | 'top_rated' | 'now_playing' | 'upcoming' }
   | { kind: 'tvList'; list: 'popular' | 'top_rated' | 'on_the_air' | 'airing_today' }
   | { kind: 'anime'; media: 'movie' | 'tv' }
+  | { kind: 'moviesAndAnime' }
+  | { kind: 'seriesAndAnime' }
   | { kind: 'genre'; media: 'movie' | 'tv'; genreId: number };
 
 export async function fetchFeedPage(descriptor: FeedDescriptor, page: number): Promise<FeedPage> {
@@ -270,6 +311,22 @@ export async function fetchFeedPage(descriptor: FeedDescriptor, page: number): P
       return fetchTVList(descriptor.list, page);
     case 'anime':
       return fetchAnime(descriptor.media, page);
+    case 'moviesAndAnime': {
+      const [movies, anime] = await Promise.all([fetchMovieList('popular', page), fetchAnime('movie', page)]);
+      return {
+        results: Array.from(new Map([...movies.results, ...anime.results].map((item) => [item.id, item])).values()),
+        page,
+        totalPages: Math.max(movies.totalPages, anime.totalPages),
+      };
+    }
+    case 'seriesAndAnime': {
+      const [series, anime] = await Promise.all([fetchTVList('popular', page), fetchAnime('tv', page)]);
+      return {
+        results: Array.from(new Map([...series.results, ...anime.results].map((item) => [item.id, item])).values()),
+        page,
+        totalPages: Math.max(series.totalPages, anime.totalPages),
+      };
+    }
     case 'genre':
       return fetchGenreList(descriptor.media, descriptor.genreId, page);
   }

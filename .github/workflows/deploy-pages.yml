@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -39,12 +40,17 @@ jobs:
           EXPO_BASE_URL: /Blinkr
           EXPO_PUBLIC_API_BASE_URL: https://blinkr-5o8q.onrender.com
         run: pnpm exec expo export --platform web --output-dir dist
+      - name: Configure SPA fallback for direct routes
+        run: cp dist/index.html dist/404.html
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload static site
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
         with:
           path: dist
+          name: github-pages-${{ github.run_id }}
       - name: Deploy to Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_id }}

@@ -17,11 +17,35 @@ import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { AuthPanel } from "@/components/AuthPanel";
 import { colors, fontSizes, spacing } from "@/lib/theme";
 
+type ErrorBoundaryState = { error: Error | null };
+
+class AppErrorBoundary extends React.Component<React.PropsWithChildren, ErrorBoundaryState> {
+  state: ErrorBoundaryState = { error: null };
+
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return { error };
+  }
+
+  render() {
+    if (!this.state.error) return this.props.children;
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", padding: spacing.lg }}>
+        <Text style={{ color: colors.text, fontSize: fontSizes.lg, fontWeight: "800", textAlign: "center", writingDirection: "rtl" }}>حدث خطأ في عرض الصفحة</Text>
+        <Text style={{ color: colors.textDim, fontSize: fontSizes.sm, textAlign: "center", marginTop: spacing.sm, writingDirection: "rtl" }}>لم نفقد بياناتك. اضغط لإعادة فتح الصفحة.</Text>
+        {__DEV__ ? <Text selectable style={{ color: colors.danger, fontSize: 11, textAlign: "center", marginTop: spacing.sm }}>{this.state.error.message}</Text> : null}
+        <Pressable onPress={() => this.setState({ error: null })} style={{ marginTop: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: 10, backgroundColor: colors.accent }} accessibilityRole="button">
+          <Text style={{ color: colors.bg, fontWeight: "800" }}>إعادة المحاولة</Text>
+        </Pressable>
+      </View>
+    );
+  }
+}
+
 function FirstLaunchGate() {
   const { user, loading, error, refresh } = useAuth();
 
   if (loading) {
-    return <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", gap: spacing.sm }}><ActivityIndicator color={colors.accent} /><Text style={{ color: colors.textDim, fontSize: fontSizes.sm, writingDirection: "rtl" }}>جارٍ التحقق من جلسة الدخول…</Text></View>;
+    return <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" }}><ActivityIndicator size="large" color={colors.accent} /></View>;
   }
 
   if (!user) {
@@ -37,14 +61,7 @@ function FirstLaunchGate() {
           keyboardShouldPersistTaps="always"
           keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "none"}
         >
-          <View style={{ width: "100%", maxWidth: 460, backgroundColor: colors.bgElevated, borderWidth: 1, borderColor: colors.border, borderRadius: 18, paddingHorizontal: spacing.lg, paddingVertical: spacing.lg }}>
-            <View style={{ alignItems: "center", marginBottom: spacing.md }}>
-              <View style={{ width: 56, height: 56, borderRadius: 17, backgroundColor: colors.accent, alignItems: "center", justifyContent: "center", marginBottom: spacing.sm }}>
-                <Text style={{ color: colors.bg, fontSize: 32, fontWeight: "900", letterSpacing: -2 }}>B</Text>
-              </View>
-              <Text style={{ color: colors.text, fontSize: 30, fontWeight: "900", letterSpacing: -1 }}>Blinkr</Text>
-              <Text style={{ color: colors.textDim, fontSize: fontSizes.sm, textAlign: "center", lineHeight: 21, marginTop: spacing.xs, maxWidth: 320, writingDirection: "rtl" }}>اكتشف ما تشاهده. شارك ما تحب.</Text>
-            </View>
+          <View style={{ width: "100%", maxWidth: 460 }}>
             {error ? <Text style={{ color: colors.danger, fontSize: fontSizes.sm, textAlign: "center", marginBottom: spacing.md, writingDirection: "rtl" }}>{error.message}</Text> : null}
             <AuthPanel onAuthenticated={refresh} />
           </View>
@@ -80,7 +97,7 @@ function AuthenticatedTabs() {
               <Text style={{ color: colors.textDim, fontSize: fontSizes.sm }}>تسجيل الخروج</Text>
             </Pressable>
           </>
-        ) : <ActivityIndicator color={colors.accent} />}
+        ) : <ActivityIndicator size="large" color={colors.accent} />}
       </View>
     );
   }
@@ -90,7 +107,17 @@ function AuthenticatedTabs() {
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({ ...Ionicons.font, ...MaterialIcons.font });
-  const [queryClient] = React.useState(() => new QueryClient());
+  const [queryClient] = React.useState(() => new QueryClient({
+    defaultOptions: {
+      queries: {
+        staleTime: 5 * 60 * 1000,
+        gcTime: 24 * 60 * 60 * 1000,
+        refetchOnMount: false,
+        refetchOnReconnect: true,
+        retry: 1,
+      },
+    },
+  }));
   const [trpcClient] = React.useState(() => createTRPCClient());
 
   if (!fontsLoaded) return null;
@@ -104,7 +131,9 @@ export default function RootLayout() {
               <MetadataProvider>
                 <SocialProvider>
                   <StatusBar style="light" />
-                  <FirstLaunchGate />
+                  <AppErrorBoundary>
+                    <FirstLaunchGate />
+                  </AppErrorBoundary>
                 </SocialProvider>
               </MetadataProvider>
             </AuthProvider>

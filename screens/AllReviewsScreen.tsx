@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import AppRefreshControl from '../components/AppRefreshControl';
 import { ActivityIndicator, FlatList, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,6 +8,7 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import EmptyState from '../components/EmptyState';
 import ApiErrorState from '../components/ApiErrorState';
+import FiveStarRating from '../components/FiveStarRating';
 import { ContentStackParamList } from '../navigation/types';
 import { fetchReviews, profileUrl } from '../lib/tmdb';
 import { TMDBReview } from '../types/tmdb';
@@ -97,7 +99,7 @@ export default function AllReviewsScreen() {
       ) : sortedReviews.length === 0 ? (
         <EmptyState icon="chatbox-ellipses-outline" title="No reviews found" message="TMDB has not published reviews for this title yet." />
       ) : (
-        <FlatList
+        <FlatList refreshControl={<AppRefreshControl onRefresh={load} />}
           data={sortedReviews}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
@@ -146,10 +148,10 @@ function ReviewCard({ review }: { review: TMDBReview }) {
         )}
         <View style={styles.authorBlock}>
           <Text style={styles.author} numberOfLines={1}>{review.author}</Text>
-          {!!review.authorUsername && <Text style={styles.username} numberOfLines={1}>@{review.authorUsername}</Text>}
+
         </View>
         {review.rating !== null && (
-          <View style={styles.rating}><Ionicons name="star" size={14} color={colors.gold} /><Text style={styles.ratingText}>{review.rating}/10</Text></View>
+          <FiveStarRating rating={review.rating} size={14} showValue />
         )}
       </View>
       <Text style={styles.body}>{review.content.trim()}</Text>
