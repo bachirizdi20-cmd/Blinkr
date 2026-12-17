@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ContentStackParamList } from './types';
 import DetailScreen from '../screens/DetailScreen';
 import DetailScreenErrorBoundary from '../components/DetailScreenErrorBoundary';
+import ScreenDiagnostics from '../components/ScreenDiagnostics';
 import BookDetailScreen from '../screens/BookDetailScreen';
 import AuthorBooksScreen from '../screens/AuthorBooksScreen';
 import ComicCreatorScreen from '../screens/ComicCreatorScreen';
@@ -30,12 +31,23 @@ import { colors } from '../lib/theme';
 
 const Stack = createNativeStackNavigator<ContentStackParamList>();
 
-function MovieOrSeriesDetailRoute() {
-  return <DetailScreenErrorBoundary><DetailScreen /></DetailScreenErrorBoundary>;
+function withScreenContainer(screenName: string, Screen: React.ComponentType<any>) {
+  return function ScreenContainer(props: any) {
+    return <ScreenDiagnostics screenName={screenName}><Screen {...props} /></ScreenDiagnostics>;
+  };
 }
 
-function BookDetailRoute() {
-  return <DetailScreenErrorBoundary><BookDetailScreen /></DetailScreenErrorBoundary>;
+const CategoryListRoute = withScreenContainer('CategoryList', CategoryListScreen);
+const SearchRoute = withScreenContainer('Search', SearchScreen);
+const CreateRoute = withScreenContainer('Create', CreateScreen);
+const SettingsRoute = withScreenContainer('Settings', SettingsScreen);
+
+function MovieOrSeriesDetailScreen() {
+  return <DetailScreenErrorBoundary><ScreenDiagnostics screenName="Detail"><DetailScreen /></ScreenDiagnostics></DetailScreenErrorBoundary>;
+}
+
+function BookDetailScreenRoute() {
+  return <DetailScreenErrorBoundary><ScreenDiagnostics screenName="BookDetail"><BookDetailScreen /></ScreenDiagnostics></DetailScreenErrorBoundary>;
 }
 
 const headerOptions = {
@@ -52,7 +64,7 @@ interface Props {
 
 export default function ContentStackNavigator({ initialRouteName, HomeComponent }: Props) {
   return (
-      <Stack.Navigator
+    <Stack.Navigator
         id={`${String(initialRouteName)}Stack`}
         initialRouteName={initialRouteName}
         screenOptions={{
@@ -68,21 +80,21 @@ export default function ContentStackNavigator({ initialRouteName, HomeComponent 
       <Stack.Screen name="ChatsMain" component={HomeComponent} options={{ headerShown: false }} />
       <Stack.Screen name="WatchlistMain" component={HomeComponent} options={{ headerShown: false }} />
       <Stack.Screen name="ProfileMain" component={HomeComponent} options={{ headerShown: false }} />
-      <Stack.Screen name="Detail" component={MovieOrSeriesDetailRoute} options={{ headerShown: false }} />
-      <Stack.Screen name="BookDetail" component={BookDetailRoute} options={{ headerShown: false }} />
+      <Stack.Screen name="Detail" component={MovieOrSeriesDetailScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="BookDetail" component={BookDetailScreenRoute} options={{ headerShown: false }} />
       <Stack.Screen name="AuthorBooks" component={AuthorBooksScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ComicCreator" component={ComicCreatorScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Season" component={SeasonScreen} options={{ title: '' }} />
       <Stack.Screen name="Person" component={PersonScreen} options={{ title: '' }} />
       <Stack.Screen name="HistoryPerson" component={HistoryPersonScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="CategoryList" component={CategoryListScreen} options={({ route }: any) => ({ title: route.params?.title ?? '' })} />
-      <Stack.Screen name="Search" component={SearchScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="CategoryList" component={CategoryListRoute} options={({ route }: any) => ({ title: route.params?.title ?? '' })} />
+      <Stack.Screen name="Search" component={SearchRoute} options={{ headerShown: false }} />
       <Stack.Screen name="Conversation" component={ConversationScreen} options={{ headerShown: false }} />
       <Stack.Screen name="People" component={PeopleScreen} options={{ headerShown: false }} />
       <Stack.Screen name="UserProfile" component={UserProfileScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="Settings" component={SettingsScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="CreateMain" component={CreateScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="Settings" component={SettingsRoute} options={{ headerShown: false }} />
+      <Stack.Screen name="CreateMain" component={CreateRoute} options={{ headerShown: false }} />
       <Stack.Screen name="Lists" component={ListsScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ListDetail" component={ListDetailScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Diary" component={DiaryScreen} options={{ headerShown: false }} />
@@ -104,6 +116,6 @@ export default function ContentStackNavigator({ initialRouteName, HomeComponent 
         component={AddToListScreen}
         options={{ headerShown: false, presentation: 'modal' }}
       />
-      </Stack.Navigator>
+    </Stack.Navigator>
   );
 }
