@@ -12,7 +12,6 @@ import NotificationsScreen from '../screens/NotificationsScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import DetailScreen from '../screens/DetailScreen';
 import BookDetailScreen from '../screens/BookDetailScreen';
-import ComicDetailScreen from '../screens/ComicDetailScreen';
 import { ContentStackParamList } from './types';
 import { trpc } from '../lib/trpc';
 import { useAuth } from '../hooks/use-auth';
@@ -123,7 +122,6 @@ export default function RootTabNavigator() {
       <RootStack.Screen name="Tabs" component={TabsNavigator} />
       <RootStack.Screen name="Detail" component={DetailScreen} />
       <RootStack.Screen name="BookDetail" component={BookDetailScreen} />
-      <RootStack.Screen name="ComicDetail" component={ComicDetailScreen} />
     </RootStack.Navigator>
   );
 }
