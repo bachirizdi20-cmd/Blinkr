@@ -17,7 +17,7 @@ type AuthMode = "login" | "register" | "forgot";
 type FieldName = "name" | "email" | "password" | "confirmPassword";
 type FieldErrors = Partial<Record<FieldName, string>>;
 
-type GoogleFailureStage = "popup" | "redirect" | "session";
+type GoogleFailureStage = "native" | "firebase" | "popup" | "redirect" | "session";
 
 let googleRedirectResultPromise: ReturnType<typeof getRedirectResult> | null = null;
 
@@ -48,9 +48,9 @@ function friendlyAuthError(error: unknown, stage?: GoogleFailureStage) {
   if (code === "auth/web-storage-unsupported" || code === "auth/operation-not-supported-in-this-environment") return "هذا المتصفح لا يسمح بإكمال تسجيل Google بهذه الطريقة. افتح Blinkr في Chrome أو Safari العادي.";
   if (code === "auth/popup-blocked") return "منع المتصفح نافذة Google. استخدم خيار التسجيل بصفحة كاملة أدناه أو افتح Blinkr في Chrome.";
   if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return "أُغلقت نافذة Google قبل إعادة نتيجة تسجيل الدخول. جرّب خيار التسجيل بصفحة كاملة أدناه.";
-  if (code === googleStatusCodes.DEVELOPER_ERROR) return "إعداد Google Android غير متطابق. تأكد من package name وبصمة SHA-1 ثم أعد تنزيل google-services.json.";
-  if (code === googleStatusCodes.PLAY_SERVICES_NOT_AVAILABLE) return "خدمات Google Play غير متاحة أو قديمة على هذا الجهاز.";
-  if (code === googleStatusCodes.SIGN_IN_CANCELLED) return "أُغلقت نافذة اختيار حساب Google قبل إكمال تسجيل الدخول.";
+  if (stage === "native" && code === googleStatusCodes.DEVELOPER_ERROR) return "تعذر إعداد تسجيل Google على Android. راجع اسم الحزمة وبصمة SHA-1 في Firebase وGoogle Cloud ثم أعد بناء التطبيق.";
+  if (stage === "native" && code === googleStatusCodes.PLAY_SERVICES_NOT_AVAILABLE) return "خدمات Google Play غير متاحة أو تحتاج إلى تحديث على هذا الجهاز.";
+  if (stage === "native" && code === googleStatusCodes.SIGN_IN_CANCELLED) return "أُغلقت نافذة اختيار حساب Google قبل إكمال تسجيل الدخول.";\n  if (stage === "native") return `تعذر الحصول على بيانات اعتماد Google من Android. رمز الخطأ: ${code || "غير متاح"}.`;\n  if (stage === "firebase" && code.startsWith("auth/")) return `اختير حساب Google، لكن Firebase لم يقبله. رمز الخطأ: ${code}`;
   if (stage === "session" && code === "auth/invalid-credential") return "تم اختيار حساب Google، لكن Firebase رفض بيانات الاعتماد. حدّث التطبيق وحاول اختيار الحساب مرة أخرى.";
   if (code === "auth/invalid-email") return "صيغة البريد الإلكتروني غير صحيحة.";
   if (code === "auth/weak-password") return "كلمة المرور ضعيفة؛ اختر كلمة مرور أقوى من 8 أحرف.";
@@ -179,20 +179,24 @@ export function AuthPanel({ onAuthenticated }: Props) {
     if (Platform.OS !== "web") {
       setIsSubmitting(true);
       setIsGoogleSubmitting(true);
+      let nativeStage: GoogleFailureStage = "native";
       try {
         const idToken = await signInWithGoogleNative();
         if (!idToken) {
           setError("أُغلقت نافذة اختيار حساب Google قبل إكمال تسجيل الدخول.");
           return;
         }
+        nativeStage = "firebase";
         const credential = GoogleAuthProvider.credential(idToken);
         const result = await signInWithCredential(firebaseAuth, credential);
+        nativeStage = "session";
         await completeFederatedSignIn(result.user);
       } catch (nativeGoogleError) {
-        console.warn("[Auth] Native Google sign-in failed", {
-          code: typeof nativeGoogleError === "object" && nativeGoogleError !== null && "code" in nativeGoogleError ? String(nativeGoogleError.code) : "unknown",
-        });
-        setError(friendlyAuthError(nativeGoogleError, "session"));
+        const code = typeof nativeGoogleError === "object" && nativeGoogleError !== null && "code" in nativeGoogleError
+          ? String(nativeGoogleError.code)
+          : "unknown";
+        console.warn("[Auth] Native Google sign-in failed", { stage: nativeStage, code });
+        setError(friendlyAuthError(nativeGoogleError, nativeStage));
       } finally {
         setIsSubmitting(false);
         setIsGoogleSubmitting(false);
@@ -356,7 +360,25 @@ export function AuthPanel({ onAuthenticated }: Props) {
 
 
 
-      {isRegister ? <>
+      {!isForgot ? <>
+        <View style={styles.socialDivider}>
+          <View style={styles.socialDividerLine} />
+          <Text style={styles.socialDividerText}>أو</Text>
+          <View style={styles.socialDividerLine} />
+        </View>
+        <View style={styles.socialButtons}>
+          <Pressable
+            onPress={handleGoogleSignIn}
+            disabled={busy}
+            style={({ pressed }) => [styles.socialButton, Platform.OS === "web" && styles.webGoogleButton, pressed && styles.pressed, busy && styles.disabled]}
+            accessibilityRole="button"
+            accessibilityLabel={isRegister ? "إنشاء حساب باستخدام Google" : "تسجيل الدخول باستخدام Google"}
+          >
+            {isGoogleSubmitting ? <ActivityIndicator size="small" color="#4285F4" /> : <GoogleGMark />}
+            <Text style={[styles.socialButtonText, Platform.OS === "web" && styles.webGoogleButtonText]}>{isGoogleSubmitting ? "جارٍ إكمال تسجيل Google…" : "المتابعة باستخدام Google"}</Text>
+          </Pressable>
+        </View>
+      </> : null}\n\n      {isRegister ? <>
         <Text style={styles.label}>الاسم</Text>
         <AuthTextInput
           ref={nameRef}
@@ -497,25 +519,7 @@ export function AuthPanel({ onAuthenticated }: Props) {
         {busy ? <ActivityIndicator color={colors.bg} /> : <Text style={styles.primaryText}>{submitLabel}</Text>}
       </Pressable>
 
-      {!isForgot ? <>
-        <View style={styles.socialDivider}>
-          <View style={styles.socialDividerLine} />
-          <Text style={styles.socialDividerText}>أو</Text>
-          <View style={styles.socialDividerLine} />
-        </View>
-        <View style={styles.socialButtons}>
-          <Pressable
-            onPress={handleGoogleSignIn}
-            disabled={busy}
-            style={({ pressed }) => [styles.socialButton, pressed && styles.pressed, busy && styles.disabled]}
-            accessibilityRole="button"
-            accessibilityLabel={isRegister ? "إنشاء حساب باستخدام Google" : "تسجيل الدخول باستخدام Google"}
-          >
-            {isGoogleSubmitting ? <ActivityIndicator size="small" color="#4285F4" /> : <GoogleGMark />}
-            <Text style={styles.socialButtonText}>{isGoogleSubmitting ? "جارٍ إكمال تسجيل Google…" : "المتابعة باستخدام Google"}</Text>
-          </Pressable>
-        </View>
-      </> : null}
+
 
       {isForgot ? <Pressable onPress={() => changeMode("login")} disabled={busy} style={styles.switch}><Text style={styles.switchText}>العودة إلى تسجيل الدخول</Text></Pressable> : null}
       <Pressable onPress={() => changeMode(isRegister ? "login" : "register")} disabled={busy} style={[styles.switch, styles.modeSwitch]}>
@@ -560,7 +564,7 @@ const styles = {
   passwordHint: { color: colors.textDim, fontSize: 12, lineHeight: 18, textAlign: "center" as const, marginTop: spacing.xs, writingDirection: "rtl" as const },
   socialButtons: { width: "100%" as const, marginTop: spacing.xs },
   socialButton: { width: "100%" as const, alignSelf: "center" as const, flexDirection: "row-reverse" as const, alignItems: "center" as const, justifyContent: "center" as const, gap: 10, minHeight: 56, paddingHorizontal: spacing.lg, borderWidth: 1, borderColor: colors.borderLight, borderRadius: radius.lg, backgroundColor: colors.surface, elevation: 0 },
-  socialButtonText: { color: colors.text, fontSize: fontSizes.md, fontWeight: "700" as const, lineHeight: 22, textAlign: "center" as const, writingDirection: "rtl" as const },
+  socialButtonText: { color: colors.text, fontSize: fontSizes.md, fontWeight: "700" as const, lineHeight: 22, textAlign: "center" as const, writingDirection: "rtl" as const },\n  webGoogleButton: { backgroundColor: "#FFFFFF", borderColor: "#DADCE0", borderWidth: 1, borderRadius: 10, minHeight: 52, elevation: 0, shadowOpacity: 0 },\n  webGoogleButtonText: { color: "#3C4043", fontSize: 15, fontWeight: "600" as const },
   futureSocialButton: { width: "100%" as const, alignSelf: "center" as const, flexDirection: "row-reverse" as const, alignItems: "center" as const, justifyContent: "center" as const, gap: 10, minHeight: 54, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.borderLight, borderRadius: radius.lg, backgroundColor: colors.surface, opacity: 0.78 },
   futureSocialButtonSpacing: { marginTop: spacing.sm },
   futureSocialButtonText: { color: colors.text, fontSize: fontSizes.sm, fontWeight: "700" as const, lineHeight: 22, textAlign: "center" as const, writingDirection: "rtl" as const },
