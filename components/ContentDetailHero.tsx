@@ -1,5 +1,5 @@
 import React, { ReactNode } from 'react';
-import { Image } from './AppImage';
+import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
