@@ -378,7 +378,9 @@ export function AuthPanel({ onAuthenticated }: Props) {
             <Text style={[styles.socialButtonText, Platform.OS === "web" && styles.webGoogleButtonText]}>{isGoogleSubmitting ? "جارٍ إكمال تسجيل Google…" : "المتابعة باستخدام Google"}</Text>
           </Pressable>
         </View>
-      </> : null}\n\n      {isRegister ? <>
+      </> : null}
+
+      {isRegister ? <>
         <Text style={styles.label}>الاسم</Text>
         <AuthTextInput
           ref={nameRef}
