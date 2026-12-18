@@ -1,9 +1,10 @@
 import React from 'react';
-import { View, FlatList, StyleSheet, ActivityIndicator, Dimensions } from 'react-native';
+import { View, FlatList, StyleSheet, Dimensions } from 'react-native';
 import SectionHeader from './SectionHeader';
 import PosterCard from './PosterCard';
 import { NormalizedItem } from '../types/tmdb';
-import { colors, spacing } from '../lib/theme';
+import { colors, spacing, radius } from '../lib/theme';
+import { Skeleton } from './Skeleton';
 
 const CARD_WIDTH = Math.max(76, (Dimensions.get('window').width - spacing.lg * 2 - spacing.md * 3) / 4);
 
@@ -22,7 +23,7 @@ export default function SectionRow({ title, subtitle, data, loading, onSeeAll, o
       <SectionHeader title={title} subtitle={subtitle} onSeeAll={onSeeAll} />
       {loading && data.length === 0 ? (
         <View style={styles.loadingRow}>
-          <ActivityIndicator color={colors.accent} />
+          {[0, 1, 2, 3].map((item) => <View key={item} style={{ width: CARD_WIDTH, gap: spacing.xs }}><Skeleton height={168} radiusValue={radius.md} /><Skeleton height={10} /><Skeleton width="58%" height={9} /></View>)}
         </View>
       ) : (
         <FlatList
@@ -46,5 +47,5 @@ const styles = StyleSheet.create({
   container: { marginBottom: spacing.lg },
   listContent: { paddingHorizontal: spacing.lg, gap: spacing.md },
   cardWrap: {},
-  loadingRow: { height: 168, alignItems: 'center', justifyContent: 'center' },
+  loadingRow: { flexDirection: 'row', gap: spacing.md, paddingHorizontal: spacing.lg },
 });
