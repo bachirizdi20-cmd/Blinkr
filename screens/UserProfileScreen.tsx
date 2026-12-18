@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
-import { PosterGridSkeleton, ProfileSkeleton, ReviewsSkeleton } from '../components/Skeleton';
+import { ProfileSkeleton, ReviewsSkeleton } from '../components/Skeleton';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -154,7 +154,7 @@ function RemoteUserProfile({
       <View style={styles.header}>
         <Pressable onPress={onBack} hitSlop={8} accessibilityLabel="رجوع"><Ionicons name="chevron-back" size={24} color={colors.text} /></Pressable>
         <Text style={styles.headerTitle}>الملف الشخصي</Text>
-        {!profile.isSelf ? <Pressable onPress={() => setMenuOpen((open) => !open)} hitSlop={8} accessibilityLabel="خيارات المستخدم"><Ionicons name="ellipsis-horizontal" size={22} color={colors.text} /></Pressable> : <View style={{ width: 24 }} />}
+        {!profile.isSelf ? <Pressable onPress={() => setMenuOpen((open) => !open)} hitSlop={8} accessibilityLabel="خيارات المستخدم"><Ionicons name="ellipsis-vertical" size={22} color={colors.text} /></Pressable> : <View style={{ width: 24 }} />}
       </View>
 
       {menuOpen && !profile.isSelf ? (
@@ -197,10 +197,6 @@ function RemoteUserProfile({
                   {profile.isFollowing ? 'تتابعه' : 'متابعة'}
                 </Text>
               </Pressable>
-              <Pressable style={[styles.actionButton, styles.secondaryButton]} onPress={() => void Share.share({ message: `تابع ${displayName} على Blinkr.` })} accessibilityRole="button" accessibilityLabel="مشاركة رابط الملف">
-                <Ionicons name="share-outline" size={16} color={colors.text} />
-                <Text style={[styles.actionText, styles.secondaryButtonText]}>مشاركة</Text>
-              </Pressable>
               <Pressable style={[styles.actionButton, styles.secondaryButton]} onPress={onMessage} accessibilityRole="button">
                 <Ionicons name="chatbubble-outline" size={16} color={colors.text} />
                 <Text style={[styles.actionText, styles.secondaryButtonText]}>الدردشة</Text>
@@ -211,14 +207,12 @@ function RemoteUserProfile({
 
         <ProfileBio bio={profile.bio} fallback="لم يضف هذا المستخدم نبذة شخصية بعد." />
 
-        <View style={styles.favoritesSection}>
-          <View style={styles.favoritesHeader}><Text style={styles.sectionTitle}>المفضلات</Text></View>
-          {publicLibraryQuery.isLoading ? <PosterGridSkeleton count={6} columns={3} /> : publicLibraryQuery.isError ? (
-            <View style={styles.inlineError}><Text style={styles.emptyText}>تعذر تحميل المفضلات.</Text><Pressable onPress={() => void publicLibraryQuery.refetch()}><Text style={styles.retryText}>إعادة المحاولة</Text></Pressable></View>
-          ) : favoriteItems.length ? (
+        {!publicLibraryQuery.isLoading && !publicLibraryQuery.isError && favoriteItems.length > 0 ? (
+          <View style={styles.favoritesSection}>
+            <View style={styles.favoritesHeader}><Text style={styles.sectionTitle}>المفضلات</Text></View>
             <ProfileFavoriteRail items={favoriteItems} onOpen={onOpenMedia} horizontalPadding={0} availableWidthPadding={spacing.lg} />
-          ) : null}
-        </View>
+          </View>
+        ) : null}
 
         <ProfileSectionTabs activeTab={activeTab} onChange={handleProfileTabChange} />
 
