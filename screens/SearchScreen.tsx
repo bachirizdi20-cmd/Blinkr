@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { ScreenSkeleton } from '../components/Skeleton';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import BookCard from '../components/BookCard';
@@ -188,7 +189,7 @@ export default function SearchScreen() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
         {visibleTabs.map((item) => <Pressable key={item.key} onPress={() => setTab(item.key)} style={[styles.tab, tab === item.key && styles.tabActive]}><Text style={[styles.tabText, tab === item.key && styles.tabTextActive]}>{item.label}</Text></Pressable>)}
       </ScrollView>
-      {!shouldSearch && !booksTrending ? <EmptyState icon="search-outline" title={mediaOnly ? 'ابحث عن فيلم أو مسلسل' : 'ابحث في Blinkr'} message={mediaOnly ? 'اكتب اسم الفيلم أو المسلسل الذي تريد إضافته إلى مفضلاتك.' : 'اعثر على الأشخاص والمراجعات والأفلام والمسلسلات والكتب.'} /> : isLoading ? <View style={styles.center}><ActivityIndicator color={colors.accent} size="large" /><Text style={styles.loadingText}>{booksTrending ? 'جارٍ تحميل الكتب الرائجة…' : 'جارٍ البحث…'}</Text></View> : fatalSearchError ? <ApiErrorState message="تعذر إكمال تحميل الكتب الآن. تحقق من الاتصال ثم أعد المحاولة." onRetry={retrySearch} /> : (
+      {!shouldSearch && !booksTrending ? <EmptyState icon="search-outline" title={mediaOnly ? 'ابحث عن فيلم أو مسلسل' : 'ابحث في Blinkr'} message={mediaOnly ? 'اكتب اسم الفيلم أو المسلسل الذي تريد إضافته إلى مفضلاتك.' : 'اعثر على الأشخاص والمراجعات والأفلام والمسلسلات والكتب.'} /> : isLoading ? <ScreenSkeleton /> : fatalSearchError ? <ApiErrorState message="تعذر إكمال تحميل الكتب الآن. تحقق من الاتصال ثم أعد المحاولة." onRetry={retrySearch} /> : (
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           {tab === 'all' && allHasError ? <View style={styles.partialError}><Text style={styles.partialErrorText}>تعذر تحميل بعض النتائج. يمكنك مراجعة النتائج المتاحة أو إعادة المحاولة.</Text><Pressable onPress={retrySearch} accessibilityRole="button"><Text style={styles.partialRetry}>إعادة المحاولة</Text></Pressable></View> : null}
           {(tab === 'all' || tab === 'people') && people.length > 0 ? <Section title="الأشخاص" action={() => setTab('people')}><View>{people.slice(0, tab === 'people' ? 50 : 5).map((person: any) => <Pressable key={person.id} style={styles.personRow} onPress={() => navigation.navigate('UserProfile', { userId: String(person.id) })}><UserAvatar name={person.name || person.username} color={colors.accent} size={42} /><View style={styles.resultCopy}><Text style={styles.resultTitle}>{person.name || person.username}</Text><Text style={styles.resultMeta}>@{person.username}</Text>{person.bio ? <Text style={styles.resultSub} numberOfLines={1}>{person.bio}</Text> : null}</View><Ionicons name="chevron-forward" size={18} color={colors.textFaint} /></Pressable>)}</View></Section> : null}
