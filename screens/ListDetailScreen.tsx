@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, View, Text, StyleSheet, FlatList, Pressable, TextInput, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, FlatList, Pressable, TextInput, Dimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Skeleton } from '../components/Skeleton';
 import Ionicons from '@expo/vector-icons/Ionicons';
