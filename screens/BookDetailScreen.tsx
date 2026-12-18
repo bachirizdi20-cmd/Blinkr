@@ -30,6 +30,8 @@ export default function BookDetailScreen() {
   const detailQuery = trpc.books.detail.useQuery({ workId }, { retry: 1 });
   const statusQuery = trpc.library.getStatus.useQuery({ mediaType: 'book', mediaId: workId, mediaSource }, { enabled: Boolean(user), retry: false });
   const myReviewQuery = trpc.reviews.getMine.useQuery({ mediaType: 'book', mediaId: workId, mediaSource }, { enabled: Boolean(user), retry: false });
+  const accountQuery = trpc.account.me.useQuery(undefined, { enabled: Boolean(user), retry: false });
+  const syncLibraryMutation = trpc.account.sync.useMutation();
   const setStatusMutation = trpc.library.setStatus.useMutation();
   const removeStatusMutation = trpc.library.removeStatus.useMutation();
 
@@ -47,6 +49,35 @@ export default function BookDetailScreen() {
   const rating = lib.getLatestRating('book', workId) ?? myReviewQuery.data?.rating ?? 0;
   const mediaRef = { mediaType: 'book' as const, mediaId: workId, title: book.title, posterPath: book.coverUrl, date: book.firstPublishYear ? String(book.firstPublishYear) : undefined };
   const statusBusy = setStatusMutation.isPending || removeStatusMutation.isPending || (Boolean(user) && statusQuery.isLoading);
+
+  const favoriteSlots = Array.from({ length: 5 }, (_, index) => lib.profile.favorites?.[index] ?? null);
+  const alreadyFavorite = favoriteSlots.some((item) => item?.mediaType === mediaRef.mediaType && item.mediaId === mediaRef.mediaId);
+  const hasFavoriteSlot = favoriteSlots.some((item) => item === null);
+  const handleAddFavorite = async () => {
+    if (alreadyFavorite) return;
+    const nextFavorites = [...favoriteSlots];
+    const emptyIndex = nextFavorites.findIndex((item) => item === null);
+    if (emptyIndex < 0) return;
+    nextFavorites[emptyIndex] = mediaRef;
+    const updatedProfile = { ...lib.profile, favorites: nextFavorites };
+    lib.updateProfile({ favorites: nextFavorites });
+    if (user) {
+      try {
+        const libraryJson = JSON.stringify({
+          watchlist: lib.watchlist,
+          likes: lib.likes,
+          diary: lib.diary,
+          lists: lib.lists,
+          profile: updatedProfile,
+          episodeWatched: lib.episodeWatched,
+        });
+        await syncLibraryMutation.mutateAsync({ libraryJson, socialJson: accountQuery.data?.data?.socialJson ?? '{}' });
+        await accountQuery.refetch();
+      } catch {
+        Alert.alert('حُفظ المفضل محليًا', 'تعذرت مزامنته مع الحساب الآن. حاول المزامنة لاحقًا.');
+      }
+    }
+  };
 
   const requireSignIn = () => {
     Alert.alert('يلزم تسجيل الدخول', 'سجّل الدخول لحفظ حالة القراءة ومزامنتها مع حسابك.', [{ text: 'حسنًا' }]);
@@ -144,6 +175,7 @@ export default function BookDetailScreen() {
           onReview={openReview}
           onToggleList={() => void handleWatchlistToggle()}
           onToggleCompleted={() => void handleReadToggle()}
+          onAddFavorite={hasFavoriteSlot && !alreadyFavorite ? () => void handleAddFavorite() : undefined}
           rating={rating}
           onRatingChange={(value) => lib.setQuickRating(mediaRef, value)}
         />
