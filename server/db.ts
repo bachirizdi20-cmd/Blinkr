@@ -525,11 +525,16 @@ export async function getPublicUserLibrary(viewerId: number, targetUserId: numbe
     }];
   }) : [];
 
+  const profileValue = library.profile && typeof library.profile === "object" ? library.profile as Record<string, unknown> : {};
+  const favorites = publicMediaItems(Array.isArray(profileValue.favorites) ? profileValue.favorites : [], 5)
+    .filter((item) => item.mediaType === "book" || item.mediaType === "movie" || item.mediaType === "tv");
+
   return {
     likes: publicMediaItems(byTimestamp(likesValue, "likedAt"), 30),
     watchlist: publicMediaItems(byTimestamp(watchlistValue, "addedAt"), 50),
     diary,
     lists,
+    profile: { favorites },
   };
 }
 
