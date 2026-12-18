@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
-import { PosterGridSkeleton, ReviewsSkeleton, ScreenSkeleton } from '../components/Skeleton';
+import { PosterGridSkeleton, ProfileSkeleton, ReviewsSkeleton } from '../components/Skeleton';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -131,7 +131,7 @@ function RemoteUserProfile({
   };
 
   if (profileQuery.isLoading) {
-    return <ProfileState onBack={onBack}><ScreenSkeleton /></ProfileState>;
+    return <ProfileState onBack={onBack}><ProfileSkeleton /></ProfileState>;
   }
 
   if (profileQuery.isError) {
