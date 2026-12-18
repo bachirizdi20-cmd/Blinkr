@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { Image } from 'expo-image';
+import CompleteImage from './CompleteImage';
 import { colors } from '../lib/theme';
 import { resolveMediaUrl } from '../lib/media-url';
 
@@ -36,7 +36,7 @@ export default function UserAvatar({ name, color, size = 48, ring = false, image
       ]}
     >
       {resolveMediaUrl(imageUrl) ? (
-        <Image source={{ uri: resolveMediaUrl(imageUrl) }} style={StyleSheet.absoluteFillObject} contentFit="cover" />
+        <CompleteImage source={{ uri: resolveMediaUrl(imageUrl) }} style={StyleSheet.absoluteFillObject} contentFit="cover" />
       ) : (
         <Text style={[styles.text, { fontSize: size * 0.36 }]}>{initials}</Text>
       )}
