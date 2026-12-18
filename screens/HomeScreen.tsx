@@ -437,7 +437,7 @@ function FeedReviewCard({
         </Pressable>
       </View>
       {commentOpen && (
-        <View style={styles.commentList}>
+        <View style={{ marginTop: spacing.sm, gap: spacing.xs }}>
           {commentsQuery.isLoading ? (
             <Text style={styles.commentBody}>جارٍ تحميل التعليقات…</Text>
           ) : (commentsQuery.data ?? []).map((item: any) => {
