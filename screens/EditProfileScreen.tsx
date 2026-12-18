@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Dimensions, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
@@ -11,6 +11,7 @@ import { useAuth } from '../hooks/use-auth';
 import { ContentStackParamList } from '../navigation/types';
 import { useLibrary, MediaRef } from '../context/LibraryContext';
 import { ProfileFavoriteSlots } from '../components/ProfileFavoriteSlots';
+import { PosterGridSkeleton } from '../components/Skeleton';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
 import { trpc } from '../lib/trpc';
 import { isStoredMediaUrl, resolveMediaUrl } from '../lib/media-url';
@@ -347,39 +348,40 @@ export default function EditProfileScreen() {
               cursorColor={colors.accent}
             />
           </View>
-          {searchText.trim().length < 2 ? (
-            <View style={styles.searchHint}><Ionicons name="search-outline" size={25} color={colors.textFaint} /><Text style={styles.searchHintText}>اكتب اسم العمل للبحث</Text></View>
-          ) : searchLoading ? (
-            <View style={styles.searchHint}><ActivityIndicator color={colors.accent} size="large" /><Text style={styles.searchHintText}>جارٍ البحث…</Text></View>
-          ) : searchError ? (
-            <View style={styles.searchHint}><Text style={styles.searchHintText}>تعذر تحميل النتائج. تحقق من اتصالك وحاول مجددًا.</Text><Pressable onPress={() => { void booksSearchQuery.refetch(); void tmdbSearchQuery.refetch(); }}><Text style={styles.retryText}>إعادة المحاولة</Text></Pressable></View>
-          ) : searchResults.length === 0 ? (
-            <View style={styles.searchHint}><Text style={styles.searchHintText}>لا توجد نتائج مطابقة.</Text></View>
+          {searchText.trim().length < 2 ? null : searchLoading ? (
+            <PosterGridSkeleton count={12} columns={3} />
+          ) : searchError && searchResults.length === 0 ? (
+            <View style={styles.searchHint}>
+              <Text style={styles.searchHintText}>تعذر تحميل النتائج. تحقق من اتصالك وحاول مجددًا.</Text>
+              <Pressable onPress={() => { void booksSearchQuery.refetch(); void tmdbSearchQuery.refetch(); }}>
+                <Text style={styles.retryText}>إعادة المحاولة</Text>
+              </Pressable>
+            </View>
           ) : (
-            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.resultsContent}>
-              {searchGroups.map((group) => (
-                <View key={group.type} style={styles.resultGroup}>
-                  <Text style={styles.searchCategoryText}>{group.label}</Text>
-                  {group.items.map((item) => {
-                    const poster = catalogPosterUrl(item.mediaType, item.posterPath, 'w200');
-                    const alreadySelected = favorites.some((favorite, index) => index !== searchSlot && favorite?.mediaType === item.mediaType && favorite.mediaId === item.mediaId);
-                    return (
-                      <Pressable
-                        key={`${item.mediaType}-${item.mediaId}`}
-                        onPress={() => selectFavorite(item)}
-                        disabled={alreadySelected}
-                        style={({ pressed }) => [styles.resultRow, alreadySelected && styles.resultDisabled, pressed && styles.resultPressed]}
-                      >
-                        {poster ? <Image source={{ uri: poster }} style={styles.resultPoster} contentFit="cover" /> : <View style={[styles.resultPoster, styles.resultPosterFallback]}><Ionicons name="image-outline" color={colors.textFaint} size={22} /></View>}
-                        <View style={styles.resultInfo}>
-                          <Text style={styles.resultTitle} numberOfLines={2}>{item.title}</Text>
-                        </View>
-                        {alreadySelected ? <Ionicons name="checkmark-circle" size={20} color={colors.accent} /> : <Ionicons name="plus" size={20} color={colors.accent} />}
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              ))}            </ScrollView>
+            <FlatList
+              data={searchResults}
+              numColumns={3}
+              keyExtractor={(item) => `${item.mediaType}-${item.mediaId}`}
+              contentContainerStyle={styles.favoriteSearchGrid}
+              columnWrapperStyle={styles.favoriteSearchRow}
+              keyboardShouldPersistTaps="handled"
+              ListEmptyComponent={!searchLoading ? <View style={styles.searchHint}><Text style={styles.searchHintText}>لا توجد نتائج مطابقة.</Text></View> : null}
+              renderItem={({ item }) => {
+                const poster = catalogPosterUrl(item.mediaType, item.posterPath, 'w342');
+                const alreadySelected = favorites.some((favorite, index) => index !== searchSlot && favorite?.mediaType === item.mediaType && favorite.mediaId === item.mediaId);
+                return (
+                  <Pressable
+                    onPress={() => selectFavorite(item)}
+                    disabled={alreadySelected}
+                    style={({ pressed }) => [styles.favoriteSearchCard, alreadySelected && styles.resultDisabled, pressed && styles.resultPressed]}
+                  >
+                    {poster ? <Image source={{ uri: poster }} style={styles.favoriteSearchPoster} contentFit="cover" /> : <View style={[styles.favoriteSearchPoster, styles.resultPosterFallback]}><Ionicons name="image-outline" color={colors.textFaint} size={22} /></View>}
+                    <Text style={styles.favoriteSearchTitle} numberOfLines={2}>{item.title}</Text>
+                    {alreadySelected ? <View style={styles.favoriteSelectedBadge}><Ionicons name="checkmark-circle" size={17} color={colors.accent} /></View> : null}
+                  </Pressable>
+                );
+              }}
+            />
           )}
         </SafeAreaView>
       </Modal>
@@ -414,16 +416,17 @@ const styles = StyleSheet.create({
   searchSafe: { flex: 1, backgroundColor: colors.bg },
   searchHeader: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border },
   searchHeaderTitle: { color: colors.text, fontSize: fontSizes.lg, fontWeight: '800' },
-  searchBar: { marginHorizontal: spacing.lg, marginTop: spacing.lg, marginBottom: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: spacing.md },
-  searchInput: { minHeight: 48, color: colors.text, fontSize: fontSizes.md, textAlign: 'right', writingDirection: 'rtl' },
-  searchCategory: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
-  searchCategoryText: { color: colors.accent, fontSize: fontSizes.sm, fontWeight: '800', textAlign: 'right' },
+  searchBar: { flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.sm, marginHorizontal: spacing.lg, marginTop: spacing.lg, marginBottom: spacing.md, minHeight: 48, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: spacing.md },
+  searchInput: { flex: 1, minHeight: 48, color: colors.text, fontSize: fontSizes.md, textAlign: 'right', writingDirection: 'rtl' },
+  favoriteSearchGrid: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
+  favoriteSearchRow: { gap: spacing.sm, marginBottom: spacing.sm },
+  favoriteSearchCard: { flex: 1, maxWidth: '32%', overflow: 'hidden', backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, position: 'relative' },
+  favoriteSearchPoster: { width: '100%', aspectRatio: 0.68, backgroundColor: colors.surfaceHigh },
+  favoriteSearchTitle: { color: colors.text, fontSize: 11, lineHeight: 14, fontWeight: '800', textAlign: 'right', padding: spacing.xs, minHeight: 34 },
+  favoriteSelectedBadge: { position: 'absolute', top: spacing.xs, right: spacing.xs, backgroundColor: colors.bg, borderRadius: 12, padding: 2 },
   searchHint: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl },
   searchHintText: { color: colors.textDim, fontSize: fontSizes.sm, textAlign: 'center' },
   retryText: { color: colors.accent, fontSize: fontSizes.sm, fontWeight: '800' },
-  resultsContent: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.lg },
-  resultGroup: { gap: spacing.sm },
-  resultRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.md, minHeight: 100, padding: spacing.sm, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
   resultDisabled: { opacity: 0.45 },
   resultPressed: { opacity: 0.75, transform: [{ scale: 0.99 }] },
   resultPoster: { width: 54, height: 78, borderRadius: radius.sm, backgroundColor: colors.surfaceHigh },
