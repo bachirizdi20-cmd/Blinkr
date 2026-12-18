@@ -11,9 +11,9 @@ type Props = {
 };
 
 export default function GeneralErrorState({
-  title = "Something went wrong",
-  message = "We couldn't load this right now. Check your connection and try again.",
-  retryLabel = "Try again",
+  title = "تعذر تحميل المحتوى",
+  message = "تعذر تحميل المحتوى الآن. تحقق من اتصالك وحاول مجدداً.",
+  retryLabel = "إعادة المحاولة",
   onRetry,
 }: Props) {
   return (
