@@ -18,6 +18,9 @@ interface Props {
 }
 
 export default function SectionRow({ title, subtitle, data, loading, onSeeAll, onItemPress }: Props) {
+  // Never leave an empty section shell after a feed has failed or returned no items.
+  if (!loading && data.length === 0) return null;
+
   return (
     <View style={styles.container}>
       <SectionHeader title={title} subtitle={subtitle} onSeeAll={onSeeAll} />
