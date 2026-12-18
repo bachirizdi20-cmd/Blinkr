@@ -26,7 +26,7 @@ interface Props {
 }
 
 
-export default function PosterCard({ item, onPress, width, showRating = true, uniform = false, showMetadata = true }: Props) {
+export default function PosterCard({ item, onPress, width, uniform = false, showMetadata = true }: Props) {
   const cardWidth = width ?? 108;
   const uri = catalogPosterUrl(item.mediaType, item.posterPath, 'w342');
   const year = item.date ? item.date.slice(0, 4) : '';
