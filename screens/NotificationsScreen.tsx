@@ -17,7 +17,7 @@ import GeneralErrorState from '../components/GeneralErrorState';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
-type FilterMode = NotificationFilter;
+type FilterMode = 'all' | 'unread';
 type NotificationItem = {
   id: number;
   userId: number;
@@ -39,10 +39,7 @@ type NotificationItem = {
 
 const FILTERS: { key: FilterMode; label: string }[] = [
   { key: 'all', label: 'الكل' },
-  { key: 'likes', label: 'الإعجابات' },
-  { key: 'comments', label: 'التعليقات' },
-  { key: 'follows', label: 'المتابعات' },
-  { key: 'messages', label: 'الرسائل' },
+  { key: 'unread', label: 'غير المقروءة' },
 ];
 
 function actorLabel(item: NotificationItem) {
@@ -86,7 +83,16 @@ export default function NotificationsScreen() {
   const markOneRead = trpc.social.markNotificationRead.useMutation({ onSuccess: () => query.refetch() });
   const followingQuery = trpc.social.following.useQuery(undefined, { enabled: Boolean(user) });
   const followBackMutation = trpc.social.toggleFollow.useMutation({ onSuccess: () => followingQuery.refetch() });
-  const unreadCount = query.data?.filter((item) => !item.readAt).length ?? 0;
+  const uniqueNotifications = useMemo(() => {
+    const seen = new Set<string>();
+    return (query.data ?? []).filter((item) => {
+      const key = [item.kind, item.actorId ?? 'unknown', item.reviewId ?? 'none', item.conversationId ?? 'none'].join(':');
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [query.data]);
+  const unreadCount = uniqueNotifications.filter((item) => !item.readAt).length;
   const previousCount = useRef<number | null>(null);
   const [newNotificationId, setNewNotificationId] = useState<number | null>(null);
   const [filterMode, setFilterMode] = useState<FilterMode>('all');
@@ -94,9 +100,9 @@ export default function NotificationsScreen() {
   const bellProgress = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    const currentCount = query.data?.length ?? 0;
-    if (previousCount.current !== null && currentCount > previousCount.current && query.data?.[0]) {
-      setNewNotificationId(query.data[0].id);
+    const currentCount = uniqueNotifications.length;
+    if (previousCount.current !== null && currentCount > previousCount.current && uniqueNotifications[0]) {
+      setNewNotificationId(uniqueNotifications[0].id);
       arrivalProgress.setValue(0);
       bellProgress.setValue(0.72);
       Animated.parallel([
@@ -108,9 +114,9 @@ export default function NotificationsScreen() {
       ]).start();
     }
     previousCount.current = currentCount;
-  }, [query.data, arrivalProgress, bellProgress]);
+  }, [uniqueNotifications, arrivalProgress, bellProgress]);
 
-  const filteredNotifications = useMemo(() => (query.data ?? []).filter((item) => matchesNotificationFilter(item.kind, filterMode)), [filterMode, query.data]);
+  const filteredNotifications = useMemo(() => uniqueNotifications.filter((item) => filterMode === 'all' || !item.readAt), [filterMode, uniqueNotifications]);
 
   const handleNotificationPress = (item: NotificationItem) => {
     if (!item.readAt) markOneRead.mutate({ notificationId: item.id });
@@ -141,8 +147,8 @@ export default function NotificationsScreen() {
         contentContainerStyle={filteredNotifications.length === 0 ? styles.emptyList : styles.list}
         ListHeaderComponent={<>
           <View style={styles.header}>
-            <View style={styles.headingBlock}><Text style={styles.title}>الإشعارات</Text><Text style={styles.subtitle}>آخر تفاعلات مجتمع Blinkr</Text></View>
-            <View style={styles.headerActions}><Pressable onPress={() => markRead.mutate()} disabled={markRead.isPending || unreadCount === 0} style={({ pressed }) => [styles.markAllButton, (pressed || unreadCount === 0) && styles.mutedAction]}><Text style={styles.markAll}>{markRead.isPending ? 'جارٍ التحديث…' : 'تحديد الكل كمقروء'}</Text></Pressable><Animated.View style={{ transform: [{ scale: bellProgress }] }}><Pressable onPress={showSettings} style={({ pressed }) => [styles.settingsButton, pressed && styles.pressed]} accessibilityLabel="إعدادات الإشعارات"><Ionicons name="settings-outline" size={24} color={colors.text} /></Pressable></Animated.View></View>
+            <View style={styles.headingBlock}><Text style={styles.title}>الإشعارات</Text></View>
+            <View style={styles.headerActions}><Pressable onPress={() => markRead.mutate()} disabled={markRead.isPending || unreadCount === 0} style={({ pressed }) => [styles.iconAction, (pressed || unreadCount === 0) && styles.mutedAction]} accessibilityLabel="تحديد الكل كمقروء"><Ionicons name="checkmark-done-outline" size={22} color={colors.accent} /></Pressable><Animated.View style={{ transform: [{ scale: bellProgress }] }}><Pressable onPress={showSettings} style={({ pressed }) => [styles.settingsButton, pressed && styles.pressed]} accessibilityLabel="إعدادات الإشعارات"><Ionicons name="settings-outline" size={22} color={colors.text} /></Pressable></Animated.View></View>
           </View>
           <View style={styles.filters}>{FILTERS.map((filter) => <Pressable key={filter.key} onPress={() => setFilterMode(filter.key)} style={({ pressed }) => [styles.filterChip, filterMode === filter.key && styles.filterChipActive, pressed && styles.pressed]}><Text style={[styles.filterText, filterMode === filter.key && styles.filterTextActive]}>{filter.label}</Text></Pressable>)}</View>
         </>}
@@ -175,16 +181,14 @@ const styles = StyleSheet.create({
   loader: { flex: 1 },
   list: { paddingHorizontal: 16, paddingBottom: 20 },
   emptyList: { flexGrow: 1, paddingHorizontal: 16 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', paddingTop: 4, paddingBottom: 14 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 8, paddingBottom: 16 },
   headingBlock: { flex: 1 },
-  title: { color: '#F7F9FB', fontSize: 30, lineHeight: 35, fontWeight: '900', letterSpacing: -0.7 },
-  subtitle: { color: '#8D99A8', fontSize: 14, lineHeight: 19, marginTop: 2 },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 8 },
-  markAllButton: { paddingTop: 11, paddingBottom: 10 },
-  markAll: { color: colors.accent, fontSize: 13, fontWeight: '800' },
+  title: { color: '#F7F9FB', fontSize: 28, lineHeight: 34, fontWeight: '900', letterSpacing: -0.6 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 12, marginLeft: 8 },
+  iconAction: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
   mutedAction: { opacity: 0.45 },
   settingsButton: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
-  filters: { flexDirection: 'row', gap: 8, paddingBottom: 16 },
+  filters: { flexDirection: 'row', gap: 8, paddingBottom: 14 },
   requestsSection: { backgroundColor: '#0C1219', borderWidth: 1, borderColor: '#1F806F', borderRadius: 16, padding: 12, marginBottom: 14 },
   requestsTitle: { color: '#F7F9FB', fontSize: 15, fontWeight: '900', marginBottom: 10 },
   requestRow: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 7 },
@@ -198,24 +202,24 @@ const styles = StyleSheet.create({
   acceptText: { color: '#03110E', fontSize: 11, fontWeight: '900' },
   rejectButton: { borderWidth: 1, borderColor: '#44515E', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 6 },
   rejectText: { color: colors.textDim, fontSize: 11, fontWeight: '800' },
-  filterChip: { minHeight: 40, paddingHorizontal: 15, borderRadius: 22, backgroundColor: '#101720', borderWidth: 1, borderColor: '#1D2935', alignItems: 'center', justifyContent: 'center' },
-  filterChipActive: { backgroundColor: '#14D5AA', borderColor: '#14D5AA' },
-  filterText: { color: '#A8B1BE', fontSize: 14, fontWeight: '800' },
-  filterTextActive: { color: '#03110E' },
+  filterChip: { minHeight: 34, paddingHorizontal: 14, borderRadius: 18, backgroundColor: '#111613', borderWidth: 1, borderColor: '#252D28', alignItems: 'center', justifyContent: 'center' },
+  filterChipActive: { backgroundColor: '#B8F5C8', borderColor: '#B8F5C8' },
+  filterText: { color: '#A8B1AA', fontSize: 13, fontWeight: '700' },
+  filterTextActive: { color: '#07130B' },
   dayLabel: { color: '#F2F5F8', fontSize: 15, fontWeight: '800', marginBottom: 8, marginTop: 2 },
-  row: { minHeight: 88, flexDirection: 'row', alignItems: 'center', backgroundColor: '#0C1219', borderWidth: 1, borderColor: '#17232E', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 4 },
-  unread: { borderColor: '#1F806F' },
+  row: { minHeight: 82, flexDirection: 'row', alignItems: 'center', backgroundColor: 'transparent', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#252C28', paddingHorizontal: 2, paddingVertical: 10 },
+  unread: { backgroundColor: 'rgba(184, 245, 200, 0.035)' },
   rowMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 11 },
-  avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.surfaceHigh },
-  avatarPlaceholder: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: '#26303B', borderWidth: 1, borderColor: '#465464' },
+  avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.surfaceHigh },
+  avatarPlaceholder: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: '#19211C', borderWidth: 1, borderColor: '#303B33' },
   copy: { flex: 1, minWidth: 0 },
-  message: { color: '#B5BFCC', fontSize: 14, lineHeight: 19 },
-  actor: { color: '#F7F9FB', fontWeight: '900' },
-  detail: { color: '#B5BFCC', fontSize: 14, lineHeight: 19, marginTop: 1 },
-  time: { color: '#8B96A4', fontSize: 12, marginTop: 2 },
+  message: { color: '#C5CDC7', fontSize: 14, lineHeight: 19 },
+  actor: { color: '#F7F9FB', fontWeight: '800' },
+  detail: { color: '#A4AEA6', fontSize: 13, lineHeight: 18, marginTop: 1 },
+  time: { color: '#7F8982', fontSize: 11, marginTop: 3 },
   trailing: { alignItems: 'flex-end', justifyContent: 'center', gap: 7, marginLeft: 6 },
-  poster: { width: 46, height: 64, borderRadius: 5, backgroundColor: colors.surfaceHigh, borderWidth: 1, borderColor: '#2C3946' },
-  posterPlaceholder: { width: 46, height: 64, borderRadius: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: '#111A24', borderWidth: 1, borderColor: '#2C3946' },
+  poster: { width: 42, height: 58, borderRadius: 5, backgroundColor: colors.surfaceHigh, borderWidth: 1, borderColor: '#303B33' },
+  posterPlaceholder: { width: 42, height: 58, borderRadius: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: '#111713', borderWidth: 1, borderColor: '#303B33' },
   unreadDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.accent },
   followButton: { minWidth: 98, minHeight: 38, paddingHorizontal: 10, borderRadius: 9, borderWidth: 1.5, borderColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   followingButton: { borderColor: '#44515E', backgroundColor: '#151D26' },
