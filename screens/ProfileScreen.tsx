@@ -50,6 +50,19 @@ export default function ProfileScreen() {
 
   useEffect(() => {
     if (!user || !lib.loaded || accountQuery.isLoading || accountQuery.isError) return;
+    const remoteLibraryJson = accountQuery.data?.data?.libraryJson;
+    if ((!lib.profile.favorites || lib.profile.favorites.length === 0) && remoteLibraryJson) {
+      try {
+        const remoteLibrary = JSON.parse(remoteLibraryJson);
+        const remoteFavorites = remoteLibrary?.profile?.favorites;
+        if (Array.isArray(remoteFavorites) && remoteFavorites.length > 0) {
+          lib.updateProfile({ favorites: remoteFavorites });
+          return;
+        }
+      } catch {
+        // Preserve local library state if an older server payload is malformed.
+      }
+    }
     const libraryJson = JSON.stringify({
       watchlist: lib.watchlist,
       likes: lib.likes,
