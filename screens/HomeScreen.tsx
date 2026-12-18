@@ -11,6 +11,7 @@ import {
   TextInput,
 } from 'react-native';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Animated, { FadeInDown, FadeOutUp } from 'react-native-reanimated';
@@ -21,9 +22,11 @@ import BookCard from '../components/BookCard';
 import ApiErrorState from '../components/ApiErrorState';
 import { ContentStackParamList } from '../navigation/types';
 import {
+  fetchTrendingAll,
   fetchMovieList,
   fetchTVList,
   fetchAnime,
+  backdropUrl,
 } from '../lib/tmdb';
 import { NormalizedItem, ReviewMediaType } from '../types/tmdb';
 import { catalogPosterUrl, openCatalogItem } from '../lib/catalog-navigation';
@@ -50,10 +53,9 @@ interface SectionData {
 export default function HomeScreen() {
   const navigation = useNavigation<Nav>();
   const { user } = useAuth();
-  const notificationsQuery = trpc.social.notifications.useQuery(undefined, { enabled: Boolean(user) });
   const hardcoverTrendingQuery = trpc.books.trending.useQuery({ limit: 100 }, { retry: 1 });
-  const unreadNotifications = (notificationsQuery.data ?? []).filter((item) => !item.readAt).length;
   const [refreshing, setRefreshing] = useState(false);
+  const [trending, setTrending] = useState<NormalizedItem[]>([]);
   const [moviePopular, setMoviePopular] = useState<NormalizedItem[]>([]);
   const [tvPopular, setTvPopular] = useState<NormalizedItem[]>([]);
   const [animeTv, setAnimeTv] = useState<NormalizedItem[]>([]);
@@ -66,13 +68,14 @@ export default function HomeScreen() {
     setError(null);
     try {
       const results = await Promise.allSettled([
+        fetchTrendingAll(1),
         fetchMovieList('popular', 1),
         fetchAnime('movie', 1),
         fetchTVList('popular', 1),
         fetchAnime('tv', 1),
       ]);
       const setters: ((items: NormalizedItem[]) => void)[] = [
-        setMoviePopular, setAnimeMovie, setTvPopular, setAnimeTv,
+        setTrending, setMoviePopular, setAnimeMovie, setTvPopular, setAnimeTv,
       ];
       const failures: unknown[] = [];
       results.forEach((result, index) => {
@@ -103,6 +106,8 @@ export default function HomeScreen() {
     navigation.navigate('Detail', { mediaType: item.mediaType, id: item.id });
   };
 
+  const hero = trending[0];
+
   const sections: SectionData[] = useMemo(
     () => [
       {
@@ -132,18 +137,35 @@ export default function HomeScreen() {
         <View style={styles.header}>
           <View>
             <Text style={styles.brand}>Blinkr</Text>
-            <Text style={styles.tagline}>تابع كل قصة تشاهدها</Text>
           </View>
           <View style={styles.headerActions}>
-            <Pressable style={styles.searchBtn} onPress={() => navigation.navigate('Notifications')} accessibilityRole="button" accessibilityLabel="الإشعارات">
-              <Ionicons name="notifications-outline" size={20} color={colors.text} />
-              {unreadNotifications > 0 ? <View style={styles.notificationDot}><Text style={styles.notificationCount}>{unreadNotifications > 9 ? '9+' : unreadNotifications}</Text></View> : null}
-            </Pressable>
             <Pressable style={styles.searchBtn} onPress={() => navigation.navigate('Search')} accessibilityRole="button" accessibilityLabel="البحث">
               <Ionicons name="search" size={20} color={colors.text} />
             </Pressable>
           </View>
         </View>
+
+        {hero && (
+          <Pressable style={styles.hero} onPress={() => openDetail(hero)} accessibilityRole="button" accessibilityLabel={`Trending today: ${hero.title}`}>
+            <Image source={{ uri: backdropUrl(hero.backdropPath, 'w1280') ?? undefined }} style={StyleSheet.absoluteFill} contentFit="cover" />
+            <LinearGradient colors={['transparent', 'rgba(6,8,11,0.55)', colors.bg]} style={StyleSheet.absoluteFill} />
+            <View style={styles.heroContent}>
+              <View style={styles.trendingTag}>
+                <Ionicons name="flame" size={12} color={colors.accent2} />
+                <Text style={styles.trendingTagText}>الرائج اليوم</Text>
+              </View>
+              <Text style={styles.heroTitle} numberOfLines={2}>{hero.title}</Text>
+              <View style={styles.heroMetaRow}>
+                <Ionicons name="star" size={13} color={colors.gold} />
+                <Text style={styles.heroMetaText}>{hero.voteAverage.toFixed(1)}</Text>
+                <Text style={styles.heroDot}>•</Text>
+                <Text style={styles.heroMetaText}>{hero.date?.slice(0, 4)}</Text>
+                <Text style={styles.heroDot}>•</Text>
+                <Text style={styles.heroMetaText}>{hero.mediaType === 'movie' ? 'فيلم' : 'مسلسل'}</Text>
+              </View>
+            </View>
+          </Pressable>
+        )}
 
         <SocialReviewFeed onOpenDetail={(review) => openCatalogItem(navigation, review)} enabled={Boolean(user)} />
 
@@ -345,8 +367,6 @@ function formatSocialTime(value: number) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  notificationDot: { position: 'absolute' as const, top: -5, right: -5, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: colors.danger, alignItems: 'center' as const, justifyContent: 'center' as const, paddingHorizontal: 3 },
-  notificationCount: { color: '#fff', fontSize: 9, fontWeight: '800' as const },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -356,7 +376,6 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.md,
   },
   brand: { color: colors.text, fontSize: fontSizes.xxl, fontWeight: '800', letterSpacing: 0.3 },
-  tagline: { color: colors.textDim, fontSize: fontSizes.xs, marginTop: 2 },
   searchBtn: {
     width: 40,
     height: 40,
