@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Image } from 'expo-image';
+import CompleteImage from './CompleteImage';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
 import { bookCoverUrl } from '../lib/book-utils';
@@ -10,9 +10,9 @@ export default function BookCard({ book, onPress, width = 108 }: { book: BookSum
   const author = book.authorNames.slice(0, 2).join('، ');
   const coverUrl = bookCoverUrl(book.coverUrl);
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.card, { width, opacity: pressed ? 0.76 : 1 }]} accessibilityRole="button" accessibilityLabel={`عرض كتاب ${book.title}`}>
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.card, { width, minWidth: width, maxWidth: width, opacity: pressed ? 0.76 : 1 }]} accessibilityRole="button" accessibilityLabel={`عرض كتاب ${book.title}`}>
       <View style={[styles.coverWrap, { height: width * 1.46 }]}>
-        {coverUrl ? <Image source={{ uri: coverUrl }} style={styles.cover} contentFit="cover" transition={150} /> : <View style={[styles.cover, styles.fallback]}><Ionicons name="book-outline" size={30} color={colors.textFaint} /><Text style={styles.noCover}>لا يتوفر غلاف</Text></View>}
+        {coverUrl ? <CompleteImage source={{ uri: coverUrl }} style={styles.cover} contentFit="cover" /> : <View style={[styles.cover, styles.fallback]}><Ionicons name="book-outline" size={30} color={colors.textFaint} /><Text style={styles.noCover}>لا يتوفر غلاف</Text></View>}
       </View>
       <Text style={styles.title} numberOfLines={2}>{book.title}</Text>
       {author ? <Text style={styles.author} numberOfLines={1}>{author}</Text> : null}
@@ -22,7 +22,7 @@ export default function BookCard({ book, onPress, width = 108 }: { book: BookSum
 }
 
 const styles = StyleSheet.create({
-  card: {},
+  card: { flexGrow: 0, flexShrink: 0, alignSelf: 'flex-start' },
   coverWrap: { borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.surface, position: 'relative' },
   cover: { width: '100%', height: '100%' },
   fallback: { alignItems: 'center', justifyContent: 'center', gap: spacing.xs, padding: spacing.sm },
