@@ -6,8 +6,10 @@ import { colors, spacing } from '../lib/theme';
 type Props = {
   completed: boolean;
   inList: boolean;
-  isFavorite: boolean;
-  showFavorite: boolean;
+  isFavorite?: boolean;
+  showFavorite?: boolean;
+  rating?: number;
+  onRatingChange?: (value: number) => void;
   completionLabel: string;
   listLabel: string;
   onReview: () => void;
@@ -17,7 +19,7 @@ type Props = {
 };
 
 export default function DetailActionBar({
-  completed, inList, isFavorite, showFavorite, completionLabel, listLabel,
+  completed, inList, isFavorite = false, showFavorite = false, completionLabel, listLabel,
   onReview, onToggleList, onToggleCompleted, onToggleFavorite,
 }: Props) {
   return (
@@ -25,7 +27,7 @@ export default function DetailActionBar({
       <Action icon="create-outline" label="تسجيل مراجعة" onPress={onReview} />
       <Action icon={inList ? 'bookmark' : 'bookmark-outline'} label={listLabel} active={inList} onPress={onToggleList} />
       <Action icon={completed ? 'checkmark-circle' : 'checkmark-circle-outline'} label={completionLabel} active={completed} onPress={onToggleCompleted} />
-      {showFavorite ? <Action icon={isFavorite ? 'heart' : 'heart-outline'} label="مفضل" active={isFavorite} onPress={onToggleFavorite} iconSize={29} /> : null}
+      {showFavorite && onToggleFavorite ? <Action icon={isFavorite ? 'heart' : 'heart-outline'} label="مفضل" active={isFavorite} onPress={onToggleFavorite} iconSize={29} /> : null}
     </View>
   );
 }
