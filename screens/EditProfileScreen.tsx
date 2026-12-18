@@ -9,7 +9,7 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAuth } from '../hooks/use-auth';
 import { ContentStackParamList } from '../navigation/types';
-import { useLibrary, AVATAR_COLORS, MediaRef } from '../context/LibraryContext';
+import { useLibrary, MediaRef } from '../context/LibraryContext';
 import { ProfileFavoriteSlots } from '../components/ProfileFavoriteSlots';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
 import { trpc } from '../lib/trpc';
@@ -133,7 +133,7 @@ export default function EditProfileScreen() {
       }));
   }, [searchReady, activeFavoriteType, booksSearchQuery.data, tmdbSearchQuery.data]);
 
-  const searchLoading = searchReady && (activeFavoriteType === 'book' ? booksSearchQuery.isLoading : tmdbSearchQuery.isLoading);
+  const searchLoading = searchSlot !== null && searchText.trim().length >= 2 && (!searchReady || (activeFavoriteType === 'book' ? booksSearchQuery.isLoading : tmdbSearchQuery.isLoading));
   const searchError = activeFavoriteType === 'book' ? booksSearchQuery.error : tmdbSearchQuery.error;
 
   const pickAvatar = async () => {
