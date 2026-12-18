@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
-import { Image } from 'expo-image';
+import CompleteImage from './CompleteImage';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { catalogPosterUrl } from '../lib/catalog-navigation';
 import { colors, radius, fontSizes, spacing } from '../lib/theme';
@@ -36,11 +36,11 @@ export default function PosterCard({ item, onPress, width, uniform = false, show
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={item.title}
-      style={({ pressed }) => [{ width: cardWidth, opacity: pressed ? 0.75 : 1 }]}
+      style={({ pressed }) => [{ width: cardWidth, minWidth: cardWidth, maxWidth: cardWidth, flexShrink: 0, opacity: pressed ? 0.75 : 1 }]}
     >
       <View style={[styles.posterWrap, { width: cardWidth, height: cardWidth * 1.5 }]}>
         {uri ? (
-          <Image source={{ uri }} style={styles.poster} contentFit="cover" transition={150} />
+          <CompleteImage source={{ uri }} style={styles.poster} contentFit="cover" />
         ) : (
           <View style={[styles.poster, styles.posterFallback]}>
             <Ionicons name={item.mediaType === 'book' ? 'book-outline' : 'film-outline'} size={28} color={colors.textFaint} />
