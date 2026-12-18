@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Share, View, Text, StyleSheet, ScrollView, Pressable, Modal } from 'react-native';
+import { Share, View, Text, StyleSheet, ScrollView, Pressable, Modal } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,7 +14,7 @@ import { colors, fontSizes, radius, spacing } from '../lib/theme';
 import { useAuth } from '../hooks/use-auth';
 import { AuthPanel } from '../components/AuthPanel';
 import { trpc } from '../lib/trpc';
-import { ProfileSkeleton, ReviewsSkeleton } from '../components/Skeleton';
+import { ProfileSkeleton, ReviewsSkeleton, ScreenSkeleton } from '../components/Skeleton';
 import { resolveMediaUrl } from '../lib/media-url';
 import { clearAccountLibraryStorage } from '../lib/library-storage';
 import { ProfileBio, ProfileIdentity } from '../components/ProfileIdentity';
@@ -71,7 +71,7 @@ export default function ProfileScreen() {
   if (authLoading) {
     return (
       <SafeAreaView style={styles.safe} edges={['top']}>
-          <View style={styles.authLoading}><ActivityIndicator size="large" color={colors.accent} /><Text style={styles.authLoadingText}>جارٍ التحقق من حسابك…</Text></View>
+          <ScreenSkeleton />
       </SafeAreaView>
     );
   }
@@ -210,7 +210,7 @@ export default function ProfileScreen() {
         <View style={styles.tabBody}>
           {activeTab === 'reviews' ? (
             <View style={styles.publishedReviewsSection}>
-              {remoteReviewsQuery.isLoading ? <View style={styles.publishedReviewsState}><ActivityIndicator color={colors.accent} /><Text style={styles.publishedReviewsHint}>جارٍ تحميل المراجعات…</Text></View> : remoteReviewsQuery.isError ? (
+              {remoteReviewsQuery.isLoading ? <ReviewsSkeleton /> : remoteReviewsQuery.isError ? (
                 <View style={styles.publishedReviewsEmpty}><Text style={styles.publishedReviewsHint}>تعذر تحميل المراجعات.</Text><Pressable onPress={() => void remoteReviewsQuery.refetch()}><Text style={styles.verifyText}>إعادة المحاولة</Text></Pressable></View>
               ) : publishedReviews.length === 0 ? (
                 <EmptyState icon="chatbox-ellipses-outline" title="لا توجد مراجعات منشورة بعد" message="ستظهر هنا المراجعات التي تنشرها." />
