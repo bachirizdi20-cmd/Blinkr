@@ -409,7 +409,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     marginBottom: spacing.lg,
   },
-  heroSkeleton: { width: SCREEN_W - spacing.lg * 2, height: 224, marginHorizontal: spacing.lg, marginBottom: spacing.lg, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surface, padding: spacing.lg, borderWidth: 1, borderColor: colors.border },
+  heroSkeleton: { width: SCREEN_W - spacing.lg * 2, height: 224, marginHorizontal: spacing.lg, marginBottom: spacing.lg, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surface, padding: spacing.lg },
   heroContent: { position: 'absolute', bottom: 0, left: 0, right: 0, padding: spacing.lg },
   trendingTag: {
     flexDirection: 'row',
