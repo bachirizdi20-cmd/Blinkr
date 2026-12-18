@@ -20,6 +20,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import UserAvatar from '../components/UserAvatar';
 import EmptyState from '../components/EmptyState';
 import ApiErrorState from '../components/ApiErrorState';
+import { ReviewsSkeleton, ScreenSkeleton } from '../components/Skeleton';
 import { ContentStackParamList } from '../navigation/types';
 import { ChatMessage, MockUser } from '../types/social';
 import { formatMessageTime } from '../lib/format';
