@@ -178,6 +178,13 @@ export async function updateUserPassword(userId: number, passwordHash: string) {
   await db.update(users).set({ passwordHash }).where(eq(users.id, userId));
 }
 
+export async function updateUserDisplayName(userId: number, displayName: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.update(users).set({ name: displayName }).where(eq(users.id, userId));
+  return getUserById(userId);
+}
+
 export async function getUserById(id: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
@@ -518,11 +525,16 @@ export async function getPublicUserLibrary(viewerId: number, targetUserId: numbe
     }];
   }) : [];
 
+  const profileValue = library.profile && typeof library.profile === "object" ? library.profile as Record<string, unknown> : {};
+  const favorites = publicMediaItems(Array.isArray(profileValue.favorites) ? profileValue.favorites : [], 5)
+    .filter((item) => item.mediaType === "book" || item.mediaType === "movie" || item.mediaType === "tv");
+
   return {
     likes: publicMediaItems(byTimestamp(likesValue, "likedAt"), 30),
     watchlist: publicMediaItems(byTimestamp(watchlistValue, "addedAt"), 50),
     diary,
     lists,
+    profile: { favorites },
   };
 }
 
