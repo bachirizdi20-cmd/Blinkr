@@ -14,14 +14,24 @@ export type User = {
 export async function getSessionToken(): Promise<string | null> {
   try {
     if (Platform.OS === "web") {
-      // Keep the web token scoped to this tab; cross-site Render cookies may be blocked.
-      return typeof window === "undefined" ? null : window.sessionStorage.getItem(SESSION_TOKEN_KEY);
+      if (typeof window === "undefined") return null;
+
+      // Persist the web session across browser restarts. Migrate an existing
+      // tab-scoped token so users who are already signed in stay signed in.
+      const persistentToken = window.localStorage.getItem(SESSION_TOKEN_KEY);
+      if (persistentToken) return persistentToken;
+
+      const legacyToken = window.sessionStorage.getItem(SESSION_TOKEN_KEY);
+      if (legacyToken) {
+        window.localStorage.setItem(SESSION_TOKEN_KEY, legacyToken);
+        window.sessionStorage.removeItem(SESSION_TOKEN_KEY);
+        return legacyToken;
+      }
+      return null;
     }
 
-    // Use SecureStore for native
     console.log("[Auth] Getting session token...");
-    const token = await SecureStore.getItemAsync(SESSION_TOKEN_KEY);
-    return token;
+    return await SecureStore.getItemAsync(SESSION_TOKEN_KEY);
   } catch (error) {
     console.error("[Auth] Failed to get session token:", error);
     return null;
@@ -31,12 +41,14 @@ export async function getSessionToken(): Promise<string | null> {
 export async function setSessionToken(token: string): Promise<void> {
   try {
     if (Platform.OS === "web") {
-      // sessionStorage survives reloads in this tab and is cleared when the tab closes.
-      if (typeof window !== "undefined") window.sessionStorage.setItem(SESSION_TOKEN_KEY, token);
+      if (typeof window !== "undefined") {
+        // localStorage survives closing and reopening the browser.
+        window.localStorage.setItem(SESSION_TOKEN_KEY, token);
+        window.sessionStorage.removeItem(SESSION_TOKEN_KEY);
+      }
       return;
     }
 
-    // Use SecureStore for native
     await SecureStore.setItemAsync(SESSION_TOKEN_KEY, token);
     console.log("[Auth] Session token stored in SecureStore successfully");
   } catch (error) {
@@ -48,11 +60,13 @@ export async function setSessionToken(token: string): Promise<void> {
 export async function removeSessionToken(): Promise<void> {
   try {
     if (Platform.OS === "web") {
-      if (typeof window !== "undefined") window.sessionStorage.removeItem(SESSION_TOKEN_KEY);
+      if (typeof window !== "undefined") {
+        window.localStorage.removeItem(SESSION_TOKEN_KEY);
+        window.sessionStorage.removeItem(SESSION_TOKEN_KEY);
+      }
       return;
     }
 
-    // Use SecureStore for native
     console.log("[Auth] Removing session token...");
     await SecureStore.deleteItemAsync(SESSION_TOKEN_KEY);
     console.log("[Auth] Session token removed from SecureStore successfully");
@@ -67,10 +81,8 @@ export async function getUserInfo(): Promise<User | null> {
 
     let info: string | null = null;
     if (Platform.OS === "web") {
-      // Use localStorage for web
       info = window.localStorage.getItem(USER_INFO_KEY);
     } else {
-      // Use SecureStore for native
       info = await SecureStore.getItemAsync(USER_INFO_KEY);
     }
 
@@ -89,13 +101,11 @@ export async function getUserInfo(): Promise<User | null> {
 export async function setUserInfo(user: User): Promise<void> {
   try {
     if (Platform.OS === "web") {
-      // Use localStorage for web
       window.localStorage.setItem(USER_INFO_KEY, JSON.stringify(user));
       console.log("[Auth] User info stored in localStorage successfully");
       return;
     }
 
-    // Use SecureStore for native
     await SecureStore.setItemAsync(USER_INFO_KEY, JSON.stringify(user));
     console.log("[Auth] User info stored in SecureStore successfully");
   } catch (error) {
@@ -106,12 +116,10 @@ export async function setUserInfo(user: User): Promise<void> {
 export async function clearUserInfo(): Promise<void> {
   try {
     if (Platform.OS === "web") {
-      // Use localStorage for web
       window.localStorage.removeItem(USER_INFO_KEY);
       return;
     }
 
-    // Use SecureStore for native
     await SecureStore.deleteItemAsync(USER_INFO_KEY);
   } catch (error) {
     console.error("[Auth] Failed to clear user info:", error);
