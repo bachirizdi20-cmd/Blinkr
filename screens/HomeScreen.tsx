@@ -145,6 +145,8 @@ export default function HomeScreen() {
           </View>
         </View>
 
+        <SocialReviewFeed onOpenDetail={(review) => openCatalogItem(navigation, review)} enabled={Boolean(user)} />
+
         <View style={styles.bookSection}>
           <View style={styles.bookSectionHeader}>
             <View><Text style={styles.bookSectionTitle}>الكتب الرائجة</Text></View>
@@ -173,7 +175,6 @@ export default function HomeScreen() {
           />
         ))}
 
-        <SocialReviewFeed onOpenDetail={(review) => openCatalogItem(navigation, review)} enabled={Boolean(user)} />
 
         <View style={{ height: spacing.xxl }} />
       </ScrollView>
