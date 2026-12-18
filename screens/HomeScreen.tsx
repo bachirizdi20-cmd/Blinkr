@@ -14,37 +14,30 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import Svg, { Circle, Path } from 'react-native-svg';
 import Animated, { FadeInDown, FadeOutUp } from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import SectionRow from '../components/SectionRow';
 import BookCard from '../components/BookCard';
-import ComicCard from '../components/ComicCard';
 import ApiErrorState from '../components/ApiErrorState';
 import { ContentStackParamList } from '../navigation/types';
 import {
-  fetchTrendingAll,
   fetchMovieList,
   fetchTVList,
   fetchAnime,
-  backdropUrl,
 } from '../lib/tmdb';
 import { NormalizedItem, ReviewMediaType } from '../types/tmdb';
 import { catalogPosterUrl, openCatalogItem } from '../lib/catalog-navigation';
-import { useMetadata } from '../context/MetadataContext';
 import { useAuth } from '../hooks/use-auth';
 import { trpc } from '../lib/trpc';
 import { colors, fontSizes, spacing, radius } from '../lib/theme';
 import { resolveMediaUrl } from '../lib/media-url';
 import { BookSummary } from '../types/books';
-import { ComicSummary } from '../types/comics';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
-type Category = 'all' | 'movie' | 'tv' | 'anime';
-
 const { width: SCREEN_W } = Dimensions.get('window');
+const CARD_WIDTH = Math.max(76, (SCREEN_W - spacing.lg * 2 - spacing.md * 3) / 4);
 
 interface SectionData {
   key: string;
@@ -53,27 +46,17 @@ interface SectionData {
   data: NormalizedItem[];
   loading: boolean;
   seeAll: () => void;
-  categories: Category[];
 }
 
 export default function HomeScreen() {
   const navigation = useNavigation<Nav>();
   const { user } = useAuth();
-  const { movieGenres } = useMetadata();
   const notificationsQuery = trpc.social.notifications.useQuery(undefined, { enabled: Boolean(user) });
   const hardcoverTrendingQuery = trpc.books.trending.useQuery({ limit: 100 }, { retry: 1 });
-  const comicTrendingQuery = trpc.comics.trending.useQuery({ limit: 12 }, { retry: 1 });
   const unreadNotifications = (notificationsQuery.data ?? []).filter((item) => !item.readAt).length;
-  const [category, setCategory] = useState<Category>('all');
   const [refreshing, setRefreshing] = useState(false);
-  const [trending, setTrending] = useState<NormalizedItem[]>([]);
   const [moviePopular, setMoviePopular] = useState<NormalizedItem[]>([]);
-  const [movieTop, setMovieTop] = useState<NormalizedItem[]>([]);
-  const [movieUpcoming, setMovieUpcoming] = useState<NormalizedItem[]>([]);
-  const [movieNowPlaying, setMovieNowPlaying] = useState<NormalizedItem[]>([]);
   const [tvPopular, setTvPopular] = useState<NormalizedItem[]>([]);
-  const [tvTop, setTvTop] = useState<NormalizedItem[]>([]);
-  const [tvAiring, setTvAiring] = useState<NormalizedItem[]>([]);
   const [animeTv, setAnimeTv] = useState<NormalizedItem[]>([]);
   const [animeMovie, setAnimeMovie] = useState<NormalizedItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -84,20 +67,13 @@ export default function HomeScreen() {
     setError(null);
     try {
       const results = await Promise.allSettled([
-        fetchTrendingAll(1),
         fetchMovieList('popular', 1),
-        fetchMovieList('top_rated', 1),
-        fetchMovieList('upcoming', 1),
-        fetchMovieList('now_playing', 1),
-        fetchTVList('popular', 1),
-        fetchTVList('top_rated', 1),
-        fetchTVList('airing_today', 1),
-        fetchAnime('tv', 1),
         fetchAnime('movie', 1),
+        fetchTVList('popular', 1),
+        fetchAnime('tv', 1),
       ]);
       const setters: ((items: NormalizedItem[]) => void)[] = [
-        setTrending, setMoviePopular, setMovieTop, setMovieUpcoming, setMovieNowPlaying,
-        setTvPopular, setTvTop, setTvAiring, setAnimeTv, setAnimeMovie,
+        setMoviePopular, setAnimeMovie, setTvPopular, setAnimeTv,
       ];
       const failures: unknown[] = [];
       results.forEach((result, index) => {
@@ -128,89 +104,25 @@ export default function HomeScreen() {
     navigation.navigate('Detail', { mediaType: item.mediaType, id: item.id });
   };
 
-  const hero = trending[0];
-
   const sections: SectionData[] = useMemo(
     () => [
       {
         key: 'movie_popular',
         title: 'الأفلام الرائجة',
-        data: moviePopular,
+        data: [...moviePopular, ...animeMovie],
         loading,
-        categories: ['all', 'movie'],
         seeAll: () => navigation.navigate('CategoryList', { title: 'الأفلام الرائجة', feed: { kind: 'movieList', list: 'popular' } }),
       },
       {
         key: 'tv_popular',
         title: 'المسلسلات الرائجة',
-        data: tvPopular,
+        data: [...tvPopular, ...animeTv],
         loading,
-        categories: ['all', 'tv'],
         seeAll: () => navigation.navigate('CategoryList', { title: 'المسلسلات الرائجة', feed: { kind: 'tvList', list: 'popular' } }),
       },
-      {
-        key: 'anime_tv',
-        title: 'مسلسلات الأنمي الرائجة',
-        data: animeTv,
-        loading,
-        categories: ['all', 'anime'],
-        seeAll: () => navigation.navigate('CategoryList', { title: 'مسلسلات الأنمي الرائجة', feed: { kind: 'anime', media: 'tv' } }),
-      },
-      {
-        key: 'now_playing',
-        title: 'في دور العرض',
-        data: movieNowPlaying,
-        loading,
-        categories: ['all', 'movie'],
-        seeAll: () => navigation.navigate('CategoryList', { title: 'في دور العرض', feed: { kind: 'movieList', list: 'now_playing' } }),
-      },
-      {
-        key: 'anime_movie',
-        title: 'أفلام أنمي',
-        data: animeMovie,
-        loading,
-        categories: ['anime'],
-        seeAll: () => navigation.navigate('CategoryList', { title: 'أفلام أنمي', feed: { kind: 'anime', media: 'movie' } }),
-      },
-      {
-        key: 'movie_top',
-        title: 'الأفلام الأعلى تقييمًا',
-        data: movieTop,
-        loading,
-        categories: ['all', 'movie'],
-        seeAll: () => navigation.navigate('CategoryList', { title: 'الأفلام الأعلى تقييمًا', feed: { kind: 'movieList', list: 'top_rated' } }),
-      },
-      {
-        key: 'tv_top',
-        title: 'المسلسلات الأعلى تقييمًا',
-        data: tvTop,
-        loading,
-        categories: ['tv'],
-        seeAll: () => navigation.navigate('CategoryList', { title: 'المسلسلات الأعلى تقييمًا', feed: { kind: 'tvList', list: 'top_rated' } }),
-      },
-      {
-        key: 'tv_airing',
-        title: 'يُعرض اليوم',
-        data: tvAiring,
-        loading,
-        categories: ['tv'],
-        seeAll: () => navigation.navigate('CategoryList', { title: 'يُعرض اليوم', feed: { kind: 'tvList', list: 'airing_today' } }),
-      },
-      {
-        key: 'upcoming',
-        title: 'أفلام قادمة',
-        data: movieUpcoming,
-        loading,
-        categories: ['all', 'movie'],
-        seeAll: () => navigation.navigate('CategoryList', { title: 'أفلام قادمة', feed: { kind: 'movieList', list: 'upcoming' } }),
-      },
     ],
-    [moviePopular, tvPopular, animeTv, movieNowPlaying, animeMovie, movieTop, tvTop, tvAiring, movieUpcoming, loading]
+    [moviePopular, animeMovie, tvPopular, animeTv, loading]
   );
-
-  const visibleSections = sections.filter((s) => s.categories.includes(category));
-
-  const genreChips = movieGenres.slice(0, 10);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -234,64 +146,9 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {hero && (
-          <Pressable style={styles.hero} onPress={() => openDetail(hero)} accessibilityRole="button" accessibilityLabel={`Trending today: ${hero.title}`}>
-            <Image source={{ uri: backdropUrl(hero.backdropPath, 'w1280') ?? undefined }} style={StyleSheet.absoluteFill} contentFit="cover" />
-            <LinearGradient colors={['transparent', 'rgba(6,8,11,0.55)', colors.bg]} style={StyleSheet.absoluteFill} />
-            <View style={styles.heroContent}>
-              <View style={styles.trendingTag}>
-                <Ionicons name="flame" size={12} color={colors.accent2} />
-                <Text style={styles.trendingTagText}>الرائج اليوم</Text>
-              </View>
-              <Text style={styles.heroTitle} numberOfLines={2}>{hero.title}</Text>
-              <View style={styles.heroMetaRow}>
-                <Ionicons name="star" size={13} color={colors.gold} />
-                <Text style={styles.heroMetaText}>{hero.voteAverage.toFixed(1)}</Text>
-                <Text style={styles.heroDot}>•</Text>
-                <Text style={styles.heroMetaText}>{hero.date?.slice(0, 4)}</Text>
-                <Text style={styles.heroDot}>•</Text>
-                <Text style={styles.heroMetaText}>{hero.mediaType === 'movie' ? 'فيلم' : 'مسلسل'}</Text>
-              </View>
-            </View>
-          </Pressable>
-        )}
-
-        <View style={styles.categoryRow}>
-          {(['all', 'movie', 'tv', 'anime'] as Category[]).map((c) => (
-            <Pressable
-              key={c}
-              onPress={() => setCategory(c)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: category === c }}
-              accessibilityLabel={c === 'all' ? 'All categories' : c === 'movie' ? 'Movies' : c === 'tv' ? 'TV' : 'Anime'}
-              style={[styles.categoryPill, category === c && styles.categoryPillActive]}
-            >
-              <Text style={[styles.categoryText, category === c && styles.categoryTextActive]}>
-                {c === 'all' ? 'الكل' : c === 'movie' ? 'الأفلام' : c === 'tv' ? 'المسلسلات' : 'الأنمي'}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-
-        {category === 'all' && genreChips.length > 0 && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.genreScroll} contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: spacing.sm }}>
-            {genreChips.map((g) => (
-              <Pressable
-                key={g.id}
-                style={styles.genreChip}
-                onPress={() => navigation.navigate('CategoryList', { title: g.name, feed: { kind: 'genre', media: 'movie', genreId: g.id } })}
-              >
-                <Text style={styles.genreChipText}>{g.name}</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-        )}
-
-        <SocialReviewFeed onOpenDetail={(review) => openCatalogItem(navigation, review)} enabled={Boolean(user)} />
-
         <View style={styles.bookSection}>
           <View style={styles.bookSectionHeader}>
-            <View><Text style={styles.bookSectionTitle}>الكتب الرائجة عالميًا</Text><Text style={styles.bookSectionSubtitle}>أشهر الكتب الرائجة حول العالم</Text></View>
+            <View><Text style={styles.bookSectionTitle}>الكتب الرائجة</Text></View>
             <Pressable onPress={() => navigation.navigate('Search', { booksTrending: true })} accessibilityRole="button"><Text style={styles.bookSectionMore}>الكل</Text></Pressable>
           </View>
           {hardcoverTrendingQuery.isLoading ? <View style={styles.bookLoading}><Text style={styles.bookLoadingText}>جارٍ تحميل الكتب…</Text></View> : hardcoverTrendingQuery.isError ? <Pressable onPress={() => hardcoverTrendingQuery.refetch()} style={styles.bookError}><Text style={styles.bookErrorText}>تعذر تحميل كتب Hardcover — اضغط لإعادة المحاولة.</Text></Pressable> : <FlatList
@@ -301,17 +158,12 @@ export default function HomeScreen() {
             keyExtractor={(book) => `hardcover-${book.workId}`}
             contentContainerStyle={styles.bookList}
             ListEmptyComponent={<View style={styles.bookLoading}><Text style={styles.bookLoadingText}>لا توجد كتب رائجة بأغلفة متاحة حاليًا.</Text></View>}
-            renderItem={({ item }) => <BookCard book={item} width={112} onPress={() => navigation.navigate('BookDetail', { workId: item.workId, book: item })} />}
+            renderItem={({ item }) => <BookCard book={item} width={CARD_WIDTH} onPress={() => navigation.navigate('BookDetail', { workId: item.workId, book: item })} />}
           />}
         </View>
 
-        <View style={styles.bookSection}>
-          <View style={styles.bookSectionHeader}><View><Text style={styles.bookSectionTitle}>الكوميك الرائجة</Text><Text style={styles.bookSectionSubtitle}>من Comic Vine</Text></View><Pressable onPress={() => navigation.navigate('Search', { comicsTrending: true })}><Text style={styles.bookSectionMore}>See All</Text></Pressable></View>
-          {comicTrendingQuery.isLoading ? <View style={styles.bookLoading}><Text style={styles.bookLoadingText}>جارٍ تحميل الكوميك…</Text></View> : comicTrendingQuery.isError ? <Pressable onPress={() => comicTrendingQuery.refetch()} style={styles.bookError}><Text style={styles.bookErrorText}>تعذر تحميل الكوميك — اضغط لإعادة المحاولة.</Text></Pressable> : <FlatList data={((comicTrendingQuery.data ?? []) as ComicSummary[]).filter((comic) => Boolean(comic.coverUrl))} horizontal showsHorizontalScrollIndicator={false} keyExtractor={(comic) => `comic-${comic.id}`} contentContainerStyle={styles.bookList} ListEmptyComponent={<View style={styles.bookLoading}><Text style={styles.bookLoadingText}>لا توجد كوميك بأغلفة متاحة حاليًا.</Text></View>} renderItem={({ item }) => <ComicCard comic={item} width={112} onPress={() => navigation.navigate('ComicDetail', { id: item.id, comic: item })} />} />}
-        </View>
-
         {error ? <ApiErrorState message={error} onRetry={load} /> : null}
-        {visibleSections.map((s) => (
+        {sections.map((s) => (
           <SectionRow
             key={s.key}
             title={s.title}
@@ -321,6 +173,8 @@ export default function HomeScreen() {
             onItemPress={openDetail}
           />
         ))}
+
+        <SocialReviewFeed onOpenDetail={(review) => openCatalogItem(navigation, review)} enabled={Boolean(user)} />
 
         <View style={{ height: spacing.xxl }} />
       </ScrollView>
@@ -340,10 +194,8 @@ type FeedRow = {
 };
 
 function SocialReviewFeed({ onOpenDetail, enabled }: { onOpenDetail: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void; enabled: boolean }) {
-  const [showAllReviews, setShowAllReviews] = useState(false);
   const feedQuery = trpc.social.feed.useQuery(undefined, { enabled });
   const rows = (feedQuery.data ?? []) as FeedRow[];
-  const visibleRows = showAllReviews ? rows : rows.slice(0, 3);
 
   return (
     <View style={styles.socialSection}>
@@ -352,12 +204,7 @@ function SocialReviewFeed({ onOpenDetail, enabled }: { onOpenDetail: (review: { 
           <Text style={styles.socialTitle}>من تتابعهم</Text>
           <Text style={styles.socialSubtitle}>أحدث آراء دائرتك</Text>
         </View>
-        {rows.length > 3 ? (
-          <Pressable style={styles.socialMoreButton} onPress={() => setShowAllReviews((current) => !current)} accessibilityRole="button">
-            <Text style={styles.socialMoreText}>{showAllReviews ? 'عرض أقل' : 'عرض المزيد'}</Text>
-            <Ionicons name={showAllReviews ? 'chevron-up' : 'chevron-down'} size={15} color={colors.accent} />
-          </Pressable>
-        ) : <Ionicons name="people-outline" size={19} color={colors.accent} />}
+        <Ionicons name="people-outline" size={19} color={colors.accent} />
       </View>
       {feedQuery.isError ? (
         <ApiErrorState message="تعذر تحميل موجز مراجعاتك." onRetry={() => feedQuery.refetch()} />
@@ -368,15 +215,23 @@ function SocialReviewFeed({ onOpenDetail, enabled }: { onOpenDetail: (review: { 
           <Text style={styles.socialEmptyText}>تابع أشخاصًا آخرين لتظهر آراؤهم هنا.</Text>
         </View>
       ) : (
-        visibleRows.map((row, index) => (
-          <FeedReviewCard
-            key={row.review.id}
-            row={row}
-            index={index}
-            onOpenDetail={onOpenDetail}
-            onChanged={() => feedQuery.refetch()}
-          />
-        ))
+        <FlatList
+          horizontal
+          data={rows}
+          keyExtractor={(row) => String(row.review.id)}
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.reviewsList}
+          snapToAlignment="start"
+          decelerationRate="fast"
+          renderItem={({ item: row, index }) => (
+            <FeedReviewCard
+              row={row}
+              index={index}
+              onOpenDetail={onOpenDetail}
+              onChanged={() => feedQuery.refetch()}
+            />
+          )}
+        />
       )}
     </View>
   );
@@ -443,7 +298,7 @@ function FeedReviewCard({
       <Text style={styles.socialReviewText}>{review.review}</Text>
       <View style={styles.socialActions}>
         <Pressable style={styles.socialAction} onPress={() => toggleLikeMutation.mutate({ reviewId: review.id })} accessibilityRole="button" accessibilityLabel={likedByMe ? 'إلغاء التفاعل مع المراجعة' : 'التفاعل مع المراجعة'}>
-          <OkayHandIcon active={likedByMe} />
+          <Ionicons name={likedByMe ? 'heart' : 'heart-outline'} size={21} color={likedByMe ? colors.accent : colors.textDim} />
           <Text style={[styles.socialActionText, likedByMe && { color: colors.accent }]}>{likeCount}</Text>
         </Pressable>
         <Pressable style={styles.socialAction} onPress={() => setCommentOpen((current) => !current)} accessibilityRole="button" accessibilityLabel="التعليق على المراجعة">
@@ -476,17 +331,6 @@ function FeedReviewCard({
         </View>
       )}
     </Animated.View>
-  );
-}
-
-function OkayHandIcon({ active }: { active: boolean }) {
-  const color = active ? colors.accent : colors.textDim;
-  return (
-    <Svg width={22} height={22} viewBox="0 0 24 24" accessibilityLabel="رمز التفاعل">
-      <Circle cx={7.2} cy={14.2} r={3.8} fill="none" stroke={color} strokeWidth={1.8} />
-      <Path d="M10.2 13.8c1.1.8 1.8 1.1 2.8 1.1h3.5c1.3 0 2.5-.7 3.1-1.8l1.1-2c.4-.7-.6-1.4-1.1-.7l-.8 1.1V7.2c0-.8-1.1-1-1.4-.2l-.9 2.5V5.2c0-.9-1.3-1-1.5-.1l-.8 4.4V5.8c0-.9-1.3-1-1.5-.1l-1 5.2-1.1 1.3" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
-      <Path d="M10.2 13.8 8.8 12" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
-    </Svg>
   );
 }
 
@@ -577,7 +421,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   genreChipText: { color: colors.text, fontSize: fontSizes.xs, fontWeight: '600' },
-  socialSection: { paddingHorizontal: spacing.lg, marginBottom: spacing.lg },
+  socialSection: { marginBottom: spacing.lg },
+  reviewsList: { paddingHorizontal: spacing.lg, gap: spacing.md },
   socialSectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm },
   socialTitle: { color: colors.text, fontSize: fontSizes.lg, fontWeight: '800' },
   socialSubtitle: { color: colors.textFaint, fontSize: fontSizes.xs, marginTop: 2 },
@@ -586,7 +431,7 @@ const styles = StyleSheet.create({
   socialEmpty: { alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg },
   socialEmptyTitle: { color: colors.text, fontSize: fontSizes.sm, fontWeight: '800', marginTop: spacing.sm },
   socialEmptyText: { color: colors.textDim, fontSize: fontSizes.xs, textAlign: 'center', marginTop: 4 },
-  socialCard: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginBottom: spacing.md },
+  socialCard: { width: SCREEN_W - spacing.lg * 2, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginBottom: 0 },
   socialCardHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   socialAvatar: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   socialAvatarText: { color: colors.bg, fontSize: fontSizes.md, fontWeight: '800' },
