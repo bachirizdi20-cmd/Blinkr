@@ -326,6 +326,7 @@ export default function EditProfileScreen() {
             <View style={{ width: 42 }} />
           </View>
           <View style={styles.searchBar}>
+            <Ionicons name="search" size={18} color={colors.textFaint} />
             <TextInput
               style={styles.searchInput}
               value={searchText}
