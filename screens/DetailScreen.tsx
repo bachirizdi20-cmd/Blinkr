@@ -53,6 +53,8 @@ export default function DetailScreen() {
   const removeStatusMutation = trpc.library.removeStatus.useMutation();
   const myReviewQuery = trpc.reviews.getMine.useQuery({ mediaType, mediaId: id }, { enabled: !!user, retry: false });
   const myStatusQuery = trpc.library.getStatus.useQuery({ mediaType, mediaId: id }, { enabled: !!user, retry: false });
+  const accountQuery = trpc.account.me.useQuery(undefined, { enabled: Boolean(user), retry: false });
+  const syncLibraryMutation = trpc.account.sync.useMutation();
 
   const [detail, setDetail] = useState<DetailResult | null>(null);
   const [loading, setLoading] = useState(true);
@@ -99,6 +101,35 @@ export default function DetailScreen() {
         : null,
     [detail, mediaType, id]
   );
+
+  const favoriteSlots = Array.from({ length: 5 }, (_, index) => lib.profile.favorites?.[index] ?? null);
+  const alreadyFavorite = Boolean(mediaRef && favoriteSlots.some((item) => item?.mediaType === mediaRef.mediaType && item.mediaId === mediaRef.mediaId));
+  const hasFavoriteSlot = favoriteSlots.some((item) => item === null);
+  const handleAddFavorite = async () => {
+    if (!mediaRef || alreadyFavorite) return;
+    const nextFavorites = [...favoriteSlots];
+    const emptyIndex = nextFavorites.findIndex((item) => item === null);
+    if (emptyIndex < 0) return;
+    nextFavorites[emptyIndex] = mediaRef;
+    const updatedProfile = { ...lib.profile, favorites: nextFavorites };
+    lib.updateProfile({ favorites: nextFavorites });
+    if (user) {
+      try {
+        const libraryJson = JSON.stringify({
+          watchlist: lib.watchlist,
+          likes: lib.likes,
+          diary: lib.diary,
+          lists: lib.lists,
+          profile: updatedProfile,
+          episodeWatched: lib.episodeWatched,
+        });
+        await syncLibraryMutation.mutateAsync({ libraryJson, socialJson: accountQuery.data?.data?.socialJson ?? '{}' });
+        await accountQuery.refetch();
+      } catch {
+        Alert.alert('حُفظ المفضل محليًا', 'تعذرت مزامنته مع الحساب الآن. حاول المزامنة لاحقًا.');
+      }
+    }
+  };
 
   if (loading) return <LoadingView />;
   if (error || !detail) {
@@ -225,6 +256,7 @@ export default function DetailScreen() {
             onReview={() => navigation.navigate('ReviewModal', { mediaType, mediaId: id, title: detail.title, posterPath: detail.posterPath, genreIds: detail.genreIds })}
             onToggleList={handleToggleWatchlist}
             onToggleCompleted={handleToggleWatched}
+            onAddFavorite={hasFavoriteSlot && !alreadyFavorite ? () => void handleAddFavorite() : undefined}
             rating={userRating}
             onRatingChange={handleRate}
           />
