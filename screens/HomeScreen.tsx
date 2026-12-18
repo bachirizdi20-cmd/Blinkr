@@ -83,8 +83,8 @@ export default function HomeScreen() {
         if (result.status === 'fulfilled') setters[index](result.value.results);
         else failures.push(result.reason);
       });
-      if (failures.length === results.length) setError('تعذر تحميل العناوين الآن. اسحب الشاشة لإعادة المحاولة.');
-      else if (failures.length) setError('تعذر تحميل بعض الأقسام؛ ستبقى الأقسام المتاحة ظاهرة. اسحب الشاشة لإعادة المحاولة.');
+      // Individual failed feeds stay hidden; show one page-level message only if every feed failed.
+      if (failures.length === results.length) setError('تعذر الاتصال بمصادر المحتوى حالياً. تحقق من اتصالك وسنحاول مجدداً.');
     } catch {
       setError('تعذر الاتصال بخدمة العناوين الآن.');
     } finally {
@@ -146,7 +146,14 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {hero && (
+        {loading && !hero ? (
+          <View style={styles.heroSkeleton}>
+            <Skeleton width={112} height={24} radiusValue={radius.pill} />
+            <View style={{ flex: 1 }} />
+            <Skeleton width="66%" height={20} />
+            <Skeleton width="42%" height={11} />
+          </View>
+        ) : hero ? (
           <Pressable style={styles.hero} onPress={() => openDetail(hero)} accessibilityRole="button" accessibilityLabel={`Trending today: ${hero.title}`}>
             <Image source={{ uri: backdropUrl(hero.backdropPath, 'w1280') ?? undefined }} style={StyleSheet.absoluteFill} contentFit="cover" />
             <LinearGradient colors={['transparent', 'rgba(6,8,11,0.55)', colors.bg]} style={StyleSheet.absoluteFill} />
@@ -166,16 +173,16 @@ export default function HomeScreen() {
               </View>
             </View>
           </Pressable>
-        )}
+        ) : null}
 
         <SocialReviewFeed onOpenDetail={(review) => openCatalogItem(navigation, review)} enabled={Boolean(user)} />
 
-        <View style={styles.bookSection}>
+        {!hardcoverTrendingQuery.isError && (hardcoverTrendingQuery.isLoading || ((hardcoverTrendingQuery.data ?? []) as BookSummary[]).some((book) => Boolean(book.coverUrl))) ? <View style={styles.bookSection}>
           <View style={styles.bookSectionHeader}>
             <View><Text style={styles.bookSectionTitle}>الكتب الرائجة</Text></View>
             <Pressable onPress={() => navigation.navigate('Search', { booksTrending: true })} accessibilityRole="button"><Text style={styles.bookSectionMore}>الكل</Text></Pressable>
           </View>
-          {hardcoverTrendingQuery.isLoading ? <View style={styles.bookLoading}>{[0,1,2,3].map((item) => <View key={item} style={{ width: 92, gap: 6 }}><Skeleton height={136} radiusValue={radius.md} /><Skeleton height={9} /><Skeleton width="58%" height={8} /></View>)}</View> : hardcoverTrendingQuery.isError ? <Pressable onPress={() => hardcoverTrendingQuery.refetch()} style={styles.bookError}><Text style={styles.bookErrorText}>تعذر تحميل كتب Hardcover — اضغط لإعادة المحاولة.</Text></Pressable> : <FlatList
+          {hardcoverTrendingQuery.isLoading ? <View style={styles.bookLoading}>{[0,1,2,3].map((item) => <View key={item} style={{ width: 92, gap: 6 }}><Skeleton height={136} radiusValue={radius.md} /><Skeleton height={9} /><Skeleton width="58%" height={8} /></View>)}</View> : <FlatList
             data={((hardcoverTrendingQuery.data ?? []) as BookSummary[]).filter((book) => Boolean(book.coverUrl))}
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -184,7 +191,7 @@ export default function HomeScreen() {
             ListEmptyComponent={<View style={styles.bookLoading}><Text style={styles.bookLoadingText}>لا توجد كتب رائجة بأغلفة متاحة حاليًا.</Text></View>}
             renderItem={({ item }) => <BookCard book={item} width={CARD_WIDTH} onPress={() => navigation.navigate('BookDetail', { workId: item.workId, book: item })} />}
           />}
-        </View>
+        </View> : null}
 
         {error ? <ApiErrorState message={error} onRetry={load} /> : null}
         {sections.map((s) => (
@@ -236,9 +243,7 @@ function SocialReviewFeed({ onOpenDetail, enabled }: { onOpenDetail: (review: { 
             <Skeleton width="68%" height={12} /><Skeleton height={10} /><Skeleton width="82%" height={10} />
           </View>)}
         </View>
-      ) : feedQuery.isError ? (
-        <ApiErrorState message="تعذر تحميل موجز مراجعاتك." onRetry={() => feedQuery.refetch()} />
-      ) : rows.length === 0 ? (
+      ) : feedQuery.isError ? null : rows.length === 0 ? (
         <View style={styles.socialEmpty}>
           <Ionicons name="chatbubble-ellipses-outline" size={24} color={colors.textFaint} />
           <Text style={styles.socialEmptyTitle}>لا توجد مراجعات جديدة بعد</Text>
@@ -396,13 +401,16 @@ const styles = StyleSheet.create({
   },
   hero: {
     width: SCREEN_W - spacing.lg * 2,
-    height: 220,
+    height: 224,
     marginHorizontal: spacing.lg,
     borderRadius: radius.lg,
     overflow: 'hidden',
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     marginBottom: spacing.lg,
   },
+  heroSkeleton: { width: SCREEN_W - spacing.lg * 2, height: 224, marginHorizontal: spacing.lg, marginBottom: spacing.lg, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surface, padding: spacing.lg, borderWidth: 1, borderColor: colors.border },
   heroContent: { position: 'absolute', bottom: 0, left: 0, right: 0, padding: spacing.lg },
   trendingTag: {
     flexDirection: 'row',
@@ -416,7 +424,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   trendingTagText: { color: colors.accent2, fontSize: 11, fontWeight: '700' },
-  heroTitle: { color: colors.text, fontSize: fontSizes.xxl, fontWeight: '800' },
+  heroTitle: { color: colors.text, fontSize: 21, lineHeight: 27, fontWeight: '800', letterSpacing: 0.1 },
   heroMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.xs },
   heroMetaText: { color: colors.textDim, fontSize: fontSizes.sm, fontWeight: '600' },
   heroDot: { color: colors.textFaint },
