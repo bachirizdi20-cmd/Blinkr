@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Image } from 'expo-image';
+import CompleteImage from '../components/CompleteImage';
 import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -259,7 +259,7 @@ export default function EditProfileScreen() {
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
           <View style={styles.avatarPreview}>
             <Pressable onPress={pickAvatar} disabled={saving} style={styles.avatarButton} accessibilityLabel="اختيار صورة الملف الشخصي">
-              {previewUri ? <Image source={{ uri: previewUri }} style={styles.avatar} contentFit="cover" /> : (
+              {previewUri ? <CompleteImage source={{ uri: previewUri }} style={styles.avatar} contentFit="cover" /> : (
                 <View style={[styles.avatar, styles.avatarFallback, { backgroundColor: avatarColor }]}>
                   <Text style={styles.avatarText}>{initials}</Text>
                 </View>
@@ -368,7 +368,7 @@ export default function EditProfileScreen() {
                     disabled={alreadySelected}
                     style={({ pressed }) => [styles.favoriteSearchCard, alreadySelected && styles.resultDisabled, pressed && styles.resultPressed]}
                   >
-                    {poster ? <Image source={{ uri: poster }} style={styles.favoriteSearchPoster} contentFit="cover" /> : <View style={[styles.favoriteSearchPoster, styles.resultPosterFallback]}><Ionicons name="image-outline" color={colors.textFaint} size={22} /></View>}
+                    {poster ? <CompleteImage source={{ uri: poster }} style={styles.favoriteSearchPoster} contentFit="cover" /> : <View style={[styles.favoriteSearchPoster, styles.resultPosterFallback]}><Ionicons name="image-outline" color={colors.textFaint} size={22} /></View>}
                     <Text style={styles.favoriteSearchTitle} numberOfLines={2}>{item.title}</Text>
                     {alreadySelected ? <View style={styles.favoriteSelectedBadge}><Ionicons name="checkmark-circle" size={17} color={colors.accent} /></View> : null}
                   </Pressable>
