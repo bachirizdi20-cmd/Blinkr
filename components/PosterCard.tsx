@@ -46,12 +46,12 @@ export default function PosterCard({ item, onPress, width, showRating = true, un
             <Ionicons name={item.mediaType === 'book' ? 'book-outline' : 'film-outline'} size={28} color={colors.textFaint} />
           </View>
         )}
-        {item.isAnime && (
+        {false && item.isAnime && (
           <View style={styles.animeBadge}>
             <Text style={styles.animeBadgeText}>ANIME</Text>
           </View>
         )}
-        {showRating && !!item.voteAverage && item.voteAverage > 0 && (
+        {false && showRating && !!item.voteAverage && item.voteAverage > 0 && (
           <View style={styles.ratingBadge}>
             <Ionicons name="star" size={10} color={colors.gold} />
             <Text style={styles.ratingText}>{item.voteAverage.toFixed(1)}</Text>
