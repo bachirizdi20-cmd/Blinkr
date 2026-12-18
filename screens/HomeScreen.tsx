@@ -11,7 +11,6 @@ import {
   TextInput,
 } from 'react-native';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Animated, { FadeInDown, FadeOutUp } from 'react-native-reanimated';
@@ -288,7 +287,6 @@ function FeedReviewCard({
           <Text style={styles.socialAuthor}>{displayName ?? username ?? 'مستخدم'}</Text>
           <Text style={styles.socialHandle}>{formatSocialTime(createdAtMs)}</Text>
         </View>
-        <View style={styles.socialRating}><Ionicons name="star" size={13} color={colors.gold} /><Text style={styles.socialRatingText}>{review.rating}/10</Text></View>
         <Pressable onPress={openReviewMenu} accessibilityLabel="خيارات المراجعة"><Ionicons name="ellipsis-vertical" size={20} color={colors.textDim} /></Pressable>
       </View>
       <Pressable style={styles.socialMediaRow} onPress={() => onOpenDetail({ mediaType: review.mediaType, mediaId: review.mediaId, title: review.title, posterPath: review.posterPath })}>
@@ -438,8 +436,6 @@ const styles = StyleSheet.create({
   socialAuthorBlock: { flex: 1 },
   socialAuthor: { color: colors.text, fontSize: fontSizes.sm, fontWeight: '800' },
   socialHandle: { color: colors.textFaint, fontSize: 11, marginTop: 2 },
-  socialRating: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  socialRatingText: { color: colors.gold, fontSize: fontSizes.sm, fontWeight: '800' },
   socialMediaRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md },
   socialPoster: { width: 46, height: 68, borderRadius: radius.sm, backgroundColor: colors.surfaceHigh },
   socialPosterFallback: { alignItems: 'center', justifyContent: 'center' },
