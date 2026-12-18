@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
@@ -7,14 +7,29 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useAuth } from '../hooks/use-auth';
 import { ContentStackParamList } from '../navigation/types';
-import { useLibrary, AVATAR_COLORS } from '../context/LibraryContext';
+import { useLibrary, AVATAR_COLORS, MediaRef } from '../context/LibraryContext';
+import { ProfileFavoriteSlots } from '../components/ProfileFavoriteSlots';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
 import { trpc } from '../lib/trpc';
 import { isStoredMediaUrl, resolveMediaUrl } from '../lib/media-url';
+import { catalogPosterUrl } from '../lib/catalog-navigation';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
-import { ProfileFavoriteRail } from '../components/ProfileFavoriteRail';
-import { openCatalogItem } from '../lib/catalog-navigation';
+
+type FavoriteType = 'book' | 'movie' | 'tv';
+type TmdbSearchItem = {
+  id: number;
+  media_type?: 'movie' | 'tv';
+  title?: string;
+  name?: string;
+  poster_path?: string | null;
+  release_date?: string;
+  first_air_date?: string;
+};
+
+const SLOT_TYPES: FavoriteType[] = ['book', 'movie', 'movie', 'tv', 'tv'];
+const SLOT_LABELS: Record<FavoriteType, string> = { book: 'الكتب', movie: 'الأفلام', tv: 'المسلسلات' };
 
 async function prepareAvatarDataUri(uri: string, width?: number, height?: number) {
   const maxSide = 512;
@@ -40,29 +55,86 @@ function showProfileMessage(title: string, message: string) {
 
 export default function EditProfileScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<ContentStackParamList>>();
+  const { user, refresh } = useAuth();
   const lib = useLibrary();
   const accountQuery = trpc.account.me.useQuery(undefined, { retry: false });
   const updateProfileMutation = trpc.account.updateProfile.useMutation();
+  const syncLibraryMutation = trpc.account.sync.useMutation();
   const uploadAvatarMutation = trpc.account.uploadAvatar.useMutation();
   const discardAvatarMutation = trpc.account.discardAvatar.useMutation();
   const hydrated = useRef(false);
-  const [username, setUsername] = useState(lib.profile.username);
-  const [bio, setBio] = useState(lib.profile.bio);
+  const [displayName, setDisplayName] = useState(user?.name ?? lib.profile.displayName ?? '');
   const [avatarColor, setAvatarColor] = useState(lib.profile.avatarColor);
   const [avatarUri, setAvatarUri] = useState(lib.profile.avatarUri ?? null);
   const [avatarDimensions, setAvatarDimensions] = useState<{ width: number; height: number } | null>(null);
+  const [favorites, setFavorites] = useState<(MediaRef | null)[]>(() => Array.from({ length: 5 }, (_, index) => lib.profile.favorites?.[index] ?? null));
   const [saving, setSaving] = useState(false);
+  const [searchSlot, setSearchSlot] = useState<number | null>(null);
+  const [searchText, setSearchText] = useState('');
+  const [debouncedSearchText, setDebouncedSearchText] = useState('');
 
   useEffect(() => {
-    const remoteProfile = accountQuery.data?.data;
+    const timer = setTimeout(() => setDebouncedSearchText(searchText.trim()), 350);
+    return () => clearTimeout(timer);
+  }, [searchText]);
+
+  useEffect(() => {
     if (!accountQuery.data || hydrated.current) return;
     hydrated.current = true;
-    if (remoteProfile) {
-      setUsername(remoteProfile.username || lib.profile.username);
-      setBio(remoteProfile.bio ?? '');
-      setAvatarUri(remoteProfile.avatarUrl ?? null);
+    const remoteProfile = accountQuery.data.data;
+    const remoteName = accountQuery.data.user?.name;
+    if (remoteName) setDisplayName(remoteName);
+    else if (lib.profile.displayName) setDisplayName(lib.profile.displayName);
+    if (remoteProfile?.avatarUrl !== undefined) setAvatarUri(remoteProfile.avatarUrl ?? null);
+    try {
+      const library = remoteProfile?.libraryJson ? JSON.parse(remoteProfile.libraryJson) : null;
+      const remoteFavorites = library?.profile?.favorites;
+      if ((!lib.profile.favorites || lib.profile.favorites.length === 0) && Array.isArray(remoteFavorites)) {
+        setFavorites(Array.from({ length: 5 }, (_, index) => remoteFavorites[index] ?? null));
+      }
+    } catch {
+      // Keep the account-scoped local favorites if older server data is malformed.
     }
-  }, [accountQuery.data, lib.profile.bio, lib.profile.username]);
+  }, [accountQuery.data, lib.profile.displayName, lib.profile.favorites, lib.profile.avatarUri]);
+
+  const activeFavoriteType = searchSlot === null ? null : SLOT_TYPES[searchSlot];
+  const searchReady = searchSlot !== null && debouncedSearchText.length >= 2 && debouncedSearchText === searchText.trim();
+  const tmdbSearchQuery = trpc.tmdb.get.useQuery(
+    { path: '/search/multi', params: { query: debouncedSearchText, page: 1, include_adult: false } },
+    { retry: 1, enabled: searchReady && activeFavoriteType !== null && activeFavoriteType !== 'book' },
+  );
+  const booksSearchQuery = trpc.books.search.useQuery(
+    { query: debouncedSearchText, page: 1, limit: 30 },
+    { retry: 1, enabled: searchReady && activeFavoriteType === 'book' },
+  );
+
+  const searchResults = useMemo<MediaRef[]>(() => {
+    if (!searchReady || !activeFavoriteType) return [];
+    if (activeFavoriteType === 'book') {
+      return (booksSearchQuery.data?.results ?? [])
+        .filter((book) => Boolean(book.coverUrl))
+        .map((book) => ({
+          mediaType: 'book' as const,
+          mediaId: book.workId,
+          title: book.title,
+          posterPath: book.coverUrl,
+          date: book.firstPublishDate ?? (book.firstPublishYear ? String(book.firstPublishYear) : undefined),
+        }));
+    }
+    const results = ((tmdbSearchQuery.data as any)?.results ?? []) as TmdbSearchItem[];
+    return results
+      .filter((item) => item.media_type === activeFavoriteType && Boolean(item.poster_path))
+      .map((item) => ({
+        mediaType: activeFavoriteType,
+        mediaId: item.id,
+        title: item.title ?? item.name ?? 'عنوان بلا اسم',
+        posterPath: item.poster_path ?? null,
+        date: item.release_date ?? item.first_air_date,
+      }));
+  }, [searchReady, activeFavoriteType, booksSearchQuery.data, tmdbSearchQuery.data]);
+
+  const searchLoading = searchReady && (activeFavoriteType === 'book' ? booksSearchQuery.isLoading : tmdbSearchQuery.isLoading);
+  const searchError = activeFavoriteType === 'book' ? booksSearchQuery.error : tmdbSearchQuery.error;
 
   const pickAvatar = async () => {
     if (accountQuery.data?.storageConfigured === false) {
@@ -92,15 +164,31 @@ export default function EditProfileScreen() {
     }
   };
 
+  const openFavoriteSearch = (index: number) => {
+    setSearchText('');
+    setDebouncedSearchText('');
+    setSearchSlot(index);
+  };
+
+  const selectFavorite = (item: MediaRef) => {
+    setFavorites((current) => {
+      const next = Array.from({ length: 5 }, (_, index) => current[index] ?? null);
+      next[searchSlot ?? 0] = item;
+      return next;
+    });
+    setSearchSlot(null);
+    setSearchText('');
+    setDebouncedSearchText('');
+  };
+
   const handleSave = async () => {
-    const cleanUsername = username.trim();
-    const cleanBio = bio.trim();
-    if (cleanUsername.length < 2 || cleanUsername.length > 64) {
-      showProfileMessage('اسم المستخدم غير صالح', 'اكتب اسمًا يتراوح بين حرفين و64 حرفًا.');
+    const cleanDisplayName = displayName.trim();
+    if (cleanDisplayName.length < 2 || cleanDisplayName.length > 64) {
+      showProfileMessage('الاسم الظاهر غير صالح', 'اكتب اسمًا يتراوح بين حرفين و64 حرفًا.');
       return;
     }
-    if (cleanBio.length > 160) {
-      showProfileMessage('النبذة طويلة', 'اجعل النبذة 160 حرفًا أو أقل.');
+    if (favorites.length !== 5 || favorites.some((item, index) => item && item.mediaType !== SLOT_TYPES[index])) {
+      showProfileMessage('تحقق من المفضلات', 'تأكد من اختيار كتاب وفيلمين ومسلسلين في الخانات المخصصة.');
       return;
     }
     if (avatarUri && !isStoredMediaUrl(avatarUri) && accountQuery.data?.storageConfigured === false) {
@@ -118,10 +206,22 @@ export default function EditProfileScreen() {
         cloudAvatarUri = uploaded.url;
         uncommittedAvatarKey = uploaded.key;
       }
-      await updateProfileMutation.mutateAsync({ username: cleanUsername, bio: cleanBio, avatarUrl: cloudAvatarUri });
+
+      await updateProfileMutation.mutateAsync({ displayName: cleanDisplayName, avatarUrl: cloudAvatarUri });
       uncommittedAvatarKey = null;
-      lib.updateProfile({ username: cleanUsername, bio: cleanBio, avatarColor, avatarUri: cloudAvatarUri });
+      const updatedProfile = { ...lib.profile, displayName: cleanDisplayName, avatarColor, avatarUri: cloudAvatarUri, favorites };
+      lib.updateProfile(updatedProfile);
+      const libraryJson = JSON.stringify({
+        watchlist: lib.watchlist,
+        likes: lib.likes,
+        diary: lib.diary,
+        lists: lib.lists,
+        profile: updatedProfile,
+        episodeWatched: lib.episodeWatched,
+      });
+      await syncLibraryMutation.mutateAsync({ libraryJson, socialJson: accountQuery.data?.data?.socialJson ?? '{}' });
       void accountQuery.refetch().catch(() => undefined);
+      await refresh();
       navigation.goBack();
     } catch (error) {
       if (uncommittedAvatarKey) {
@@ -131,7 +231,7 @@ export default function EditProfileScreen() {
           console.warn('[Profile] Could not discard an uncommitted avatar', cleanupError);
         }
       }
-      console.warn('[Profile] Remote profile update failed', error);
+      console.warn('[Profile] Profile update failed', error);
       showProfileMessage('تعذر حفظ الملف الشخصي', error instanceof Error ? error.message : 'تحقق من اتصالك ثم حاول مرة أخرى.');
     } finally {
       setSaving(false);
@@ -139,8 +239,7 @@ export default function EditProfileScreen() {
   };
 
   const previewUri = resolveMediaUrl(avatarUri);
-  const initials = 'B';
-  const favoriteItems = Object.values(lib.likes).sort((a, b) => b.likedAt - a.likedAt).slice(0, 5);
+  const initials = (displayName.trim().slice(0, 2) || '؟').toUpperCase();
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
@@ -177,52 +276,88 @@ export default function EditProfileScreen() {
           {accountQuery.data?.storageConfigured === false ? (
             <View style={styles.warningBox}>
               <Ionicons name="warning-outline" size={18} color={colors.gold} />
-              <Text style={styles.warningText}>رفع الصور يحتاج إلى تفعيل تخزين دائم على الخادم. يمكنك تعديل الاسم والنبذة الآن.</Text>
+              <Text style={styles.warningText}>رفع الصور يحتاج إلى تفعيل تخزين دائم على الخادم. يمكنك تعديل الاسم الظاهر والمفضلات الآن.</Text>
             </View>
           ) : null}
 
-          {accountQuery.data?.storageConfigured && accountQuery.data.storageDeletionSupported === false ? (
-            <View style={styles.warningBox}>
-              <Ionicons name="information-circle-outline" size={18} color={colors.gold} />
-              <Text style={styles.warningText}>مخزن الصور الحالي لا يدعم الحذف النهائي؛ قد تبقى النسخة القديمة محفوظة بعد إزالة الصورة أو استبدالها.</Text>
-            </View>
-          ) : null}
-
-          <Text style={styles.label}>لون الصورة البديلة</Text>
-          <View style={styles.colorRow}>
-            {AVATAR_COLORS.map((color) => (
-              <Pressable key={color} onPress={() => setAvatarColor(color)} style={[styles.colorDot, { backgroundColor: color }, avatarColor === color && styles.colorDotActive]} accessibilityLabel="اختيار لون الصورة البديلة">
-                {avatarColor === color && <Ionicons name="checkmark" size={16} color="#04120C" />}
-              </Pressable>
-            ))}
-          </View>
+          <Text style={styles.label}>الاسم الظاهر</Text>
+          <TextInput
+            style={styles.input}
+            value={displayName}
+            onChangeText={setDisplayName}
+            placeholder="الاسم الظاهر"
+            placeholderTextColor={colors.textFaint}
+            maxLength={64}
+            textAlign="right"
+            returnKeyType="done"
+          />
 
           <View style={styles.favoritesSection}>
             <Text style={styles.label}>المفضلات</Text>
-            <ProfileFavoriteRail
-              items={favoriteItems}
-              onOpen={(item) => openCatalogItem(navigation, item)}
-              onAddFavorite={() => navigation.navigate('Search', { mediaOnly: true })}
-              horizontalPadding={0}
-              availableWidthPadding={spacing.lg}
+            <ProfileFavoriteSlots
+              items={favorites}
+              onSelect={openFavoriteSearch}
             />
-            <Text style={styles.favoriteHint}>أضف حتى خمسة عناوين إلى مفضلات ملفك الشخصي.</Text>
           </View>
-
-          <Text style={styles.label}>نبذة عنك</Text>
-          <TextInput
-            style={[styles.input, styles.textarea]}
-            value={bio}
-            onChangeText={setBio}
-            placeholder="ما الأفلام أو المسلسلات التي تحبها؟"
-            maxLength={160}
-            placeholderTextColor={colors.textFaint}
-            multiline
-            textAlign="right"
-          />
-          <Text style={styles.counter}>{bio.length}/160</Text>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <Modal visible={searchSlot !== null} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setSearchSlot(null)}>
+        <SafeAreaView style={styles.searchSafe} edges={['top', 'bottom']}>
+          <View style={styles.searchHeader}>
+            <Pressable onPress={() => setSearchSlot(null)} hitSlop={10}><Text style={styles.cancelText}>إغلاق</Text></Pressable>
+            <Text style={styles.searchHeaderTitle}>بحث</Text>
+            <View style={{ width: 42 }} />
+          </View>
+          <View style={styles.searchBar}>
+            <TextInput
+              style={styles.searchInput}
+              value={searchText}
+              onChangeText={setSearchText}
+              placeholder="بحث"
+              placeholderTextColor={colors.textFaint}
+              textAlign="right"
+              autoFocus
+              returnKeyType="search"
+              autoCorrect={false}
+              selectionColor={colors.accent}
+              cursorColor={colors.accent}
+            />
+          </View>
+          <View style={styles.searchCategory}><Text style={styles.searchCategoryText}>{activeFavoriteType ? SLOT_LABELS[activeFavoriteType] : ''}</Text></View>
+          {searchText.trim().length < 2 ? (
+            <View style={styles.searchHint}><Ionicons name="search-outline" size={25} color={colors.textFaint} /><Text style={styles.searchHintText}>اكتب اسم العمل للبحث</Text></View>
+          ) : searchLoading ? (
+            <View style={styles.searchHint}><ActivityIndicator color={colors.accent} size="large" /><Text style={styles.searchHintText}>جارٍ البحث…</Text></View>
+          ) : searchError ? (
+            <View style={styles.searchHint}><Text style={styles.searchHintText}>تعذر تحميل النتائج. تحقق من اتصالك وحاول مجددًا.</Text><Pressable onPress={() => activeFavoriteType === 'book' ? void booksSearchQuery.refetch() : void tmdbSearchQuery.refetch()}><Text style={styles.retryText}>إعادة المحاولة</Text></Pressable></View>
+          ) : searchResults.length === 0 ? (
+            <View style={styles.searchHint}><Text style={styles.searchHintText}>لا توجد نتائج مطابقة.</Text></View>
+          ) : (
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.resultsContent}>
+              {searchResults.map((item) => {
+                const poster = catalogPosterUrl(item.mediaType, item.posterPath, 'w200');
+                const alreadySelected = favorites.some((favorite, index) => index !== searchSlot && favorite?.mediaType === item.mediaType && favorite.mediaId === item.mediaId);
+                return (
+                  <Pressable
+                    key={`${item.mediaType}-${item.mediaId}`}
+                    onPress={() => selectFavorite(item)}
+                    disabled={alreadySelected}
+                    style={({ pressed }) => [styles.resultRow, alreadySelected && styles.resultDisabled, pressed && styles.resultPressed]}
+                  >
+                    {poster ? <Image source={{ uri: poster }} style={styles.resultPoster} contentFit="cover" /> : <View style={[styles.resultPoster, styles.resultPosterFallback]}><Ionicons name="image-outline" color={colors.textFaint} size={22} /></View>}
+                    <View style={styles.resultInfo}>
+                      <Text style={styles.resultTitle} numberOfLines={2}>{item.title}</Text>
+                      <Text style={styles.resultType}>{SLOT_LABELS[item.mediaType as FavoriteType]}</Text>
+                    </View>
+                    {alreadySelected ? <Ionicons name="checkmark-circle" size={20} color={colors.accent} /> : <Ionicons name="plus" size={20} color={colors.accent} />}
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          )}
+        </SafeAreaView>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -247,12 +382,25 @@ const styles = StyleSheet.create({
   warningBox: { flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.sm, padding: spacing.md, marginBottom: spacing.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md },
   warningText: { flex: 1, color: colors.textDim, fontSize: fontSizes.xs, lineHeight: 18, textAlign: 'right', writingDirection: 'rtl' },
   label: { color: colors.textDim, fontSize: fontSizes.sm, fontWeight: '700', marginBottom: spacing.sm, textAlign: 'right', writingDirection: 'rtl' },
-  colorRow: { flexDirection: 'row-reverse', justifyContent: 'flex-start', gap: spacing.sm, marginBottom: spacing.lg },
-  favoritesSection: { marginBottom: spacing.lg },
-  favoriteHint: { color: colors.textFaint, fontSize: fontSizes.xs, textAlign: 'right', marginTop: spacing.sm },
-  colorDot: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },
-  colorDotActive: { borderColor: colors.text },
+  favoritesSection: { marginTop: spacing.md },
   input: { backgroundColor: colors.surface, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm + 4, color: colors.text, fontSize: fontSizes.md, borderWidth: 1, borderColor: colors.border, marginBottom: spacing.lg },
-  textarea: { minHeight: 100, textAlignVertical: 'top' },
-  counter: { color: colors.textFaint, fontSize: 11, textAlign: 'left', marginTop: -spacing.md, marginBottom: spacing.md },
+  searchSafe: { flex: 1, backgroundColor: colors.bg },
+  searchHeader: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border },
+  searchHeaderTitle: { color: colors.text, fontSize: fontSizes.lg, fontWeight: '800' },
+  searchBar: { marginHorizontal: spacing.lg, marginTop: spacing.lg, marginBottom: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: spacing.md },
+  searchInput: { minHeight: 48, color: colors.text, fontSize: fontSizes.md, textAlign: 'right', writingDirection: 'rtl' },
+  searchCategory: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
+  searchCategoryText: { color: colors.accent, fontSize: fontSizes.sm, fontWeight: '800', textAlign: 'right' },
+  searchHint: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl },
+  searchHintText: { color: colors.textDim, fontSize: fontSizes.sm, textAlign: 'center' },
+  retryText: { color: colors.accent, fontSize: fontSizes.sm, fontWeight: '800' },
+  resultsContent: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.sm },
+  resultRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.md, minHeight: 100, padding: spacing.sm, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
+  resultDisabled: { opacity: 0.45 },
+  resultPressed: { opacity: 0.75, transform: [{ scale: 0.99 }] },
+  resultPoster: { width: 54, height: 78, borderRadius: radius.sm, backgroundColor: colors.surfaceHigh },
+  resultPosterFallback: { alignItems: 'center', justifyContent: 'center' },
+  resultInfo: { flex: 1, alignItems: 'flex-end', gap: spacing.xs },
+  resultTitle: { color: colors.text, fontSize: fontSizes.sm, fontWeight: '800', textAlign: 'right', writingDirection: 'rtl' },
+  resultType: { color: colors.textFaint, fontSize: fontSizes.xs, textAlign: 'right' },
 });
