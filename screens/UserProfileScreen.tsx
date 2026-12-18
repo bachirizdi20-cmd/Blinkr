@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
+import { PosterGridSkeleton, ReviewsSkeleton, ScreenSkeleton } from '../components/Skeleton';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -130,7 +131,7 @@ function RemoteUserProfile({
   };
 
   if (profileQuery.isLoading) {
-    return <ProfileState onBack={onBack}><View style={styles.loading}><ActivityIndicator size="large" color={colors.accent} /><Text style={styles.loadingText}>جارٍ تحميل الملف الشخصي…</Text></View></ProfileState>;
+    return <ProfileState onBack={onBack}><ScreenSkeleton /></ProfileState>;
   }
 
   if (profileQuery.isError) {
@@ -209,7 +210,7 @@ function RemoteUserProfile({
 
         <View style={styles.favoritesSection}>
           <View style={styles.favoritesHeader}><Text style={styles.sectionTitle}>المفضلات</Text></View>
-          {publicLibraryQuery.isLoading ? <View style={styles.reviewLoading}><ActivityIndicator color={colors.accent} /><Text style={styles.loadingText}>جارٍ تحميل المفضلات…</Text></View> : publicLibraryQuery.isError ? (
+          {publicLibraryQuery.isLoading ? <PosterGridSkeleton count={6} columns={3} /> : publicLibraryQuery.isError ? (
             <View style={styles.inlineError}><Text style={styles.emptyText}>تعذر تحميل المفضلات.</Text><Pressable onPress={() => void publicLibraryQuery.refetch()}><Text style={styles.retryText}>إعادة المحاولة</Text></Pressable></View>
           ) : favoriteItems.length ? (
             <ProfileFavoriteRail items={favoriteItems} onOpen={onOpenMedia} horizontalPadding={0} availableWidthPadding={spacing.lg} />
@@ -221,7 +222,7 @@ function RemoteUserProfile({
         {activeTab === 'reviews' ? (
           <View>
             {reviewsQuery.isLoading ? (
-              <View style={styles.reviewLoading}><ActivityIndicator color={colors.accent} /><Text style={styles.loadingText}>جارٍ تحميل المراجعات…</Text></View>
+              <ReviewsSkeleton />
             ) : reviewsQuery.isError ? (
               <View style={styles.inlineError}><Text style={styles.emptyText}>تعذر تحميل المراجعات.</Text><Pressable onPress={() => void reviewsQuery.refetch()}><Text style={styles.retryText}>إعادة المحاولة</Text></Pressable></View>
             ) : !reviewsQuery.data?.length ? (
@@ -296,7 +297,7 @@ function PublicMediaSection({
   onRetry: () => void;
   onOpen: (item: CatalogItemLink) => void;
 }) {
-  if (loading) return <View style={styles.reviewLoading}><ActivityIndicator color={colors.accent} /><Text style={styles.loadingText}>جارٍ تحميل مكتبة المشاهدة…</Text></View>;
+  if (loading) return <ReviewsSkeleton />;
   if (error) return <View style={styles.inlineError}><Text style={styles.emptyText}>تعذر تحميل مكتبة المشاهدة.</Text><Pressable onPress={onRetry}><Text style={styles.retryText}>إعادة المحاولة</Text></Pressable></View>;
 
   const saved = tab === 'saved';
