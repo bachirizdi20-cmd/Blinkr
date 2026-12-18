@@ -60,7 +60,7 @@ export default function RootTabNavigator() {
         },
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textDim,
-        tabBarShowLabel: false,
+        tabBarLabelStyle: { fontSize: 10, lineHeight: 13, fontWeight: '700', marginTop: 0 },
         tabBarIconStyle: { marginTop: 0 },
         tabBarHideOnKeyboard: true,
       }}
