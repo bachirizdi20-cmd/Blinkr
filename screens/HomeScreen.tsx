@@ -19,6 +19,7 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import SectionRow from '../components/SectionRow';
 import BookCard from '../components/BookCard';
+import { Skeleton } from '../components/Skeleton';
 import ApiErrorState from '../components/ApiErrorState';
 import { ContentStackParamList } from '../navigation/types';
 import {
@@ -478,7 +479,7 @@ const styles = StyleSheet.create({
   bookSectionSubtitle: { color: colors.textFaint, fontSize: fontSizes.xs, marginTop: 3 },
   bookSectionMore: { color: colors.accent, fontSize: fontSizes.sm, fontWeight: '800' },
   bookList: { paddingHorizontal: spacing.lg, gap: spacing.md },
-  bookLoading: { height: 180, alignItems: 'center', justifyContent: 'center' },
+  bookLoading: { minHeight: 180, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', paddingHorizontal: spacing.lg, gap: spacing.sm },
   bookLoadingText: { color: colors.textFaint, fontSize: fontSizes.sm },
   bookError: { marginHorizontal: spacing.lg, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface },
   bookErrorText: { color: colors.accent, fontSize: fontSizes.sm },
