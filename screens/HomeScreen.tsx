@@ -229,7 +229,14 @@ function SocialReviewFeed({ onOpenDetail, enabled }: { onOpenDetail: (review: { 
         </View>
         <Ionicons name="people-outline" size={19} color={colors.accent} />
       </View>
-      {feedQuery.isError ? (
+      {feedQuery.isLoading ? (
+        <View style={{ flexDirection: 'row', gap: spacing.md, paddingVertical: spacing.sm }}>
+          {[0, 1, 2].map((item) => <View key={item} style={{ width: 250, padding: spacing.md, gap: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}><Skeleton width={36} height={36} radiusValue={18} /><View style={{ flex: 1, gap: 5 }}><Skeleton width="48%" height={10} /><Skeleton width="30%" height={8} /></View></View>
+            <Skeleton width="68%" height={12} /><Skeleton height={10} /><Skeleton width="82%" height={10} />
+          </View>)}
+        </View>
+      ) : feedQuery.isError ? (
         <ApiErrorState message="تعذر تحميل موجز مراجعاتك." onRetry={() => feedQuery.refetch()} />
       ) : rows.length === 0 ? (
         <View style={styles.socialEmpty}>
