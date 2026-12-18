@@ -120,7 +120,7 @@ export default function ConversationScreen() {
           <Text style={styles.headerName}>المحادثة</Text>
         </View>
         {remoteProfileQuery.isLoading ? (
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm }}><ActivityIndicator color={colors.accent} /><Text style={{ color: colors.textDim, fontSize: fontSizes.sm }}>جارٍ تحميل الملف…</Text></View>
+          <ScreenSkeleton />
         ) : remoteProfileQuery.isError ? (
           <ApiErrorState message="تعذر تحميل بيانات المستخدم." onRetry={() => void remoteProfileQuery.refetch()} />
         ) : (
@@ -322,7 +322,7 @@ export default function ConversationScreen() {
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }} keyboardVerticalOffset={90}>
         {messagesQuery.isLoading ? (
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm }}><ActivityIndicator color={colors.accent} /><Text style={{ color: colors.textDim, fontSize: fontSizes.sm }}>جارٍ تحميل الرسائل…</Text></View>
+          <ReviewsSkeleton />
         ) : messagesQuery.isError && !messagesQuery.data ? (
           <ApiErrorState message="تعذر تحميل الرسائل." onRetry={() => void messagesQuery.refetch()} />
         ) : data.length === 0 ? (
