@@ -11,7 +11,7 @@ import { useAuth } from '../hooks/use-auth';
 import { ContentStackParamList } from '../navigation/types';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
 import { resolveMediaUrl } from '../lib/media-url';
-import { matchesNotificationFilter, NOTIFICATION_COPY, type NotificationFilter, type NotificationKind } from '../lib/notification-utils';
+import { NOTIFICATION_COPY, type NotificationKind } from '../lib/notification-utils';
 import { openCatalogItem } from '../lib/catalog-navigation';
 import GeneralErrorState from '../components/GeneralErrorState';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
