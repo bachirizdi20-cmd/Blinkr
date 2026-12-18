@@ -233,7 +233,7 @@ function RemoteUserProfile({
             <View style={styles.inlineError}><Text style={styles.emptyText}>تعذر تحميل المفضلات.</Text><Pressable onPress={() => void publicLibraryQuery.refetch()}><Text style={styles.retryText}>إعادة المحاولة</Text></Pressable></View>
           ) : favoriteItems.length ? (
             <ProfileFavoriteRail items={favoriteItems} onOpen={onOpenMedia} horizontalPadding={0} availableWidthPadding={spacing.lg} />
-          ) : <Text style={styles.emptyText}>لم يضف هذا المستخدم مفضلات بعد.</Text>}
+          ) : null}
         </View>
 
         <ProfileSectionTabs activeTab={activeTab} onChange={handleProfileTabChange} />
