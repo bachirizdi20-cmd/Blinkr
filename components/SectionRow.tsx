@@ -1,9 +1,11 @@
 import React from 'react';
-import { View, FlatList, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, FlatList, StyleSheet, ActivityIndicator, Dimensions } from 'react-native';
 import SectionHeader from './SectionHeader';
 import PosterCard from './PosterCard';
 import { NormalizedItem } from '../types/tmdb';
 import { colors, spacing } from '../lib/theme';
+
+const CARD_WIDTH = Math.max(76, (Dimensions.get('window').width - spacing.lg * 2 - spacing.md * 3) / 4);
 
 interface Props {
   title: string;
@@ -31,7 +33,7 @@ export default function SectionRow({ title, subtitle, data, loading, onSeeAll, o
           contentContainerStyle={styles.listContent}
           renderItem={({ item }) => (
             <View style={styles.cardWrap}>
-              <PosterCard item={item} onPress={() => onItemPress(item)} width={112} />
+              <PosterCard item={item} onPress={() => onItemPress(item)} width={CARD_WIDTH} showRating={false} />
             </View>
           )}
         />
@@ -43,6 +45,6 @@ export default function SectionRow({ title, subtitle, data, loading, onSeeAll, o
 const styles = StyleSheet.create({
   container: { marginBottom: spacing.lg },
   listContent: { paddingHorizontal: spacing.lg, gap: spacing.md },
-  cardWrap: { marginRight: spacing.sm },
+  cardWrap: {},
   loadingRow: { height: 168, alignItems: 'center', justifyContent: 'center' },
 });

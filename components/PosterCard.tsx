@@ -26,7 +26,7 @@ interface Props {
 }
 
 
-export default function PosterCard({ item, onPress, width, showRating = true, uniform = false, showMetadata = true }: Props) {
+export default function PosterCard({ item, onPress, width, uniform = false, showMetadata = true }: Props) {
   const cardWidth = width ?? 108;
   const uri = catalogPosterUrl(item.mediaType, item.posterPath, 'w342');
   const year = item.date ? item.date.slice(0, 4) : '';
@@ -44,17 +44,6 @@ export default function PosterCard({ item, onPress, width, showRating = true, un
         ) : (
           <View style={[styles.poster, styles.posterFallback]}>
             <Ionicons name={item.mediaType === 'book' ? 'book-outline' : 'film-outline'} size={28} color={colors.textFaint} />
-          </View>
-        )}
-        {item.isAnime && (
-          <View style={styles.animeBadge}>
-            <Text style={styles.animeBadgeText}>ANIME</Text>
-          </View>
-        )}
-        {showRating && !!item.voteAverage && item.voteAverage > 0 && (
-          <View style={styles.ratingBadge}>
-            <Ionicons name="star" size={10} color={colors.gold} />
-            <Text style={styles.ratingText}>{item.voteAverage.toFixed(1)}</Text>
           </View>
         )}
       </View>
@@ -79,29 +68,6 @@ const styles = StyleSheet.create({
   },
   poster: { width: '100%', height: '100%' },
   posterFallback: { alignItems: 'center', justifyContent: 'center' },
-  ratingBadge: {
-    position: 'absolute',
-    top: 6,
-    right: 6,
-    backgroundColor: 'rgba(10,13,18,0.85)',
-    borderRadius: radius.pill,
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-  },
-  ratingText: { color: colors.text, fontSize: 10, fontWeight: '700' },
-  animeBadge: {
-    position: 'absolute',
-    top: 6,
-    left: 6,
-    backgroundColor: colors.accent3,
-    borderRadius: radius.pill,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-  },
-  animeBadgeText: { color: '#04121B', fontSize: 8, fontWeight: '800', letterSpacing: 0.3 },
   title: { color: colors.text, fontSize: fontSizes.sm, fontWeight: '700', marginTop: spacing.xs, lineHeight: 18 },
   uniformTitle: { minHeight: 36, textAlign: 'center' },
   year: { color: colors.textDim, fontSize: 12, lineHeight: 16, marginTop: 1 },
