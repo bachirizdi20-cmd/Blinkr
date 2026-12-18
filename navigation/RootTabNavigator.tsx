@@ -37,8 +37,8 @@ function ProfileStackScreen() {
 
 export default function RootTabNavigator() {
   const insets = useSafeAreaInsets();
-  const bottomInset = Math.max(insets.bottom, Platform.OS === 'web' ? 8 : 6);
-  const tabBarHeight = 58 + bottomInset;
+  const bottomInset = Math.max(insets.bottom, Platform.OS === 'web' ? 4 : 4);
+  const tabBarHeight = 48 + bottomInset;
   const { user } = useAuth();
   const conversationsQuery = trpc.social.conversations.useQuery(undefined, { enabled: Boolean(user), retry: 1, refetchInterval: 5000 });
   const totalUnread = conversationsQuery.data?.reduce((total, conversation) => total + conversation.unreadCount, 0) ?? 0;
@@ -50,24 +50,25 @@ export default function RootTabNavigator() {
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: colors.bgElevated,
-          borderTopColor: colors.border,
+          backgroundColor: colors.bg,
+          borderTopColor: '#171C24',
           borderTopWidth: StyleSheet.hairlineWidth,
           height: tabBarHeight,
           paddingBottom: bottomInset,
-          paddingTop: 4,
-          elevation: 8,
+          paddingTop: 2,
+          elevation: 6,
         },
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textDim,
         tabBarShowLabel: false,
         tabBarIconStyle: { marginTop: 0 },
+        tabBarItemStyle: { paddingVertical: 0 },
         tabBarHideOnKeyboard: true,
       }}
     >
       <Tab.Screen
         name="Home"
-        options={{ title: 'الرئيسية', tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'home' : 'home-outline'} size={22} color={color} /> }}
+        options={{ title: 'الرئيسية', tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'home' : 'home-outline'} size={20} color={color} /> }}
         component={HomeStackScreen}
       />
       <Tab.Screen
@@ -84,7 +85,7 @@ export default function RootTabNavigator() {
         name="Create"
         options={{
           title: 'إنشاء',
-          tabBarIcon: () => <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent, marginTop: -8, borderWidth: 3, borderColor: colors.bgElevated }}><Ionicons name="add" size={22} color={colors.bg} /></View>,
+          tabBarIcon: () => <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent, marginTop: -4, borderWidth: 2, borderColor: colors.bg }}><Ionicons name="add" size={19} color={colors.bg} /></View>,
         }}
         component={CreateStackScreen}
       />
