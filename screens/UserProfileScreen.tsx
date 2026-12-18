@@ -144,7 +144,10 @@ function RemoteUserProfile({
   }
 
   const displayName = profile.name?.trim() || 'مستخدم Blinkr';
-  const favoriteItems = rawPublicLibrary.likes.slice(0, 5);
+  const savedFavorites = (rawPublicLibrary as typeof rawPublicLibrary & { profile?: { favorites?: unknown } }).profile?.favorites;
+  const favoriteItems = Array.isArray(savedFavorites)
+    ? savedFavorites.filter((item): item is NonNullable<typeof item> => Boolean(item) && typeof item === 'object' && 'mediaType' in (item as object) && 'mediaId' in (item as object)).slice(0, 5) as typeof rawPublicLibrary.likes
+    : [];
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
