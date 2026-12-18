@@ -97,7 +97,7 @@ export default function EditProfileScreen() {
     }
   }, [accountQuery.data, lib.profile.displayName, lib.profile.favorites, lib.profile.avatarUri]);
 
-  const activeFavoriteType = searchSlot === null ? null : SLOT_TYPES[searchSlot];
+  const activeFavoriteType = searchSlot === null ? null : (SLOT_TYPES[searchSlot] ?? null);
   const searchReady = searchSlot !== null && debouncedSearchText.length >= 2 && debouncedSearchText === searchText.trim();
   const tmdbSearchQuery = trpc.tmdb.get.useQuery(
     { path: '/search/multi', params: { query: debouncedSearchText, page: 1, include_adult: false } },
@@ -189,7 +189,7 @@ export default function EditProfileScreen() {
       return;
     }
     if (favorites.length !== 5 || favorites.some((item, index) => item && item.mediaType !== SLOT_TYPES[index])) {
-      showProfileMessage('تعذر حفظ المفضلات', 'يمكنك اختيار أي خمسة أعمال من الكتب والأفلام والمسلسلات.');
+      showProfileMessage('تعذر حفظ المفضلات', 'تأكد من وضع كتاب وفيلمين ومسلسلين في الخانات المخصصة.');
       return;
     }
     if (avatarUri && !isStoredMediaUrl(avatarUri) && accountQuery.data?.storageConfigured === false) {
@@ -400,5 +400,4 @@ const styles = StyleSheet.create({
   resultPosterFallback: { alignItems: 'center', justifyContent: 'center' },
   resultInfo: { flex: 1, alignItems: 'flex-end', gap: spacing.xs },
   resultTitle: { color: colors.text, fontSize: fontSizes.sm, fontWeight: '800', textAlign: 'right', writingDirection: 'rtl' },
-  resultType: { color: colors.textFaint, fontSize: fontSizes.xs, textAlign: 'right' },
 });
