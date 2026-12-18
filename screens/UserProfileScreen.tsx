@@ -192,13 +192,11 @@ function RemoteUserProfile({
                 onPress={() => followMutation.mutate({ userId })}
                 accessibilityRole="button"
               >
-                <Ionicons name={profile.isFollowing ? 'checkmark' : 'person-add-outline'} size={16} color={profile.isFollowing ? colors.text : '#04120C'} />
                 <Text style={[styles.actionText, profile.isFollowing ? styles.secondaryButtonText : styles.primaryButtonText]}>
                   {profile.isFollowing ? 'تتابعه' : 'متابعة'}
                 </Text>
               </Pressable>
               <Pressable style={[styles.actionButton, styles.secondaryButton]} onPress={onMessage} accessibilityRole="button">
-                <Ionicons name="chatbubble-outline" size={16} color={colors.text} />
                 <Text style={[styles.actionText, styles.secondaryButtonText]}>الدردشة</Text>
               </Pressable>
             </>
