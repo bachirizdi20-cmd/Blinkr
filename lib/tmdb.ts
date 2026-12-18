@@ -206,7 +206,7 @@ export async function fetchReviews(mediaType: MediaType, id: number, page = 1): 
 
 export async function fetchDetail(mediaType: MediaType, id: number): Promise<DetailResult> {
   const data = await tmdbGet(`/${mediaType}/${id}`, {
-    append_to_response: 'credits,videos,similar,reviews',
+    append_to_response: 'credits,videos,similar',
   });
   const base = mediaType === 'movie' ? normalizeMovie(data) : normalizeTV(data);
   const cast = (data.credits?.cast ?? []).slice(0, 20);
@@ -217,7 +217,6 @@ export async function fetchDetail(mediaType: MediaType, id: number): Promise<Det
   const similar = (data.similar?.results ?? [])
     .map((s: any) => (mediaType === 'movie' ? normalizeMovie(s) : normalizeTV(s)))
     .slice(0, 20);
-  const reviews = (data.reviews?.results ?? []).slice(0, 8).map(mapReview);
 
   return {
     ...base,
@@ -232,7 +231,6 @@ export async function fetchDetail(mediaType: MediaType, id: number): Promise<Det
     seasons: mediaType === 'tv' ? data.seasons ?? [] : [],
     numberOfSeasons: data.number_of_seasons ?? 0,
     numberOfEpisodes: data.number_of_episodes ?? 0,
-    reviews,
   };
 }
 
