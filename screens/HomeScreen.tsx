@@ -288,7 +288,7 @@ export default function HomeScreen() {
           onSeeAll={() => navigation.navigate('CategoryList', { title: 'العروض التلفزيونية الرائجة', feed: { kind: 'seriesAndAnime' } })}
           onItemPress={openDetail}
         />
-        <SectionRow
+        <HomeSectionRow
           title="الأفلام الرائجة"
           data={trendingMovieItems}
           loading={loading}
