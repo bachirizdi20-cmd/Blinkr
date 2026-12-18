@@ -39,7 +39,7 @@ export default function ProfileScreen() {
   const remoteReviewsQuery = trpc.reviews.mine.useQuery(undefined, { enabled: !!user, retry: false });
   const remoteStatusesQuery = trpc.library.mine.useQuery(undefined, { enabled: !!user, retry: false });
   const lib = useLibrary();
-  const { profile, diary, likes } = lib;
+  const { profile, diary } = lib;
   const [menuVisible, setMenuVisible] = useState(false);
   const [librarySyncError, setLibrarySyncError] = useState(false);
   const [activeTab, setActiveTab] = useState<ProfileSectionTab>('reviews');
