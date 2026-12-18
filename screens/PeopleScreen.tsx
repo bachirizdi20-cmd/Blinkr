@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, View, Text, StyleSheet, FlatList, Pressable, TextInput } from 'react-native';
+import { View, Text, StyleSheet, FlatList, Pressable, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { ScreenSkeleton } from '../components/Skeleton';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import UserAvatar from '../components/UserAvatar';
@@ -102,7 +103,7 @@ export default function PeopleScreen() {
       {!user ? (
         <EmptyState icon="person-outline" title="سجّل الدخول" message="سجّل الدخول لاكتشاف مستخدمي Blinkr وملفاتهم الشخصية." />
       ) : remoteUsers.isLoading ? (
-        <View style={styles.loading}><ActivityIndicator size="large" color={colors.accent} /><Text style={styles.loadingText}>جارٍ تحميل الأشخاص…</Text></View>
+        <ScreenSkeleton />
       ) : remoteUsers.isError ? (
         <ApiErrorState message="تعذر تحميل الأشخاص الآن." onRetry={() => remoteUsers.refetch()} />
       ) : filtered.length === 0 ? (
