@@ -53,28 +53,29 @@ export default function BookDetailScreen() {
   const favoriteSlots = Array.from({ length: 5 }, (_, index) => lib.profile.favorites?.[index] ?? null);
   const alreadyFavorite = favoriteSlots.some((item) => item?.mediaType === mediaRef.mediaType && item.mediaId === mediaRef.mediaId);
   const hasFavoriteSlot = favoriteSlots.some((item) => item === null);
-  const handleAddFavorite = async () => {
-    if (alreadyFavorite) return;
+  const handleToggleFavorite = async () => {
     const nextFavorites = [...favoriteSlots];
-    const emptyIndex = nextFavorites.findIndex((item) => item === null);
-    if (emptyIndex < 0) return;
-    nextFavorites[emptyIndex] = mediaRef;
+    if (alreadyFavorite) {
+      const favoriteIndex = nextFavorites.findIndex((item) => item?.mediaType === mediaRef.mediaType && item.mediaId === mediaRef.mediaId);
+      if (favoriteIndex < 0) return;
+      nextFavorites[favoriteIndex] = null;
+    } else {
+      const emptyIndex = nextFavorites.findIndex((item) => item === null);
+      if (emptyIndex < 0) {
+        Alert.alert('المفضلات ممتلئة', 'احذف عملاً من المفضلات أولاً لإضافة عمل جديد.');
+        return;
+      }
+      nextFavorites[emptyIndex] = mediaRef;
+    }
     const updatedProfile = { ...lib.profile, favorites: nextFavorites };
     lib.updateProfile({ favorites: nextFavorites });
     if (user) {
       try {
-        const libraryJson = JSON.stringify({
-          watchlist: lib.watchlist,
-          likes: lib.likes,
-          diary: lib.diary,
-          lists: lib.lists,
-          profile: updatedProfile,
-          episodeWatched: lib.episodeWatched,
-        });
+        const libraryJson = JSON.stringify({ watchlist: lib.watchlist, likes: lib.likes, diary: lib.diary, lists: lib.lists, profile: updatedProfile, episodeWatched: lib.episodeWatched });
         await syncLibraryMutation.mutateAsync({ libraryJson, socialJson: accountQuery.data?.data?.socialJson ?? '{}' });
         await accountQuery.refetch();
       } catch {
-        Alert.alert('حُفظ المفضل محليًا', 'تعذرت مزامنته مع الحساب الآن. حاول المزامنة لاحقًا.');
+        Alert.alert('حُفظ التغيير محليًا', 'تعذرت مزامنته مع الحساب الآن. حاول المزامنة لاحقًا.');
       }
     }
   };
@@ -163,7 +164,6 @@ export default function BookDetailScreen() {
             {book.authorNames.length > 0 ? <View style={styles.authorRow}>{book.authorNames.map((author) => <Pressable key={author} onPress={() => navigation.navigate('AuthorBooks', { authorName: author, excludeWorkId: workId })} accessibilityRole="button" accessibilityLabel={`عرض كتب ${author}`}><Text style={styles.authors}>{author}</Text></Pressable>)}</View> : <Text style={styles.muted}>المؤلف غير محدد</Text>}
             {info.map((line) => <Text key={line} style={styles.meta}>{line}</Text>)}
             {book.ratingsAverage != null && book.ratingsCount > 0 ? <View style={styles.ratingRow}><Ionicons name="star" size={16} color={colors.gold} /><Text style={styles.rating}>{book.ratingsAverage.toFixed(1)} / 5</Text><Text style={styles.muted}>({book.ratingsCount.toLocaleString('ar')}) · Hardcover</Text></View> : null}
-            {rating > 0 ? <Text style={styles.yourRating}>تقييمك: {rating}/10</Text> : null}
           </View>
         </View>
 
@@ -175,9 +175,9 @@ export default function BookDetailScreen() {
           onReview={openReview}
           onToggleList={() => void handleWatchlistToggle()}
           onToggleCompleted={() => void handleReadToggle()}
-          onAddFavorite={hasFavoriteSlot && !alreadyFavorite ? () => void handleAddFavorite() : undefined}
-          rating={rating}
-          onRatingChange={(value) => lib.setQuickRating(mediaRef, value)}
+          isFavorite={alreadyFavorite}
+          showFavorite={alreadyFavorite || hasFavoriteSlot}
+          onToggleFavorite={() => void handleToggleFavorite()}
         />
 
         <View style={styles.section}><Text style={styles.sectionTitle}>عن الكتاب</Text><Text style={styles.description}>{book.description || 'لا يتوفر وصف لهذا الكتاب بعد.'}</Text></View>
