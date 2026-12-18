@@ -174,7 +174,7 @@ export default function HomeScreen() {
             <View><Text style={styles.bookSectionTitle}>الكتب الرائجة</Text></View>
             <Pressable onPress={() => navigation.navigate('Search', { booksTrending: true })} accessibilityRole="button"><Text style={styles.bookSectionMore}>الكل</Text></Pressable>
           </View>
-          {hardcoverTrendingQuery.isLoading ? <View style={styles.bookLoading}><Text style={styles.bookLoadingText}>جارٍ تحميل الكتب…</Text></View> : hardcoverTrendingQuery.isError ? <Pressable onPress={() => hardcoverTrendingQuery.refetch()} style={styles.bookError}><Text style={styles.bookErrorText}>تعذر تحميل كتب Hardcover — اضغط لإعادة المحاولة.</Text></Pressable> : <FlatList
+          {hardcoverTrendingQuery.isLoading ? <View style={styles.bookLoading}>{[0,1,2,3].map((item) => <View key={item} style={{ width: 92, gap: 6 }}><Skeleton height={136} radiusValue={radius.md} /><Skeleton height={9} /><Skeleton width="58%" height={8} /></View>)}</View> : hardcoverTrendingQuery.isError ? <Pressable onPress={() => hardcoverTrendingQuery.refetch()} style={styles.bookError}><Text style={styles.bookErrorText}>تعذر تحميل كتب Hardcover — اضغط لإعادة المحاولة.</Text></Pressable> : <FlatList
             data={((hardcoverTrendingQuery.data ?? []) as BookSummary[]).filter((book) => Boolean(book.coverUrl))}
             horizontal
             showsHorizontalScrollIndicator={false}
