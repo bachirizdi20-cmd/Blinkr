@@ -331,7 +331,7 @@ export default function EditProfileScreen() {
           ) : searchLoading ? (
             <View style={styles.searchHint}><ActivityIndicator color={colors.accent} size="large" /><Text style={styles.searchHintText}>جارٍ البحث…</Text></View>
           ) : searchError ? (
-            <View style={styles.searchHint}><Text style={styles.searchHintText}>تعذر تحميل النتائج. تحقق من اتصالك وحاول مجددًا.</Text><Pressable onPress={() => activeFavoriteType === 'book' ? void booksSearchQuery.refetch() : void tmdbSearchQuery.refetch()}><Text style={styles.retryText}>إعادة المحاولة</Text></Pressable></View>
+            <View style={styles.searchHint}><Text style={styles.searchHintText}>تعذر تحميل النتائج. تحقق من اتصالك وحاول مجددًا.</Text><Pressable onPress={() => { void booksSearchQuery.refetch(); void tmdbSearchQuery.refetch(); }}><Text style={styles.retryText}>إعادة المحاولة</Text></Pressable></View>
           ) : searchResults.length === 0 ? (
             <View style={styles.searchHint}><Text style={styles.searchHintText}>لا توجد نتائج مطابقة.</Text></View>
           ) : (
