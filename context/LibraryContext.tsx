@@ -35,6 +35,8 @@ export interface UserList {
 
 export interface UserProfile {
   username: string;
+  displayName?: string;
+  favorites?: (MediaRef | null)[];
   bio: string;
   avatarColor: string;
   avatarUri?: string | null;
@@ -120,6 +122,8 @@ export function LibraryProvider({ children, accountId }: { children: React.React
   const [episodeWatched, setEpisodeWatched] = useState<EpisodeWatchedMap>({});
   const [profile, setProfile] = useState<UserProfile>({
     username: 'cinephile',
+    displayName: '',
+    favorites: [],
     bio: 'Tracking everything I watch.',
     avatarColor: AVATAR_COLORS[0],
     avatarUri: null,

@@ -39,7 +39,7 @@ export default function ProfileScreen() {
   const remoteReviewsQuery = trpc.reviews.mine.useQuery(undefined, { enabled: !!user, retry: false });
   const remoteStatusesQuery = trpc.library.mine.useQuery(undefined, { enabled: !!user, retry: false });
   const lib = useLibrary();
-  const { profile, diary, likes } = lib;
+  const { profile, diary } = lib;
   const [menuVisible, setMenuVisible] = useState(false);
   const [librarySyncError, setLibrarySyncError] = useState(false);
   const [activeTab, setActiveTab] = useState<ProfileSectionTab>('reviews');
@@ -105,7 +105,7 @@ export default function ProfileScreen() {
   const displayedAvatar = remoteProfile ? remoteProfile.avatarUrl : profile.avatarUri;
   const initials = displayName.slice(0, 2).toUpperCase();
   const publishedReviews = remoteReviewsQuery.data ?? [];
-  const likeItems = Object.values(likes).sort((a, b) => b.likedAt - a.likedAt).slice(0, 5);
+  const favoriteItems = (profile.favorites ?? []).filter((item): item is NonNullable<typeof item> => Boolean(item)).slice(0, 5);
   const savedItems = mergeProfileMediaItems(Object.values(lib.watchlist), remoteStatusesQuery.data ?? [], ['watchlist', 'watching']);
   const completedItems = mergeProfileMediaItems(diary, remoteStatusesQuery.data ?? [], ['watched']);
   const emailVerified = Boolean((accountQuery.data?.user as { emailVerifiedAt?: Date | null } | undefined)?.emailVerifiedAt);
@@ -195,7 +195,7 @@ export default function ProfileScreen() {
         <View style={styles.section}>
           <View style={styles.referenceSectionHeader}><Text style={styles.referenceSectionTitle}>المفضلات</Text></View>
           <ProfileFavoriteRail
-            items={likeItems}
+            items={favoriteItems}
             onOpen={(item) => openCatalogItem(navigation, item)}
             horizontalPadding={0}
             availableWidthPadding={spacing.lg}
