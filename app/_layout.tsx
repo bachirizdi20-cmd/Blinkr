@@ -1,5 +1,5 @@
 import React from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -15,13 +15,14 @@ import { SocialProvider } from "@/context/SocialContext";
 import { trpc, createTRPCClient } from "@/lib/trpc";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { AuthPanel } from "@/components/AuthPanel";
+import { ScreenSkeleton } from "@/components/Skeleton";
 import { colors, fontSizes, spacing } from "@/lib/theme";
 
 function FirstLaunchGate() {
   const { user, loading, error, refresh } = useAuth();
 
   if (loading) {
-    return <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", gap: spacing.sm }}><ActivityIndicator color={colors.accent} /><Text style={{ color: colors.textDim, fontSize: fontSizes.sm, writingDirection: "rtl" }}>جارٍ التحقق من جلسة الدخول…</Text></View>;
+    return <ScreenSkeleton />;
   }
 
   if (!user) {
@@ -80,7 +81,7 @@ function AuthenticatedTabs() {
               <Text style={{ color: colors.textDim, fontSize: fontSizes.sm }}>تسجيل الخروج</Text>
             </Pressable>
           </>
-        ) : <ActivityIndicator color={colors.accent} />}
+        ) : <ScreenSkeleton />}
       </View>
     );
   }
