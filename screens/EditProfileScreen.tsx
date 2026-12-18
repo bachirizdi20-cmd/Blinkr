@@ -28,8 +28,7 @@ type TmdbSearchItem = {
   first_air_date?: string;
 };
 
-const SLOT_TYPES: FavoriteType[] = ['book', 'movie', 'movie', 'tv', 'tv'];
-const SLOT_LABELS: Record<FavoriteType, string> = { book: 'الكتب', movie: 'الأفلام', tv: 'المسلسلات' };
+const SLOT_LABELS: Record<FavoriteType, string> = { book: 'كتب', movie: 'أفلام', tv: 'مسلسلات' };
 
 async function prepareAvatarDataUri(uri: string, width?: number, height?: number) {
   const maxSide = 512;
@@ -97,44 +96,47 @@ export default function EditProfileScreen() {
     }
   }, [accountQuery.data, lib.profile.displayName, lib.profile.favorites, lib.profile.avatarUri]);
 
-  const activeFavoriteType = searchSlot === null ? null : SLOT_TYPES[searchSlot];
   const searchReady = searchSlot !== null && debouncedSearchText.length >= 2 && debouncedSearchText === searchText.trim();
   const tmdbSearchQuery = trpc.tmdb.get.useQuery(
     { path: '/search/multi', params: { query: debouncedSearchText, page: 1, include_adult: false } },
-    { retry: 1, enabled: searchReady && activeFavoriteType !== null && activeFavoriteType !== 'book' },
+    { retry: 1, enabled: searchReady },
   );
   const booksSearchQuery = trpc.books.search.useQuery(
     { query: debouncedSearchText, page: 1, limit: 30 },
-    { retry: 1, enabled: searchReady && activeFavoriteType === 'book' },
+    { retry: 1, enabled: searchReady },
   );
 
   const searchResults = useMemo<MediaRef[]>(() => {
-    if (!searchReady || !activeFavoriteType) return [];
-    if (activeFavoriteType === 'book') {
-      return (booksSearchQuery.data?.results ?? [])
-        .filter((book) => Boolean(book.coverUrl))
-        .map((book) => ({
-          mediaType: 'book' as const,
-          mediaId: book.workId,
-          title: book.title,
-          posterPath: book.coverUrl,
-          date: book.firstPublishDate ?? (book.firstPublishYear ? String(book.firstPublishYear) : undefined),
-        }));
-    }
-    const results = ((tmdbSearchQuery.data as any)?.results ?? []) as TmdbSearchItem[];
-    return results
-      .filter((item) => item.media_type === activeFavoriteType && Boolean(item.poster_path))
+    if (!searchReady) return [];
+    const books: MediaRef[] = (booksSearchQuery.data?.results ?? [])
+      .filter((book) => Boolean(book.coverUrl))
+      .map((book) => ({
+        mediaType: 'book' as const,
+        mediaId: book.workId,
+        title: book.title,
+        posterPath: book.coverUrl,
+        date: book.firstPublishDate ?? (book.firstPublishYear ? String(book.firstPublishYear) : undefined),
+      }));
+    const catalog: MediaRef[] = (((tmdbSearchQuery.data as any)?.results ?? []) as TmdbSearchItem[])
+      .filter((item) => (item.media_type === 'movie' || item.media_type === 'tv') && Boolean(item.poster_path))
       .map((item) => ({
-        mediaType: activeFavoriteType,
+        mediaType: item.media_type as 'movie' | 'tv',
         mediaId: item.id,
         title: item.title ?? item.name ?? 'عنوان بلا اسم',
         posterPath: item.poster_path ?? null,
         date: item.release_date ?? item.first_air_date,
       }));
-  }, [searchReady, activeFavoriteType, booksSearchQuery.data, tmdbSearchQuery.data]);
+    return [...books, ...catalog];
+  }, [searchReady, booksSearchQuery.data, tmdbSearchQuery.data]);
 
-  const searchLoading = searchSlot !== null && searchText.trim().length >= 2 && (!searchReady || (activeFavoriteType === 'book' ? booksSearchQuery.isLoading : tmdbSearchQuery.isLoading));
-  const searchError = activeFavoriteType === 'book' ? booksSearchQuery.error : tmdbSearchQuery.error;
+  const searchGroups = useMemo(() => ([
+    { type: 'book' as const, label: SLOT_LABELS.book, items: searchResults.filter((item) => item.mediaType === 'book') },
+    { type: 'movie' as const, label: SLOT_LABELS.movie, items: searchResults.filter((item) => item.mediaType === 'movie') },
+    { type: 'tv' as const, label: SLOT_LABELS.tv, items: searchResults.filter((item) => item.mediaType === 'tv') },
+  ]).filter((group) => group.items.length > 0), [searchResults]);
+
+  const searchLoading = searchSlot !== null && searchText.trim().length >= 2 && (!searchReady || booksSearchQuery.isLoading || tmdbSearchQuery.isLoading);
+  const searchError = booksSearchQuery.error || tmdbSearchQuery.error;
 
   const pickAvatar = async () => {
     if (accountQuery.data?.storageConfigured === false) {
@@ -187,8 +189,8 @@ export default function EditProfileScreen() {
       showProfileMessage('الاسم الظاهر غير صالح', 'اكتب اسمًا يتراوح بين حرفين و64 حرفًا.');
       return;
     }
-    if (favorites.length !== 5 || favorites.some((item, index) => item && item.mediaType !== SLOT_TYPES[index])) {
-      showProfileMessage('تحقق من المفضلات', 'تأكد من اختيار كتاب وفيلمين ومسلسلين في الخانات المخصصة.');
+    if (favorites.length !== 5) {
+      showProfileMessage('تعذر حفظ المفضلات', 'يمكنك اختيار أي خمسة أعمال من الكتب والأفلام والمسلسلات.');
       return;
     }
     if (avatarUri && !isStoredMediaUrl(avatarUri) && accountQuery.data?.storageConfigured === false) {
@@ -324,7 +326,6 @@ export default function EditProfileScreen() {
               cursorColor={colors.accent}
             />
           </View>
-          <View style={styles.searchCategory}><Text style={styles.searchCategoryText}>{activeFavoriteType ? SLOT_LABELS[activeFavoriteType] : ''}</Text></View>
           {searchText.trim().length < 2 ? (
             <View style={styles.searchHint}><Ionicons name="search-outline" size={25} color={colors.textFaint} /><Text style={styles.searchHintText}>اكتب اسم العمل للبحث</Text></View>
           ) : searchLoading ? (
@@ -335,26 +336,29 @@ export default function EditProfileScreen() {
             <View style={styles.searchHint}><Text style={styles.searchHintText}>لا توجد نتائج مطابقة.</Text></View>
           ) : (
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.resultsContent}>
-              {searchResults.map((item) => {
-                const poster = catalogPosterUrl(item.mediaType, item.posterPath, 'w200');
-                const alreadySelected = favorites.some((favorite, index) => index !== searchSlot && favorite?.mediaType === item.mediaType && favorite.mediaId === item.mediaId);
-                return (
-                  <Pressable
-                    key={`${item.mediaType}-${item.mediaId}`}
-                    onPress={() => selectFavorite(item)}
-                    disabled={alreadySelected}
-                    style={({ pressed }) => [styles.resultRow, alreadySelected && styles.resultDisabled, pressed && styles.resultPressed]}
-                  >
-                    {poster ? <Image source={{ uri: poster }} style={styles.resultPoster} contentFit="cover" /> : <View style={[styles.resultPoster, styles.resultPosterFallback]}><Ionicons name="image-outline" color={colors.textFaint} size={22} /></View>}
-                    <View style={styles.resultInfo}>
-                      <Text style={styles.resultTitle} numberOfLines={2}>{item.title}</Text>
-                      <Text style={styles.resultType}>{SLOT_LABELS[item.mediaType as FavoriteType]}</Text>
-                    </View>
-                    {alreadySelected ? <Ionicons name="checkmark-circle" size={20} color={colors.accent} /> : <Ionicons name="plus" size={20} color={colors.accent} />}
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
+              {searchGroups.map((group) => (
+                <View key={group.type} style={styles.resultGroup}>
+                  <Text style={styles.searchCategoryText}>{group.label}</Text>
+                  {group.items.map((item) => {
+                    const poster = catalogPosterUrl(item.mediaType, item.posterPath, 'w200');
+                    const alreadySelected = favorites.some((favorite, index) => index !== searchSlot && favorite?.mediaType === item.mediaType && favorite.mediaId === item.mediaId);
+                    return (
+                      <Pressable
+                        key={`${item.mediaType}-${item.mediaId}`}
+                        onPress={() => selectFavorite(item)}
+                        disabled={alreadySelected}
+                        style={({ pressed }) => [styles.resultRow, alreadySelected && styles.resultDisabled, pressed && styles.resultPressed]}
+                      >
+                        {poster ? <Image source={{ uri: poster }} style={styles.resultPoster} contentFit="cover" /> : <View style={[styles.resultPoster, styles.resultPosterFallback]}><Ionicons name="image-outline" color={colors.textFaint} size={22} /></View>}
+                        <View style={styles.resultInfo}>
+                          <Text style={styles.resultTitle} numberOfLines={2}>{item.title}</Text>
+                        </View>
+                        {alreadySelected ? <Ionicons name="checkmark-circle" size={20} color={colors.accent} /> : <Ionicons name="plus" size={20} color={colors.accent} />}
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ))}            </ScrollView>
           )}
         </SafeAreaView>
       </Modal>
@@ -394,7 +398,8 @@ const styles = StyleSheet.create({
   searchHint: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl },
   searchHintText: { color: colors.textDim, fontSize: fontSizes.sm, textAlign: 'center' },
   retryText: { color: colors.accent, fontSize: fontSizes.sm, fontWeight: '800' },
-  resultsContent: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.sm },
+  resultsContent: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.lg },
+  resultGroup: { gap: spacing.sm },
   resultRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.md, minHeight: 100, padding: spacing.sm, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
   resultDisabled: { opacity: 0.45 },
   resultPressed: { opacity: 0.75, transform: [{ scale: 0.99 }] },
