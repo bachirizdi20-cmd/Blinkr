@@ -226,6 +226,7 @@ type FeedRow = {
 function SocialReviewFeed({ onOpenDetail, enabled }: { onOpenDetail: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void; enabled: boolean }) {
   const feedQuery = trpc.social.feed.useQuery(undefined, { enabled });
   const rows = (feedQuery.data ?? []) as FeedRow[];
+  if (feedQuery.isError) return null;
 
   return (
     <View style={styles.socialSection}>
@@ -243,7 +244,7 @@ function SocialReviewFeed({ onOpenDetail, enabled }: { onOpenDetail: (review: { 
             <Skeleton width="68%" height={12} /><Skeleton height={10} /><Skeleton width="82%" height={10} />
           </View>)}
         </View>
-      ) : feedQuery.isError ? null : rows.length === 0 ? (
+      ) : rows.length === 0 ? (
         <View style={styles.socialEmpty}>
           <Ionicons name="chatbubble-ellipses-outline" size={24} color={colors.textFaint} />
           <Text style={styles.socialEmptyTitle}>لا توجد مراجعات جديدة بعد</Text>
