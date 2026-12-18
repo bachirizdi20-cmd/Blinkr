@@ -86,7 +86,13 @@ export default function NotificationsScreen() {
   const uniqueNotifications = useMemo(() => {
     const seen = new Set<string>();
     return (query.data ?? []).filter((item) => {
-      const key = [item.kind, item.actorId ?? 'unknown', item.reviewId ?? 'none', item.conversationId ?? 'none'].join(':');
+      // Follow and like rows are deduplicated by their actor and target.
+      // Keep every comment and message: multiple comments/messages are separate real events.
+      const key = item.kind === 'follow'
+        ? `follow:${item.userId}:${item.actorId ?? 'unknown'}`
+        : item.kind === 'like'
+          ? `like:${item.userId}:${item.actorId ?? 'unknown'}:${item.reviewId ?? 'unknown'}`
+          : `event:${item.id}`;
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
