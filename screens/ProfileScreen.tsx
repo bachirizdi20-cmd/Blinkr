@@ -193,16 +193,18 @@ export default function ProfileScreen() {
           <Pressable style={({ pressed }) => [styles.identityAction, styles.identitySecondary, pressed && styles.pressed]} onPress={() => Share.share({ message: `تابع ${displayName} على Blinkr.` })} accessibilityLabel="مشاركة الملف"><Ionicons name="share-outline" size={17} color={colors.text} /><Text style={styles.identitySecondaryText}>مشاركة الرابط</Text></Pressable>
         </View>
 
-        <View style={styles.section}>
-          <View style={styles.referenceSectionHeader}><Text style={styles.referenceSectionTitle}>المفضلات</Text></View>
-          <ProfileFavoriteRail
-            items={favoriteItems}
-            onOpen={(item) => openCatalogItem(navigation, item)}
-            onAddFavorite={() => navigation.navigate('Search', { mediaOnly: true })}
-            horizontalPadding={0}
-            availableWidthPadding={spacing.lg}
-          />
-        </View>
+        {favoriteItems.length > 0 ? (
+          <View style={styles.section}>
+            <View style={styles.referenceSectionHeader}><Text style={styles.referenceSectionTitle}>المفضلات</Text></View>
+            <ProfileFavoriteRail
+              items={favoriteItems}
+              onOpen={(item) => openCatalogItem(navigation, item)}
+              onAddFavorite={() => navigation.navigate('Search', { mediaOnly: true })}
+              horizontalPadding={0}
+              availableWidthPadding={spacing.lg}
+            />
+          </View>
+        ) : null}
 
         <ProfileSectionTabs activeTab={activeTab} onChange={handleProfileTabChange} />
         </View>
