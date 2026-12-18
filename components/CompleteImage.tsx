@@ -3,6 +3,7 @@ import { Image } from 'expo-image';
 import type { ImageProps } from 'expo-image';
 
 /**
+ * Shared image renderer for cards, avatars, and hero artwork.
  * Keep remote images hidden until the full asset has loaded and decoded.
  * The parent supplies the surface/fallback background while loading.
  */
