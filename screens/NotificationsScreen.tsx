@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { ScreenSkeleton } from '../components/Skeleton';
 import { Image } from 'expo-image';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -128,7 +129,7 @@ export default function NotificationsScreen() {
     Alert.alert('إعدادات الإشعارات', 'تعرض هذه الشاشة إشعارات نشاطك داخل Blinkr. إعدادات إشعارات الجهاز غير متاحة حاليًا.', [{ text: 'حسنًا' }]);
   };
 
-  if (query.isLoading) return <SafeAreaView style={styles.safe}><ActivityIndicator color={colors.accent} style={styles.loader} /></SafeAreaView>;
+  if (query.isLoading) return <SafeAreaView style={styles.safe}><ScreenSkeleton /></SafeAreaView>;
   if (query.isError) return <SafeAreaView style={styles.safe}><GeneralErrorState title="تعذر تحميل الإشعارات" message="تحقق من اتصالك بالإنترنت ثم أعد المحاولة." onRetry={() => query.refetch()} /></SafeAreaView>;
 
   return (
