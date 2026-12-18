@@ -105,28 +105,30 @@ export default function DetailScreen() {
   const favoriteSlots = Array.from({ length: 5 }, (_, index) => lib.profile.favorites?.[index] ?? null);
   const alreadyFavorite = Boolean(mediaRef && favoriteSlots.some((item) => item?.mediaType === mediaRef.mediaType && item.mediaId === mediaRef.mediaId));
   const hasFavoriteSlot = favoriteSlots.some((item) => item === null);
-  const handleAddFavorite = async () => {
-    if (!mediaRef || alreadyFavorite) return;
+  const handleToggleFavorite = async () => {
+    if (!mediaRef) return;
     const nextFavorites = [...favoriteSlots];
-    const emptyIndex = nextFavorites.findIndex((item) => item === null);
-    if (emptyIndex < 0) return;
-    nextFavorites[emptyIndex] = mediaRef;
+    if (alreadyFavorite) {
+      const favoriteIndex = nextFavorites.findIndex((item) => item?.mediaType === mediaRef.mediaType && item.mediaId === mediaRef.mediaId);
+      if (favoriteIndex < 0) return;
+      nextFavorites[favoriteIndex] = null;
+    } else {
+      const emptyIndex = nextFavorites.findIndex((item) => item === null);
+      if (emptyIndex < 0) {
+        Alert.alert('المفضلات ممتلئة', 'احذف عملاً من المفضلات أولاً لإضافة عمل جديد.');
+        return;
+      }
+      nextFavorites[emptyIndex] = mediaRef;
+    }
     const updatedProfile = { ...lib.profile, favorites: nextFavorites };
     lib.updateProfile({ favorites: nextFavorites });
     if (user) {
       try {
-        const libraryJson = JSON.stringify({
-          watchlist: lib.watchlist,
-          likes: lib.likes,
-          diary: lib.diary,
-          lists: lib.lists,
-          profile: updatedProfile,
-          episodeWatched: lib.episodeWatched,
-        });
+        const libraryJson = JSON.stringify({ watchlist: lib.watchlist, likes: lib.likes, diary: lib.diary, lists: lib.lists, profile: updatedProfile, episodeWatched: lib.episodeWatched });
         await syncLibraryMutation.mutateAsync({ libraryJson, socialJson: accountQuery.data?.data?.socialJson ?? '{}' });
         await accountQuery.refetch();
       } catch {
-        Alert.alert('حُفظ المفضل محليًا', 'تعذرت مزامنته مع الحساب الآن. حاول المزامنة لاحقًا.');
+        Alert.alert('حُفظ التغيير محليًا', 'تعذرت مزامنته مع الحساب الآن. حاول المزامنة لاحقًا.');
       }
     }
   };
@@ -152,11 +154,6 @@ export default function DetailScreen() {
     mediaType === 'movie'
       ? formatRuntime(detail.runtimeMinutes)
       : `${detail.numberOfSeasons.toLocaleString('ar')} موسم`;
-
-  const handleRate = (rating: number) => {
-    if (!mediaRef) return;
-    lib.setQuickRating(mediaRef, rating);
-  };
 
   const handleToggleWatched = async () => {
     if (!mediaRef) return;
@@ -256,9 +253,9 @@ export default function DetailScreen() {
             onReview={() => navigation.navigate('ReviewModal', { mediaType, mediaId: id, title: detail.title, posterPath: detail.posterPath, genreIds: detail.genreIds })}
             onToggleList={handleToggleWatchlist}
             onToggleCompleted={handleToggleWatched}
-            onAddFavorite={hasFavoriteSlot && !alreadyFavorite ? () => void handleAddFavorite() : undefined}
-            rating={userRating}
-            onRatingChange={handleRate}
+            isFavorite={alreadyFavorite}
+            showFavorite={alreadyFavorite || hasFavoriteSlot}
+            onToggleFavorite={() => void handleToggleFavorite()}
           />
 
           {trailer && (
