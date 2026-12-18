@@ -3,7 +3,7 @@ import { View, FlatList, StyleSheet, Dimensions } from 'react-native';
 import SectionHeader from './SectionHeader';
 import PosterCard from './PosterCard';
 import { NormalizedItem } from '../types/tmdb';
-import { colors, spacing, radius } from '../lib/theme';
+import { spacing, radius } from '../lib/theme';
 import { Skeleton } from './Skeleton';
 
 const CARD_WIDTH = Math.max(76, (Dimensions.get('window').width - spacing.lg * 2 - spacing.md * 3) / 4);
