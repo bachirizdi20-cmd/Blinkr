@@ -63,6 +63,7 @@ export default function EditProfileScreen() {
   const discardAvatarMutation = trpc.account.discardAvatar.useMutation();
   const hydrated = useRef(false);
   const [displayName, setDisplayName] = useState(user?.name ?? lib.profile.displayName ?? '');
+  const [bio, setBio] = useState(lib.profile.bio ?? '');
   const [avatarColor, setAvatarColor] = useState(lib.profile.avatarColor);
   const [avatarUri, setAvatarUri] = useState(lib.profile.avatarUri ?? null);
   const [avatarDimensions, setAvatarDimensions] = useState<{ width: number; height: number } | null>(null);
@@ -84,6 +85,7 @@ export default function EditProfileScreen() {
     const remoteName = accountQuery.data.user?.name;
     if (remoteName) setDisplayName(remoteName);
     else if (lib.profile.displayName) setDisplayName(lib.profile.displayName);
+    setBio(remoteProfile?.bio ?? lib.profile.bio ?? '');
     if (remoteProfile?.avatarUrl !== undefined) setAvatarUri(remoteProfile.avatarUrl ?? null);
     try {
       const library = remoteProfile?.libraryJson ? JSON.parse(remoteProfile.libraryJson) : null;
@@ -185,8 +187,13 @@ export default function EditProfileScreen() {
 
   const handleSave = async () => {
     const cleanDisplayName = displayName.trim();
+    const cleanBio = bio.trim();
     if (cleanDisplayName.length < 2 || cleanDisplayName.length > 64) {
       showProfileMessage('الاسم الظاهر غير صالح', 'اكتب اسمًا يتراوح بين حرفين و64 حرفًا.');
+      return;
+    }
+    if (cleanBio.length > 160) {
+      showProfileMessage('النبذة طويلة', 'اجعل النبذة 160 حرفًا أو أقل.');
       return;
     }
     if (favorites.length !== 5) {
@@ -209,9 +216,9 @@ export default function EditProfileScreen() {
         uncommittedAvatarKey = uploaded.key;
       }
 
-      await updateProfileMutation.mutateAsync({ displayName: cleanDisplayName, avatarUrl: cloudAvatarUri });
+      await updateProfileMutation.mutateAsync({ displayName: cleanDisplayName, bio: cleanBio, avatarUrl: cloudAvatarUri });
       uncommittedAvatarKey = null;
-      const updatedProfile = { ...lib.profile, displayName: cleanDisplayName, avatarColor, avatarUri: cloudAvatarUri, favorites };
+      const updatedProfile = { ...lib.profile, displayName: cleanDisplayName, bio: cleanBio, avatarColor, avatarUri: cloudAvatarUri, favorites };
       lib.updateProfile(updatedProfile);
       const libraryJson = JSON.stringify({
         watchlist: lib.watchlist,
@@ -293,6 +300,20 @@ export default function EditProfileScreen() {
             textAlign="right"
             returnKeyType="done"
           />
+
+          <Text style={styles.label}>النبذة الشخصية</Text>
+          <TextInput
+            style={[styles.input, styles.bioInput]}
+            value={bio}
+            onChangeText={setBio}
+            placeholder="اكتب نبذة قصيرة عن ذوقك في الكتب والأفلام والمسلسلات"
+            placeholderTextColor={colors.textFaint}
+            maxLength={160}
+            multiline
+            textAlign="right"
+            textAlignVertical="top"
+          />
+          <Text style={styles.bioCounter}>{bio.length}/160</Text>
 
           <View style={styles.favoritesSection}>
             <Text style={styles.label}>المفضلات</Text>
@@ -388,6 +409,8 @@ const styles = StyleSheet.create({
   label: { color: colors.textDim, fontSize: fontSizes.sm, fontWeight: '700', marginBottom: spacing.sm, textAlign: 'right', writingDirection: 'rtl' },
   favoritesSection: { marginTop: spacing.md },
   input: { backgroundColor: colors.surface, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm + 4, color: colors.text, fontSize: fontSizes.md, borderWidth: 1, borderColor: colors.border, marginBottom: spacing.lg },
+  bioInput: { minHeight: 104, textAlignVertical: 'top', marginBottom: spacing.xs },
+  bioCounter: { color: colors.textFaint, fontSize: 11, textAlign: 'left', marginBottom: spacing.lg },
   searchSafe: { flex: 1, backgroundColor: colors.bg },
   searchHeader: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border },
   searchHeaderTitle: { color: colors.text, fontSize: fontSizes.lg, fontWeight: '800' },
