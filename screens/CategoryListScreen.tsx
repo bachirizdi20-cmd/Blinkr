@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, StyleSheet, FlatList, ActivityIndicator, Dimensions } from 'react-native';
+import { View, StyleSheet, FlatList, Dimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { PosterGridSkeleton } from '../components/Skeleton';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import PosterCard from '../components/PosterCard';
@@ -67,9 +68,7 @@ export default function CategoryListScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
       {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={colors.accent} />
-        </View>
+        <PosterGridSkeleton count={12} columns={3} />
       ) : error && items.length === 0 ? (
         <GeneralErrorState message={error} onRetry={() => { setLoading(true); setError(null); loadPage(1, true); }} />
       ) : items.length === 0 ? (
