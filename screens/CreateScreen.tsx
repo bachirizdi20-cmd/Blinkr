@@ -5,6 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import BookCard from '../components/BookCard';
+import { PosterGridSkeleton } from '../components/Skeleton';
 import EmptyState from '../components/EmptyState';
 import GeneralErrorState from '../components/GeneralErrorState';
 import { trpc } from '../lib/trpc';
@@ -113,7 +114,7 @@ export default function CreateScreen() {
       {bookMode && !bookSearchReady ? (
         <EmptyState icon="book-outline" title="ابحث عن كتاب" message="اكتب اسم كتاب أو مؤلف للعثور على بياناته وغلافه من Hardcover." />
       ) : loading && (bookMode ? books.length === 0 : items.length === 0) ? (
-        <View style={styles.loading}><ActivityIndicator color={colors.accent} size="large" /><Text style={styles.loadingText}>{bookMode ? 'جارٍ البحث عن الكتب…' : searching ? 'جارٍ البحث عن العناوين…' : 'جارٍ تحميل العناوين الرائجة…'}</Text></View>
+        <PosterGridSkeleton count={12} columns={3} />
       ) : failed && (bookMode ? books.length === 0 : items.length === 0) ? (
         <GeneralErrorState title={bookMode ? 'تعذر البحث عن الكتب' : 'تعذر تحميل العناوين'} message="تحقق من اتصال الإنترنت ثم أعد المحاولة." onRetry={refetch} />
       ) : bookMode ? (
