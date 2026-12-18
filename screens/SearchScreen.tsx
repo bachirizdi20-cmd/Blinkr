@@ -173,7 +173,7 @@ export default function SearchScreen() {
     }
     setMediaRetry((attempt) => attempt + 1);
   };
-  const showNoResults = !isLoading && !fatalSearchError && !(tab === 'all' && allHasError) && (tab === 'all'
+  const showNoResults = shouldSearch && !isLoading && !fatalSearchError && !(tab === 'all' && allHasError) && (tab === 'all'
     ? people.length === 0 && media.length === 0 && books.length === 0 && comics.length === 0 && reviews.length === 0
     : tab === 'people' ? people.length === 0
       : tab === 'reviews' ? reviews.length === 0
