@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Dimensions, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
@@ -18,7 +18,6 @@ import { isStoredMediaUrl, resolveMediaUrl } from '../lib/media-url';
 import { catalogPosterUrl } from '../lib/catalog-navigation';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
 
-type FavoriteType = 'book' | 'movie' | 'tv';
 type TmdbSearchItem = {
   id: number;
   media_type?: 'movie' | 'tv';
@@ -29,7 +28,6 @@ type TmdbSearchItem = {
   first_air_date?: string;
 };
 
-const SLOT_LABELS: Record<FavoriteType, string> = { book: 'كتب', movie: 'أفلام', tv: 'مسلسلات' };
 
 async function prepareAvatarDataUri(uri: string, width?: number, height?: number) {
   const maxSide = 512;
@@ -131,12 +129,6 @@ export default function EditProfileScreen() {
       }));
     return [...books, ...catalog];
   }, [searchReady, booksSearchQuery.data, tmdbSearchQuery.data]);
-
-  const searchGroups = useMemo(() => ([
-    { type: 'book' as const, label: SLOT_LABELS.book, items: searchResults.filter((item) => item.mediaType === 'book') },
-    { type: 'movie' as const, label: SLOT_LABELS.movie, items: searchResults.filter((item) => item.mediaType === 'movie') },
-    { type: 'tv' as const, label: SLOT_LABELS.tv, items: searchResults.filter((item) => item.mediaType === 'tv') },
-  ]).filter((group) => group.items.length > 0), [searchResults]);
 
   const searchLoading = searchSlot !== null && searchText.trim().length >= 2 && (!searchReady || booksSearchQuery.isLoading || tmdbSearchQuery.isLoading);
   const searchError = booksSearchQuery.error || tmdbSearchQuery.error;
