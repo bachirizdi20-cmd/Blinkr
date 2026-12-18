@@ -20,7 +20,6 @@ import GenreChips from '../components/GenreChips';
 import RatingStars from '../components/RatingStars';
 import DetailActionBar from '../components/DetailActionBar';
 import LoadingView from '../components/LoadingView';
-import EmptyState from '../components/EmptyState';
 import ApiErrorState from '../components/ApiErrorState';
 import { ContentStackParamList } from '../navigation/types';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
@@ -36,12 +35,6 @@ type RouteT = RouteProp<ContentStackParamList, 'Detail'>;
 
 const { width, height } = Dimensions.get('window');
 const BACKDROP_HEIGHT = height * 0.36;
-
-function formatReviewDate(value: string) {
-  if (!value) return 'مراجعة من TMDB';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? 'مراجعة من TMDB' : date.toLocaleDateString('ar', { month: 'short', year: 'numeric' });
-}
 
 function formatRuntime(mins: number | null) {
   if (!mins) return null;
@@ -297,61 +290,6 @@ export default function DetailScreen() {
           </View>
         )}
 
-        <View style={styles.reviewsSection}>
-          <View style={styles.sectionHeaderRow}>
-            <View>
-              <Text style={styles.sectionTitle}>مراجعات TMDB</Text>
-              <Text style={styles.sectionSubtitle}>آراء المشاهدين</Text>
-            </View>
-            {detail.reviews.length > 0 && (
-              <Pressable
-                style={styles.allReviewsButton}
-                onPress={() => navigation.navigate('AllReviews', { mediaType, id, title: detail.title })}
-                accessibilityRole="button"
-                accessibilityLabel="عرض جميع المراجعات"
-              >
-                <Text style={styles.allReviewsText}>عرض الكل</Text>
-                <Ionicons name="chevron-forward" size={14} color={colors.accent} />
-              </Pressable>
-            )}
-          </View>
-          {detail.reviews.length === 0 ? (
-            <EmptyState icon="chatbox-ellipses-outline" title="لا توجد مراجعات من TMDB بعد" message="كن أول من يكتب مراجعة لهذا العنوان." />
-          ) : (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.reviewsRow}>
-              {detail.reviews.map((review) => (
-                <Pressable
-                  key={review.id}
-                  style={({ pressed }) => [styles.reviewCard, pressed && styles.cardPressed]}
-                  onPress={() => review.url && Linking.openURL(review.url)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`مراجعة كتبها ${review.author}`}
-                >
-                  <View style={styles.reviewHeader}>
-                    {review.authorAvatarPath ? (
-                      <Image source={{ uri: profileUrl(review.authorAvatarPath) ?? undefined }} style={styles.reviewAvatar} contentFit="cover" />
-                    ) : (
-                      <View style={[styles.reviewAvatar, styles.avatarFallback]}><Ionicons name="person" size={18} color={colors.textFaint} /></View>
-                    )}
-                    <View style={styles.reviewAuthorBlock}>
-                      <Text style={styles.reviewAuthor} numberOfLines={1}>{review.author}</Text>
-                      {!!review.authorUsername && <Text style={styles.reviewUsername} numberOfLines={1}>@{review.authorUsername}</Text>}
-                    </View>
-                    {review.rating !== null && (
-                      <View style={styles.reviewRating}><Ionicons name="star" size={13} color={colors.gold} /><Text style={styles.reviewRatingText}>{review.rating}/10</Text></View>
-                    )}
-                  </View>
-                  <Text style={styles.reviewBody} numberOfLines={7}>{review.content.trim()}</Text>
-                  <View style={styles.reviewFooter}>
-                    <Text style={styles.reviewDate}>{formatReviewDate(review.createdAt)}</Text>
-                    <Text style={styles.readReview}>قراءة المراجعة كاملة</Text>
-                  </View>
-                </Pressable>
-              ))}
-            </ScrollView>
-          )}
-        </View>
-
         {mediaType === 'tv' && detail.seasons.length > 0 && (
           <View style={{ marginBottom: spacing.lg }}>
             <Text style={[styles.sectionTitle, { paddingHorizontal: spacing.lg }]}>المواسم</Text>
@@ -493,25 +431,6 @@ const styles = StyleSheet.create({
   crewInfo: { flex: 1 },
   crewName: { color: colors.text, fontSize: fontSizes.sm, fontWeight: '700' },
   crewJob: { color: colors.textDim, fontSize: fontSizes.xs, marginTop: 2 },
-  reviewsSection: { marginBottom: spacing.lg },
-  sectionHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingHorizontal: spacing.lg },
-  sectionSubtitle: { color: colors.textFaint, fontSize: fontSizes.xs, marginTop: -spacing.xs, marginBottom: spacing.sm },
-  reviewCount: { color: colors.accent2, fontSize: fontSizes.xs, fontWeight: '700', marginBottom: spacing.sm },
-  allReviewsButton: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingVertical: spacing.xs, marginBottom: spacing.sm },
-  allReviewsText: { color: colors.accent, fontSize: fontSizes.xs, fontWeight: '800' },
-  reviewsRow: { paddingHorizontal: spacing.lg, gap: spacing.md },
-  reviewCard: { width: Math.min(width * 0.78, 330), backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
-  reviewHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  reviewAvatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.surfaceHigh },
-  reviewAuthorBlock: { flex: 1 },
-  reviewAuthor: { color: colors.text, fontSize: fontSizes.sm, fontWeight: '800' },
-  reviewUsername: { color: colors.textFaint, fontSize: 11, marginTop: 1 },
-  reviewRating: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  reviewRatingText: { color: colors.gold, fontSize: fontSizes.xs, fontWeight: '800' },
-  reviewBody: { color: colors.textDim, fontSize: fontSizes.sm, lineHeight: 20, marginTop: spacing.md },
-  reviewFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: spacing.md },
-  reviewDate: { color: colors.textFaint, fontSize: 11 },
-  readReview: { color: colors.accent, fontSize: 11, fontWeight: '800' },
   cardPressed: { opacity: 0.78, transform: [{ scale: 0.985 }] },
   seasonCard: { width: 120 },
   seasonPoster: { width: 120, height: 170, borderRadius: radius.md, backgroundColor: colors.surface },
