@@ -142,5 +142,4 @@ export interface DetailResult extends NormalizedItem {
   seasons: SeasonSummary[];
   numberOfSeasons: number;
   numberOfEpisodes: number;
-  reviews: TMDBReview[];
 }
