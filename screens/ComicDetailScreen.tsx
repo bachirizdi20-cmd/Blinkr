@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -10,6 +10,7 @@ import { trpc } from '../lib/trpc';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
 import ComicCard from '../components/ComicCard';
 import ApiErrorState from '../components/ApiErrorState';
+import { DetailSkeleton, Skeleton } from '../components/Skeleton';
 import DetailActionBar from '../components/DetailActionBar';
 import { useAuth } from '../hooks/use-auth';
 import { useLibrary } from '../context/LibraryContext';
@@ -33,7 +34,7 @@ export default function ComicDetailScreen() {
   const similarQuery = trpc.comics.similar.useQuery({ id, title: comic?.title ?? '', publisher: comic?.publisher ?? null, limit: 8 }, { enabled: Boolean(comic), retry: 1 });
   const info = useMemo(() => [comic?.issueNumber ? `العدد ${comic.issueNumber}` : null, comic?.publishDate, comic?.publisher].filter(Boolean), [comic]);
 
-  if (detailQuery.isLoading && !comic) return <View style={styles.center}><ActivityIndicator color={colors.accent} size="large" /><Text style={styles.muted}>جارٍ تحميل الكوميك…</Text></View>;
+  if (detailQuery.isLoading && !comic) return <DetailSkeleton />;
   if (detailQuery.isError && !comic) return <View style={styles.safe}><ApiErrorState message="تعذر تحميل تفاصيل الكوميك من Comic Vine." onRetry={() => void detailQuery.refetch()} /></View>;
   if (!comic) return null;
 
@@ -55,7 +56,7 @@ export default function ComicDetailScreen() {
     <DetailActionBar completed={completed} inList={inList} completionLabel="تمت قراءته" listLabel="قائمة القراءة" onReview={() => navigation.navigate('ReviewModal', { mediaType: 'comic', mediaId: id, title: comic.title, posterPath: comic.coverUrl })} onToggleList={() => void syncStatus(inList ? null : 'watchlist')} onToggleCompleted={() => { lib.toggleWatchedQuick(mediaRef); void syncStatus(completed ? null : 'watched'); }} rating={rating} onRatingChange={(value) => lib.setQuickRating(mediaRef, value)} />
     {comic.description || comic.deck ? <View style={styles.section}><Text style={styles.sectionTitle}>عن الكوميك</Text><Text style={styles.description}>{comic.description ?? comic.deck}</Text></View> : null}
     <Pressable onPress={() => Linking.openURL(comic.sourceUrl)} style={styles.source}><Text style={styles.sourceText}>عرض المصدر على Comic Vine</Text><Ionicons name="open-outline" size={15} color={colors.accent} /></Pressable>
-    <View style={styles.section}><Text style={styles.sectionTitle}>كوميك مشابهة</Text>{similarQuery.isLoading ? <ActivityIndicator color={colors.accent} /> : similarQuery.isError ? <Text style={styles.muted}>تعذر تحميل الكوميك المشابهة.</Text> : (similarQuery.data ?? []).length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.similarList}>{(similarQuery.data ?? []).filter((item) => Boolean(item.coverUrl)).map((item) => <ComicCard key={item.id} comic={item} width={112} onPress={() => navigation.push('ComicDetail', { id: item.id, comic: item })} />)}</ScrollView> : <Text style={styles.muted}>لا توجد كوميك مشابهة بأغلفة متاحة حاليًا.</Text>}</View>
+    <View style={styles.section}><Text style={styles.sectionTitle}>كوميك مشابهة</Text>{similarQuery.isLoading ? <View style={styles.similarList}>{[0,1,2,3].map((item) => <Skeleton key={item} width={112} height={154} />)}</View> : similarQuery.isError ? <Text style={styles.muted}>تعذر تحميل الكوميك المشابهة.</Text> : (similarQuery.data ?? []).length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.similarList}>{(similarQuery.data ?? []).filter((item) => Boolean(item.coverUrl)).map((item) => <ComicCard key={item.id} comic={item} width={112} onPress={() => navigation.push('ComicDetail', { id: item.id, comic: item })} />)}</ScrollView> : <Text style={styles.muted}>لا توجد كوميك مشابهة بأغلفة متاحة حاليًا.</Text>}</View>
   </ScrollView></View>;
 }
 
