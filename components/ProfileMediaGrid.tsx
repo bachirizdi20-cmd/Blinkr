@@ -19,7 +19,7 @@ export function ProfileMediaGrid({
   emptyIcon?: React.ComponentProps<typeof EmptyState>['icon'];
 }) {
   const [containerWidth, setContainerWidth] = useState(0);
-  const columns = containerWidth >= 1280 ? 6 : 4;
+  const columns = 4;
   const gap = spacing.md;
   // Measure the actual grid container instead of assuming it is as wide as the screen.
   // This prevents the final card from wrapping to another row while space remains.
