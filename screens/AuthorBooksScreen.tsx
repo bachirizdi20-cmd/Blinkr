@@ -1,4 +1,5 @@
 import React from 'react';
+import { Dimensions } from 'react-native';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -15,6 +16,11 @@ import { colors, fontSizes, spacing } from '../lib/theme';
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 type RouteT = RouteProp<ContentStackParamList, 'AuthorBooks'>;
 
+const SCREEN_WIDTH = Dimensions.get('window').width;
+const COLUMNS = 4;
+const GAP = spacing.md;
+const CARD_WIDTH = (SCREEN_WIDTH - spacing.lg * 2 - GAP * (COLUMNS - 1)) / COLUMNS;
+
 export default function AuthorBooksScreen() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteT>();
@@ -29,13 +35,13 @@ export default function AuthorBooksScreen() {
         <View style={styles.heading}><Text style={styles.title}>كتب المؤلف</Text><Text style={styles.author} numberOfLines={1}>{authorName}</Text></View>
         <View style={styles.back} />
       </View>
-      {query.isLoading ? <PosterGridSkeleton count={9} columns={3} /> : query.isError ? <ApiErrorState message="تعذر تحميل كتب المؤلف من Hardcover." onRetry={() => void query.refetch()} /> : books.length === 0 ? <View style={styles.center}><Ionicons name="book-outline" size={34} color={colors.textFaint} /><Text style={styles.muted}>لا توجد كتب بأغلفة متاحة لهذا المؤلف.</Text></View> : <FlatList
+      {query.isLoading ? <PosterGridSkeleton count={12} columns={4} /> : query.isError ? <ApiErrorState message="تعذر تحميل كتب المؤلف من Hardcover." onRetry={() => void query.refetch()} /> : books.length === 0 ? <View style={styles.center}><Ionicons name="book-outline" size={34} color={colors.textFaint} /><Text style={styles.muted}>لا توجد كتب بأغلفة متاحة لهذا المؤلف.</Text></View> : <FlatList
         data={books}
-        numColumns={3}
+        numColumns={COLUMNS}
         keyExtractor={(book) => String(book.workId)}
         contentContainerStyle={styles.grid}
         columnWrapperStyle={styles.row}
-        renderItem={({ item }) => <BookCard book={item} width={106} onPress={() => navigation.push('BookDetail', { workId: item.workId, book: item })} />}
+        renderItem={({ item }) => <BookCard book={item} width={CARD_WIDTH} onPress={() => navigation.push('BookDetail', { workId: item.workId, book: item })} />}
         showsVerticalScrollIndicator={false}
       />}
     </SafeAreaView>
