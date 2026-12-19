@@ -248,7 +248,7 @@ export default function DetailScreen() {
             completed={watched}
             inList={inWatchlist}
             completionLabel="تمت مشاهدته"
-            listLabel="قائمة المشاهدة"
+            listLabel="أود مشاهدته"
             onReview={() => navigation.navigate('ReviewModal', { mediaType, mediaId: id, title: detail.title, posterPath: detail.posterPath, genreIds: detail.genreIds })}
             onToggleList={handleToggleWatchlist}
             onToggleCompleted={handleToggleWatched}
