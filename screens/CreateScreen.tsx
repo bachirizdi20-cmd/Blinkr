@@ -101,7 +101,6 @@ export default function CreateScreen() {
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <View style={styles.header}>
         <View><Text style={styles.eyebrow}>إنشاء مراجعة</Text><Text style={styles.title}>شارك رأيك</Text></View>
-        <Pressable onPress={() => navigation.navigate('Search')} style={styles.headerButton} accessibilityLabel="فتح البحث الكامل"><Ionicons name="search-outline" size={20} color={colors.text} /></Pressable>
       </View>
       {!selectedItem && !searchOpen ? <Pressable style={styles.addCard} onPress={() => setSearchOpen(true)} accessibilityRole="button" accessibilityLabel="اختيار عنوان للمراجعة"><View style={styles.addIcon}><Ionicons name="add" size={34} color={colors.accent} /></View><Text style={styles.addTitle}>اختر فيلمًا أو مسلسلًا أو كتابًا</Text><Text style={styles.addHint}>اضغط لإضافة عنوان وبدء مراجعتك</Text></Pressable> : null}
       {selectedItem && !searchOpen ? <View style={styles.selectedCard}><Text style={styles.selectedLabel}>العنوان المختار</Text>{'workId' in selectedItem ? <BookCard book={selectedItem} width={112} onPress={() => setSearchOpen(true)} /> : <CreateCard item={selectedItem} onPress={() => setSearchOpen(true)} />}<Pressable onPress={continueReview} style={styles.continueButton}><Text style={styles.continueText}>متابعة كتابة المراجعة</Text><Ionicons name="arrow-forward" size={18} color={colors.bg} /></Pressable><Pressable onPress={() => setSearchOpen(true)}><Text style={styles.changeText}>تغيير العنوان</Text></Pressable></View> : null}
