@@ -575,10 +575,11 @@ export async function listSocialFeed(userId: number) {
   if (!rows.length) return [];
 
   const reviewIds = rows.map((row) => row.review.id);
-  const [likeRows, commentRows, myLikeRows] = await Promise.all([
+  const [likeRows, commentRows, myLikeRows, statusRows] = await Promise.all([
     db.select({ reviewId: reviewLikes.reviewId }).from(reviewLikes).where(inArray(reviewLikes.reviewId, reviewIds)),
     db.select({ reviewId: reviewComments.reviewId }).from(reviewComments).where(inArray(reviewComments.reviewId, reviewIds)),
     db.select({ reviewId: reviewLikes.reviewId }).from(reviewLikes).where(and(inArray(reviewLikes.reviewId, reviewIds), eq(reviewLikes.userId, userId))),
+    db.select({ mediaType: mediaStatuses.mediaType, mediaId: mediaStatuses.mediaId, mediaSource: mediaStatuses.mediaSource }).from(mediaStatuses).where(and(eq(mediaStatuses.status, "watchlist"), inArray(mediaStatuses.mediaType, [...new Set(rows.map((row) => row.review.mediaType))]), inArray(mediaStatuses.mediaId, [...new Set(rows.map((row) => row.review.mediaId))]))),
   ]);
 
   const likeCounts = new Map<number, number>();
@@ -592,6 +593,7 @@ export async function listSocialFeed(userId: number) {
     likeCount: likeCounts.get(row.review.id) ?? 0,
     commentCount: commentCounts.get(row.review.id) ?? 0,
     likedByMe: likedByMe.has(row.review.id),
+    listAddCount: statusRows.filter((status) => status.mediaType === row.review.mediaType && status.mediaId === row.review.mediaId && (status.mediaSource ?? null) === (row.review.mediaSource ?? null)).length,
   }));
 }
 
