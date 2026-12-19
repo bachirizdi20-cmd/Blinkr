@@ -1,12 +1,12 @@
 import React from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ContentStackNavigator from './ContentStack';
 import HomeScreen from '../screens/HomeScreen';
 import ChatsScreen from '../screens/ChatsScreen';
-import CreateScreen from '../screens/CreateScreen';
+import SearchScreen from '../screens/SearchScreen';
 import NotificationsScreen from '../screens/NotificationsScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import { trpc } from '../lib/trpc';
@@ -23,8 +23,8 @@ function ChatsStackScreen() {
   return <ContentStackNavigator initialRouteName="ChatsMain" HomeComponent={ChatsScreen} />;
 }
 
-function CreateStackScreen() {
-  return <ContentStackNavigator initialRouteName="CreateMain" HomeComponent={CreateScreen} />;
+function SearchStackScreen() {
+  return <ContentStackNavigator initialRouteName="Search" HomeComponent={SearchScreen} />;
 }
 
 function NotificationsStackScreen() {
@@ -82,12 +82,12 @@ export default function RootTabNavigator() {
         component={ChatsStackScreen}
       />
       <Tab.Screen
-        name="Create"
+        name="Search"
         options={{
-          title: 'إنشاء',
-          tabBarIcon: () => <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent, marginTop: -4, borderWidth: 2, borderColor: colors.bg }}><Ionicons name="add" size={19} color={colors.bg} /></View>,
+          title: 'بحث',
+          tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'search' : 'search-outline'} size={22} color={color} />,
         }}
-        component={CreateStackScreen}
+        component={SearchStackScreen}
       />
       <Tab.Screen
         name="Notifications"
