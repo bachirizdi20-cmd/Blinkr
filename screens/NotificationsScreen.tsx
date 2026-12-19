@@ -85,14 +85,16 @@ export default function NotificationsScreen() {
   const followBackMutation = trpc.social.toggleFollow.useMutation({ onSuccess: () => followingQuery.refetch() });
   const uniqueNotifications = useMemo(() => {
     const seen = new Set<string>();
-    return (query.data ?? []).filter((item) => {
+    return (query.data ?? []).filter((item) => item.kind !== 'message').filter((item) => {
       // Follow and like rows are deduplicated by their actor and target.
-      // Keep every comment and message: multiple comments/messages are separate real events.
+      // Collapse repeated activity from the same person on the same review.
       const key = item.kind === 'follow'
         ? `follow:${item.userId}:${item.actorId ?? 'unknown'}`
         : item.kind === 'like'
           ? `like:${item.userId}:${item.actorId ?? 'unknown'}:${item.reviewId ?? 'unknown'}`
-          : `event:${item.id}`;
+          : item.kind === 'comment'
+            ? `comment:${item.userId}:${item.actorId ?? 'unknown'}:${item.reviewId ?? 'unknown'}`
+            : `event:${item.id}`;
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
@@ -158,7 +160,7 @@ export default function NotificationsScreen() {
           </View>
           <View style={styles.filters}>{FILTERS.map((filter) => <Pressable key={filter.key} onPress={() => setFilterMode(filter.key)} style={({ pressed }) => [styles.filterChip, filterMode === filter.key && styles.filterChipActive, pressed && styles.pressed]}><Text style={[styles.filterText, filterMode === filter.key && styles.filterTextActive]}>{filter.label}</Text></Pressable>)}</View>
         </>}
-        ListEmptyComponent={<View style={styles.empty}><View style={styles.emptyOrb}><Ionicons name="notifications-outline" size={42} color={colors.accent} /></View><Text style={styles.emptyTitle}>{filterMode === 'all' ? 'لا توجد إشعارات بعد' : 'لا توجد إشعارات من هذا النوع'}</Text><Text style={styles.emptyText}>{filterMode === 'all' ? 'ستظهر هنا المتابعات والإعجابات والتعليقات والرسائل الجديدة.' : 'ستظهر هنا الإشعارات الجديدة المطابقة لهذا التصنيف.'}</Text></View>}
+        ListEmptyComponent={<View style={styles.empty}><View style={styles.emptyOrb}><Ionicons name="notifications-outline" size={42} color={colors.accent} /></View><Text style={styles.emptyTitle}>{filterMode === 'all' ? 'لا توجد إشعارات بعد' : 'لا توجد إشعارات من هذا النوع'}</Text><Text style={styles.emptyText}>{filterMode === 'all' ? 'ستظهر هنا المتابعات والإعجابات والتعليقات والتفاعلات الجديدة.' : 'ستظهر هنا الإشعارات الجديدة المطابقة لهذا التصنيف.'}</Text></View>}
         renderItem={({ item, index }) => {
           const isNew = item.id === newNotificationId;
           const animatedStyle = isNew ? { opacity: arrivalProgress, transform: [{ translateY: arrivalProgress.interpolate({ inputRange: [0, 1], outputRange: [-12, 0] }) }] } : undefined;
