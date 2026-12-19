@@ -1,5 +1,5 @@
-import React from 'react';
-import { useWindowDimensions, View, StyleSheet } from 'react-native';
+import React, { useState } from 'react';
+import { View, StyleSheet } from 'react-native';
 import PosterCard from './PosterCard';
 import EmptyState from './EmptyState';
 import { ProfileMediaItem } from '../lib/profile-media';
@@ -18,19 +18,28 @@ export function ProfileMediaGrid({
   emptyMessage: string;
   emptyIcon?: React.ComponentProps<typeof EmptyState>['icon'];
 }) {
-  const { width } = useWindowDimensions();
-  const columns = width >= 1280 ? 6 : 4;
-  const horizontalPadding = spacing.lg * 2;
+  const [containerWidth, setContainerWidth] = useState(0);
+  const columns = containerWidth >= 1280 ? 6 : 4;
   const gap = spacing.md;
-  const cardWidth = Math.max(76, (width - horizontalPadding - gap * (columns - 1)) / columns);
+  // Measure the actual grid container instead of assuming it is as wide as the screen.
+  // This prevents the final card from wrapping to another row while space remains.
+  const cardWidth = containerWidth > 0
+    ? Math.max(1, (containerWidth - gap * (columns - 1)) / columns)
+    : 1;
 
   if (!items.length) {
     return <EmptyState icon={emptyIcon} title={emptyTitle} message={emptyMessage} />;
   }
 
   return (
-    <View style={[styles.grid, { gap }]}>
-      {items.map((item, index) => (
+    <View
+      onLayout={({ nativeEvent }) => {
+        const nextWidth = Math.round(nativeEvent.layout.width);
+        if (nextWidth > 0) setContainerWidth((current) => current === nextWidth ? current : nextWidth);
+      }}
+      style={[styles.grid, { gap }]}
+    >
+      {containerWidth > 0 ? items.map((item, index) => (
         <View key={`${item.mediaType}-${item.mediaId}-${index}`} style={{ width: cardWidth }}>
           <PosterCard
             item={{
@@ -45,9 +54,18 @@ export function ProfileMediaGrid({
             onPress={() => onOpen(item)}
           />
         </View>
-      ))}
+      )) : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({ grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start', paddingBottom: spacing.sm } });
+const styles = StyleSheet.create({
+  grid: {
+    width: '100%',
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    paddingBottom: spacing.sm,
+  },
+});
