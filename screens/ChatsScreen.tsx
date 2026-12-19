@@ -18,32 +18,13 @@ type Nav = NativeStackNavigationProp<ContentStackParamList>;
 export default function ChatsScreen() {
   const navigation = useNavigation<Nav>();
   const { user: authUser } = useAuth();
-  const remoteUsersQuery = trpc.social.users.useQuery({ query: '' }, { enabled: Boolean(authUser), retry: 1 });
   const conversationsQuery = trpc.social.conversations.useQuery(undefined, { enabled: Boolean(authUser), retry: 1, refetchInterval: 5000 });
   const [query, setQuery] = useState('');
 
-  const remoteContacts = useMemo<MockUser[]>(
-    () => (remoteUsersQuery.data ?? []).map((item) => ({
-      id: `remote-${item.id}`,
-      username: item.username ?? `user${item.id}`,
-      displayName: item.name ?? item.username ?? 'Blinkr user',
-      bio: item.bio ?? '',
-      avatarUrl: item.avatarUrl,
-      avatarColor: colors.accent,
-      favoriteGenre: '',
-      followsYou: false,
-    })),
-    [remoteUsersQuery.data]
-  );
-
-  const allContacts = remoteContacts;
-
   const newFollowers = useMemo<MockUser[]>(() => [], []);
 
-  const contacts = allContacts;
-
   const conversationRows = useMemo<Array<{ user: MockUser; convo: { unread: number }; lastMessage: { sender: string; text?: string; createdAt: number } }>>(
-    () => (conversationsQuery.data ?? []).map((item) => ({
+    () => (conversationsQuery.data ?? []).filter((item) => Boolean(item.lastMessage)).map((item) => ({
       user: {
         id: `remote-${item.otherUserId}`,
         username: item.otherUser.username ?? `user${item.otherUserId}`,
@@ -64,30 +45,19 @@ export default function ChatsScreen() {
     [conversationsQuery.data, authUser?.id]
   );
 
-  const conversationIds = useMemo(() => new Set(conversationRows.map((row) => row.user.id)), [conversationRows]);
-  const startableContacts = contacts.filter((contact) => !conversationIds.has(contact.id));
-
   const q = query.trim().toLowerCase();
   const filteredRows = q
     ? conversationRows.filter(
         (r) => r.user.displayName.toLowerCase().includes(q) || r.user.username.toLowerCase().includes(q)
       )
     : conversationRows;
-  const filteredStartable = q
-    ? startableContacts.filter(
-        (u) => u.displayName.toLowerCase().includes(q) || u.username.toLowerCase().includes(q)
-      )
-    : startableContacts;
-
   const openConversation = (user: MockUser) => navigation.navigate('Conversation', { userId: user.id });
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.header}>
         <Text style={styles.title}>Chats</Text>
-        <Pressable style={styles.peopleBtn} onPress={() => navigation.navigate('People')}>
-          <Ionicons name="person-add-outline" size={20} color={colors.text} />
-        </Pressable>
+
       </View>
 
       <View style={styles.searchBar}>
@@ -110,58 +80,13 @@ export default function ChatsScreen() {
         data={filteredRows}
         keyExtractor={(row) => row.user.id}
         contentContainerStyle={styles.listContent}
-        ListHeaderComponent={
-          <View>
-            {newFollowers.length > 0 && !q && (
-              <View style={styles.section}>
-                <Text style={styles.sectionTitle}>New Followers</Text>
-                <FlatList
-                  data={newFollowers}
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  keyExtractor={(u) => u.id}
-                  contentContainerStyle={{ gap: spacing.md }}
-                  renderItem={({ item }) => (
-                    <Pressable style={styles.followerCard} onPress={() => navigation.navigate('UserProfile', { userId: item.id })}>
-                      <UserAvatar name={item.displayName} color={item.avatarColor} size={56} ring />
-                      <Text numberOfLines={1} style={styles.followerName}>{item.displayName}</Text>
-                      <View style={styles.followBackBadge}>
-                        <Text style={styles.followBackText}>Follow back</Text>
-                      </View>
-                    </Pressable>
-                  )}
-                />
-              </View>
-            )}
-
-            {filteredStartable.length > 0 && (
-              <View style={styles.section}>
-                <Text style={styles.sectionTitle}>Start a Conversation</Text>
-                <FlatList
-                  data={filteredStartable}
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  keyExtractor={(u) => u.id}
-                  contentContainerStyle={{ gap: spacing.lg }}
-                  renderItem={({ item }) => (
-                    <Pressable style={styles.startCard} onPress={() => openConversation(item)}>
-                      <UserAvatar name={item.displayName} color={item.avatarColor} size={56} imageUrl={item.avatarUrl ?? undefined} />
-                      <Text numberOfLines={1} style={styles.startName}>{item.displayName}</Text>
-                    </Pressable>
-                  )}
-                />
-              </View>
-            )}
-
-            {filteredRows.length > 0 && <Text style={[styles.sectionTitle, { marginBottom: spacing.sm }]}>Messages</Text>}
-          </View>
-        }
+        ListHeaderComponent={filteredRows.length > 0 ? <Text style={[styles.sectionTitle, { marginHorizontal: spacing.lg, marginBottom: spacing.sm }]}>Messages</Text> : null}
         ListEmptyComponent={
-          newFollowers.length === 0 && filteredStartable.length === 0 ? (
+          (
             <EmptyState
               icon="chatbubbles-outline"
               title="No conversations yet"
-              message="Follow people from the Discover tab to start chatting about what you're watching."
+              message="ستظهر هنا المحادثات فقط عندما ترسل رسالة أو تصلك رسالة من شخص آخر."
             />
           ) : null
         }
@@ -197,7 +122,6 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: spacing.lg, marginBottom: spacing.md },
   title: { color: colors.text, fontSize: fontSizes.xxl, fontWeight: '800' },
-  peopleBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
