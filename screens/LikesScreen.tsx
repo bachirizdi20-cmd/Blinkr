@@ -13,7 +13,7 @@ import { colors, fontSizes, spacing } from '../lib/theme';
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 
 const { width } = Dimensions.get('window');
-const NUM_COLUMNS = 3;
+const NUM_COLUMNS = 4;
 const GUTTER = spacing.md;
 const CARD_WIDTH = (width - spacing.lg * 2 - GUTTER * (NUM_COLUMNS - 1)) / NUM_COLUMNS;
 
