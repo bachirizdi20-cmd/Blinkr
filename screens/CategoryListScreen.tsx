@@ -16,7 +16,7 @@ type Nav = NativeStackNavigationProp<ContentStackParamList>;
 type RouteT = RouteProp<ContentStackParamList, 'CategoryList'>;
 
 const { width } = Dimensions.get('window');
-const NUM_COLUMNS = 3;
+const NUM_COLUMNS = 4;
 const GUTTER = spacing.md;
 const CARD_WIDTH = (width - spacing.lg * 2 - GUTTER * (NUM_COLUMNS - 1)) / NUM_COLUMNS;
 
@@ -68,7 +68,7 @@ export default function CategoryListScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
       {loading ? (
-        <PosterGridSkeleton count={12} columns={3} />
+        <PosterGridSkeleton count={12} columns={4} />
       ) : error && items.length === 0 ? (
         <GeneralErrorState message={error} onRetry={() => { setLoading(true); setError(null); loadPage(1, true); }} />
       ) : items.length === 0 ? (
