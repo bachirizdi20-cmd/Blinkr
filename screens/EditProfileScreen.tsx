@@ -320,11 +320,6 @@ export default function EditProfileScreen() {
 
       <Modal visible={searchSlot !== null} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setSearchSlot(null)}>
         <SafeAreaView style={styles.searchSafe} edges={['top', 'bottom']}>
-          <View style={styles.searchHeader}>
-            <Pressable onPress={() => setSearchSlot(null)} hitSlop={10}><Text style={styles.cancelText}>إغلاق</Text></Pressable>
-            <Text style={styles.searchHeaderTitle}>بحث</Text>
-            <View style={{ width: 42 }} />
-          </View>
           <View style={styles.searchBar}>
             <Ionicons name="search" size={18} color={colors.textFaint} />
             <TextInput
@@ -407,8 +402,6 @@ const styles = StyleSheet.create({
   bioInput: { minHeight: 104, textAlignVertical: 'top', marginBottom: spacing.xs },
   bioCounter: { color: colors.textFaint, fontSize: 11, textAlign: 'left', marginBottom: spacing.lg },
   searchSafe: { flex: 1, backgroundColor: colors.bg },
-  searchHeader: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border },
-  searchHeaderTitle: { color: colors.text, fontSize: fontSizes.lg, fontWeight: '800' },
   searchBar: { flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.sm, marginHorizontal: spacing.lg, marginTop: spacing.lg, marginBottom: spacing.md, minHeight: 48, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: spacing.md },
   searchInput: { flex: 1, minHeight: 48, color: colors.text, fontSize: fontSizes.md, textAlign: 'right', writingDirection: 'rtl' },
   favoriteSearchGrid: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
