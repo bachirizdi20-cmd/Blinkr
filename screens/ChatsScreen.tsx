@@ -21,8 +21,6 @@ export default function ChatsScreen() {
   const conversationsQuery = trpc.social.conversations.useQuery(undefined, { enabled: Boolean(authUser), retry: 1, refetchInterval: 5000 });
   const [query, setQuery] = useState('');
 
-  const newFollowers = useMemo<MockUser[]>(() => [], []);
-
   const conversationRows = useMemo<Array<{ user: MockUser; convo: { unread: number }; lastMessage: { sender: string; text?: string; createdAt: number } }>>(
     () => (conversationsQuery.data ?? []).filter((item) => Boolean(item.lastMessage)).map((item) => ({
       user: {
@@ -82,13 +80,11 @@ export default function ChatsScreen() {
         contentContainerStyle={styles.listContent}
         ListHeaderComponent={filteredRows.length > 0 ? <Text style={[styles.sectionTitle, { marginHorizontal: spacing.lg, marginBottom: spacing.sm }]}>Messages</Text> : null}
         ListEmptyComponent={
-          (
-            <EmptyState
-              icon="chatbubbles-outline"
-              title="No conversations yet"
-              message="ستظهر هنا المحادثات فقط عندما ترسل رسالة أو تصلك رسالة من شخص آخر."
-            />
-          ) : null
+          <EmptyState
+            icon="chatbubbles-outline"
+            title="لا توجد محادثات بعد"
+            message="ستظهر هنا المحادثات فقط عندما ترسل رسالة أو تصلك رسالة من شخص آخر."
+          />
         }
         renderItem={({ item }) => {
           const isTyping = false;
