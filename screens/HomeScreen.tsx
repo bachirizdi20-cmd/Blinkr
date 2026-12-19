@@ -221,6 +221,7 @@ type FeedRow = {
   likeCount: number;
   commentCount: number;
   likedByMe: boolean;
+  listAddCount: number;
 };
 
 function SocialReviewFeed({ onOpenDetail, enabled }: { onOpenDetail: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void; enabled: boolean }) {
@@ -284,7 +285,7 @@ function FeedReviewCard({
     onOpenDetail: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void;
   onChanged: () => void;
 }) {
-  const { review, username, displayName, avatarUrl, likeCount, commentCount, likedByMe } = row;
+  const { review, username, displayName, avatarUrl, likeCount, commentCount, likedByMe, listAddCount } = row;
   const [commentOpen, setCommentOpen] = useState(false);
   const [commentText, setCommentText] = useState('');
   const commentsQuery = trpc.social.comments.useQuery({ reviewId: review.id }, { enabled: commentOpen });
@@ -340,6 +341,10 @@ function FeedReviewCard({
           <Ionicons name="chatbubble-outline" size={19} color={colors.textDim} />
           <Text style={styles.socialActionText}>{commentCount}</Text>
         </Pressable>
+        <View style={styles.socialAction} accessibilityLabel="عدد من أضافوا العمل إلى قوائمهم">
+          <Ionicons name="bookmark-outline" size={19} color={colors.textDim} />
+          <Text style={styles.socialActionText}>{listAddCount}</Text>
+        </View>
       </View>
       {commentOpen && (commentsQuery.data ?? []).slice(0, 2).map((item) => (
         <View key={item.comment.id} style={styles.commentRow}>
