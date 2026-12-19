@@ -68,7 +68,7 @@ export default function PeopleScreen() {
         <Pressable onPress={() => navigation.goBack()} hitSlop={8} accessibilityLabel="رجوع">
           <Ionicons name="chevron-back" size={24} color={colors.text} />
         </Pressable>
-        <Text style={styles.headerTitle}>اكتشف الأشخاص</Text>
+        <Text style={styles.headerTitle}>{route.params?.initialFilter === 'followers' ? 'المتابعون' : route.params?.initialFilter === 'following' ? 'أتابعهم' : 'اكتشف الأشخاص'}</Text>
         <View style={{ width: 24 }} />
       </View>
 
@@ -90,7 +90,7 @@ export default function PeopleScreen() {
         )}
       </View>
 
-      <View style={styles.filterRow}>
+      {!route.params?.initialFilter ? <View style={styles.filterRow}>
         {(['all', 'following', 'followers'] as PeopleFilter[]).map((value) => (
           <Pressable key={value} onPress={() => setFilter(value)} style={[styles.pill, filter === value && styles.pillActive]}>
             <Text style={[styles.pillText, filter === value && styles.pillTextActive]}>
@@ -98,7 +98,7 @@ export default function PeopleScreen() {
             </Text>
           </Pressable>
         ))}
-      </View>
+      </View> : null}
 
       {!user ? (
         <EmptyState icon="person-outline" title="سجّل الدخول" message="سجّل الدخول لاكتشاف مستخدمي Blinkr وملفاتهم الشخصية." />
