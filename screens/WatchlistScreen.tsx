@@ -15,7 +15,7 @@ type Nav = NativeStackNavigationProp<ContentStackParamList>;
 type Filter = 'all' | 'movie' | 'tv' | 'book';
 
 const { width } = Dimensions.get('window');
-const NUM_COLUMNS = 3;
+const NUM_COLUMNS = 4;
 const GUTTER = spacing.md;
 const CARD_WIDTH = (width - spacing.lg * 2 - GUTTER * (NUM_COLUMNS - 1)) / NUM_COLUMNS;
 
@@ -31,7 +31,7 @@ export default function WatchlistScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.headerRow}>
-        <Text style={styles.header}>قائمة المشاهدة والقراءة</Text>
+        <Text style={styles.header}>أود مشاهدته / قراءته</Text>
         <Text style={styles.count}>{Object.values(lib.watchlist).length}</Text>
       </View>
 
