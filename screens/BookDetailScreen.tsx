@@ -166,7 +166,7 @@ export default function BookDetailScreen() {
           completed={isRead}
           inList={inWatchlist}
           completionLabel="تمت قراءته"
-          listLabel="قائمة القراءة"
+          listLabel="أود قراءته"
           onReview={openReview}
           onToggleList={() => void handleWatchlistToggle()}
           onToggleCompleted={() => void handleReadToggle()}
