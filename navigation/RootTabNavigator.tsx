@@ -5,6 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ContentStackNavigator from './ContentStack';
 import HomeScreen from '../screens/HomeScreen';
+import TrendingScreen from '../screens/TrendingScreen';
 import ChatsScreen from '../screens/ChatsScreen';
 import SearchScreen from '../screens/SearchScreen';
 import NotificationsScreen from '../screens/NotificationsScreen';
@@ -17,6 +18,10 @@ const Tab = createBottomTabNavigator();
 
 function HomeStackScreen() {
   return <ContentStackNavigator initialRouteName="HomeMain" HomeComponent={HomeScreen} />;
+}
+
+function TrendingStackScreen() {
+  return <ContentStackNavigator initialRouteName="TrendingMain" HomeComponent={TrendingScreen} />;
 }
 
 function ChatsStackScreen() {
@@ -70,6 +75,11 @@ export default function RootTabNavigator() {
         name="Home"
         options={{ title: 'الرئيسية', tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'home' : 'home-outline'} size={20} color={color} /> }}
         component={HomeStackScreen}
+      />
+      <Tab.Screen
+        name="Trending"
+        options={{ title: "رائج", tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? "flame" : "flame-outline"} size={22} color={color} /> }}
+        component={TrendingStackScreen}
       />
       <Tab.Screen
         name="Chats"
