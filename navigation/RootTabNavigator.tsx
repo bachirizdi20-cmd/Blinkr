@@ -5,9 +5,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ContentStackNavigator from './ContentStack';
 import HomeScreen from '../screens/HomeScreen';
+import TrendingScreen from '../screens/TrendingScreen';
 import ChatsScreen from '../screens/ChatsScreen';
 import SearchScreen from '../screens/SearchScreen';
-import NotificationsScreen from '../screens/NotificationsScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import { trpc } from '../lib/trpc';
 import { useAuth } from '../hooks/use-auth';
@@ -19,6 +19,10 @@ function HomeStackScreen() {
   return <ContentStackNavigator initialRouteName="HomeMain" HomeComponent={HomeScreen} />;
 }
 
+function TrendingStackScreen() {
+  return <ContentStackNavigator initialRouteName="TrendingMain" HomeComponent={TrendingScreen} />;
+}
+
 function ChatsStackScreen() {
   return <ContentStackNavigator initialRouteName="ChatsMain" HomeComponent={ChatsScreen} />;
 }
@@ -27,23 +31,22 @@ function SearchStackScreen() {
   return <ContentStackNavigator initialRouteName="Search" HomeComponent={SearchScreen} />;
 }
 
-function NotificationsStackScreen() {
-  return <ContentStackNavigator initialRouteName="Notifications" HomeComponent={NotificationsScreen} />;
-}
-
 function ProfileStackScreen() {
   return <ContentStackNavigator initialRouteName="ProfileMain" HomeComponent={ProfileScreen} />;
 }
 
 export default function RootTabNavigator() {
+  // Keep this hook imported: omitting it causes a runtime ReferenceError and a blank app.
   const insets = useSafeAreaInsets();
-  const bottomInset = Math.max(insets.bottom, Platform.OS === 'web' ? 4 : 4);
+  const bottomInset = Math.max(insets.bottom, 4);
   const tabBarHeight = 48 + bottomInset;
   const { user } = useAuth();
-  const conversationsQuery = trpc.social.conversations.useQuery(undefined, { enabled: Boolean(user), retry: 1, refetchInterval: 5000 });
+  const conversationsQuery = trpc.social.conversations.useQuery(undefined, {
+    enabled: Boolean(user),
+    retry: 1,
+    refetchInterval: 5000,
+  });
   const totalUnread = conversationsQuery.data?.reduce((total, conversation) => total + conversation.unreadCount, 0) ?? 0;
-  const notificationsQuery = trpc.social.notifications.useQuery(undefined, { enabled: Boolean(user), retry: false });
-  const unreadNotifications = notificationsQuery.data?.filter((item) => !item.readAt).length ?? 0;
 
   return (
     <Tab.Navigator
@@ -72,32 +75,24 @@ export default function RootTabNavigator() {
         component={HomeStackScreen}
       />
       <Tab.Screen
-        name="Chats"
-        options={{
-          title: 'المحادثات',
-          tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'chatbubbles' : 'chatbubbles-outline'} size={22} color={color} />,
-          tabBarBadge: totalUnread > 0 ? totalUnread : undefined,
-          tabBarBadgeStyle: { backgroundColor: colors.danger, color: '#fff', fontSize: 10, minWidth: 16, height: 16, lineHeight: 16 },
-        }}
-        component={ChatsStackScreen}
+        name="Trending"
+        options={{ title: 'رائج', tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'flame' : 'flame-outline'} size={23} color={color} /> }}
+        component={TrendingStackScreen}
       />
       <Tab.Screen
         name="Search"
-        options={{
-          title: 'بحث',
-          tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'search' : 'search-outline'} size={22} color={color} />,
-        }}
+        options={{ title: 'بحث', tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'search' : 'search-outline'} size={22} color={color} /> }}
         component={SearchStackScreen}
       />
       <Tab.Screen
-        name="Notifications"
+        name="Chats"
         options={{
-          title: 'الإشعارات',
-          tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'notifications' : 'notifications-outline'} size={22} color={color} />,
-          tabBarBadge: unreadNotifications > 0 ? (unreadNotifications > 99 ? '99+' : unreadNotifications) : undefined,
+          title: 'المحادثات',
+          tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'chatbubble-ellipses' : 'chatbubble-ellipses-outline'} size={22} color={color} />,
+          tabBarBadge: totalUnread > 0 ? totalUnread : undefined,
           tabBarBadgeStyle: { backgroundColor: colors.accent, color: colors.bg, fontSize: 10, minWidth: 16, height: 16, lineHeight: 16 },
         }}
-        component={NotificationsStackScreen}
+        component={ChatsStackScreen}
       />
       <Tab.Screen
         name="Profile"
