@@ -75,14 +75,15 @@ export default function RootTabNavigator() {
 
   return (
     <Tab.Navigator
+      sceneContainerStyle={{ backgroundColor: '#090C12' }}
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          position: 'relative',
-          left: 0,
-          right: 0,
+          position: 'absolute',
+          left: 14,
+          right: 14,
           bottom: 0,
-          marginHorizontal: 14,
+          marginHorizontal: 0,
           marginBottom: 0,
           height: 62 + safeBottom,
           minHeight: 62 + safeBottom,
@@ -122,17 +123,17 @@ export default function RootTabNavigator() {
       />
       <Tab.Screen
         name="Search"
-        options={{ title: 'بحث', tabBarIcon: ({ color }) => <NavIcon name="search" color={color} /> }}
+        options={{ title: 'بحث', tabBarIcon: ({ color }) => <NavIcon name="search" color={color} />}
         component={SearchStackScreen}
       />
       <Tab.Screen
         name="Trending"
-        options={{ title: 'رائج', tabBarIcon: ({ color }) => <NavIcon name="flame" color={color} /> }}
+        options={{ title: 'رائج', tabBarIcon: ({ color }) => <NavIcon name="flame" color={color} />}
         component={TrendingStackScreen}
       />
       <Tab.Screen
         name="Home"
-        options={{ title: 'الرئيسية', tabBarIcon: ({ color }) => <NavIcon name="home" color={color} /> }}
+        options={{ title: 'الرئيسية', tabBarIcon: ({ color }) => <NavIcon name="home" color={color} />}
         component={HomeStackScreen}
       />
     </Tab.Navigator>
