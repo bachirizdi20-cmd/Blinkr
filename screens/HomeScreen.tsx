@@ -206,13 +206,11 @@ export default function HomeScreen() {
           />
         ))}
 
-
         <View style={{ height: spacing.xxl }} />
       </ScrollView>
     </SafeAreaView>
   );
 }
-
 
 type FeedRow = {
   review: { id: number; userId: number; mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null; rating: number; review: string; createdAt: string | Date };
@@ -283,7 +281,7 @@ function FeedReviewCard({
 }: {
   row: FeedRow;
   index: number;
-    onOpenDetail: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void;
+  onOpenDetail: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void;
   onChanged: () => void;
 }) {
   const { review, username, displayName, avatarUrl, likeCount, commentCount, likedByMe, listAddCount } = row;
@@ -487,8 +485,8 @@ const styles = StyleSheet.create({
   socialMediaTitle: { color: colors.text, fontSize: fontSizes.md, fontWeight: '800' },
   socialMediaHint: { color: colors.accent, fontSize: 11, marginTop: 4, fontWeight: '700' },
   socialReviewText: { color: colors.textDim, fontSize: fontSizes.sm, lineHeight: 20, marginTop: spacing.md },
-  socialActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#171B24', borderRadius: radius.pill, marginTop: spacing.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, minHeight: 48 },
-  socialActionIcon: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 32 },
+  socialActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#171B24', borderRadius: radius.pill, marginTop: spacing.md, paddingHorizontal: spacing.md, paddingVertical: 0, height: 46, minHeight: 46 },
+  socialActionIcon: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 42 },
   commentRow: { flexDirection: 'row', gap: 5, marginTop: spacing.xs, backgroundColor: colors.surfaceHigh, borderRadius: radius.sm, padding: spacing.sm },
   commentAuthor: { color: colors.text, fontSize: 11, fontWeight: '800' },
   commentBody: { color: colors.textDim, flex: 1, fontSize: 11, lineHeight: 16 },
