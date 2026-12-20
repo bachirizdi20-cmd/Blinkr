@@ -9,6 +9,7 @@ import {
   Pressable,
   Dimensions,
   TextInput,
+  Share,
 } from 'react-native';
 import CompleteImage from '../components/CompleteImage';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -205,13 +206,11 @@ export default function HomeScreen() {
           />
         ))}
 
-
         <View style={{ height: spacing.xxl }} />
       </ScrollView>
     </SafeAreaView>
   );
 }
-
 
 type FeedRow = {
   review: { id: number; userId: number; mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null; rating: number; review: string; createdAt: string | Date };
@@ -221,6 +220,7 @@ type FeedRow = {
   likeCount: number;
   commentCount: number;
   likedByMe: boolean;
+  listAddCount: number;
 };
 
 function SocialReviewFeed({ onOpenDetail, enabled }: { onOpenDetail: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void; enabled: boolean }) {
@@ -281,10 +281,10 @@ function FeedReviewCard({
 }: {
   row: FeedRow;
   index: number;
-    onOpenDetail: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void;
+  onOpenDetail: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void;
   onChanged: () => void;
 }) {
-  const { review, username, displayName, avatarUrl, likeCount, commentCount, likedByMe } = row;
+  const { review, username, displayName, avatarUrl, likeCount, commentCount, likedByMe, listAddCount } = row;
   const [commentOpen, setCommentOpen] = useState(false);
   const [commentText, setCommentText] = useState('');
   const commentsQuery = trpc.social.comments.useQuery({ reviewId: review.id }, { enabled: commentOpen });
@@ -332,13 +332,20 @@ function FeedReviewCard({
       </Pressable>
       <Text style={styles.socialReviewText}>{review.review}</Text>
       <View style={styles.socialActions}>
-        <Pressable style={styles.socialAction} onPress={() => toggleLikeMutation.mutate({ reviewId: review.id })} accessibilityRole="button" accessibilityLabel={likedByMe ? 'إلغاء التفاعل مع المراجعة' : 'التفاعل مع المراجعة'}>
-          <Ionicons name={likedByMe ? 'heart' : 'heart-outline'} size={21} color={likedByMe ? colors.accent : colors.textDim} />
-          <Text style={[styles.socialActionText, likedByMe && { color: colors.accent }]}>{likeCount}</Text>
+        <Pressable style={styles.socialActionIcon} onPress={() => toggleLikeMutation.mutate({ reviewId: review.id })} accessibilityRole="button" accessibilityLabel={likedByMe ? 'إلغاء الإعجاب' : 'إعجاب'}>
+          <Ionicons name={likedByMe ? 'heart' : 'heart-outline'} size={23} color={likedByMe ? colors.accent : colors.textDim} />
         </Pressable>
-        <Pressable style={styles.socialAction} onPress={() => setCommentOpen((current) => !current)} accessibilityRole="button" accessibilityLabel="التعليق على المراجعة">
-          <Ionicons name="chatbubble-outline" size={19} color={colors.textDim} />
-          <Text style={styles.socialActionText}>{commentCount}</Text>
+        <Pressable style={styles.socialActionIcon} onPress={() => setCommentOpen((current) => !current)} accessibilityRole="button" accessibilityLabel="التعليقات">
+          <Ionicons name="chatbubble-outline" size={22} color={colors.textDim} />
+        </Pressable>
+        <Pressable style={styles.socialActionIcon} onPress={() => Alert.alert('إعادة النشر', 'إعادة نشر المراجعات غير متاحة حالياً.')} accessibilityRole="button" accessibilityLabel="إعادة النشر">
+          <Ionicons name="repeat" size={23} color={colors.accent} />
+        </Pressable>
+        <View style={styles.socialActionIcon} accessibilityLabel={`أضيف إلى قوائم ${listAddCount} مستخدمين`}>
+          <Ionicons name="bookmark-outline" size={22} color={colors.textDim} />
+        </View>
+        <Pressable style={styles.socialActionIcon} onPress={() => Share.share({ message: review.review ? `${review.title}\n\n${review.review}` : review.title })} accessibilityRole="button" accessibilityLabel="مشاركة">
+          <Ionicons name="paper-plane-outline" size={22} color={colors.textDim} />
         </Pressable>
       </View>
       {commentOpen && (commentsQuery.data ?? []).slice(0, 2).map((item) => (
@@ -478,9 +485,8 @@ const styles = StyleSheet.create({
   socialMediaTitle: { color: colors.text, fontSize: fontSizes.md, fontWeight: '800' },
   socialMediaHint: { color: colors.accent, fontSize: 11, marginTop: 4, fontWeight: '700' },
   socialReviewText: { color: colors.textDim, fontSize: fontSizes.sm, lineHeight: 20, marginTop: spacing.md },
-  socialActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, borderTopWidth: 1, borderTopColor: colors.border, marginTop: spacing.md, paddingTop: spacing.sm },
-  socialAction: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  socialActionText: { color: colors.textDim, fontSize: fontSizes.xs, fontWeight: '700' },
+  socialActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#171B24', borderRadius: radius.pill, marginTop: spacing.md, paddingHorizontal: spacing.md, paddingVertical: 0, height: 46, minHeight: 46 },
+  socialActionIcon: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 42 },
   commentRow: { flexDirection: 'row', gap: 5, marginTop: spacing.xs, backgroundColor: colors.surfaceHigh, borderRadius: radius.sm, padding: spacing.sm },
   commentAuthor: { color: colors.text, fontSize: 11, fontWeight: '800' },
   commentBody: { color: colors.textDim, flex: 1, fontSize: 11, lineHeight: 16 },
