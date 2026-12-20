@@ -9,6 +9,7 @@ import {
   Pressable,
   Dimensions,
   TextInput,
+  Share,
 } from 'react-native';
 import CompleteImage from '../components/CompleteImage';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -345,7 +346,7 @@ function FeedReviewCard({
         <View style={styles.socialActionIcon} accessibilityLabel={`أضيف إلى قوائم ${listAddCount} مستخدمين`}>
           <Ionicons name="bookmark-outline" size={22} color={colors.textDim} />
         </View>
-        <Pressable style={styles.socialActionIcon} onPress={() => Alert.alert('مشاركة المراجعة', review.review || review.title)} accessibilityRole="button" accessibilityLabel="مشاركة">
+        <Pressable style={styles.socialActionIcon} onPress={() => Share.share({ message: review.review ? `${review.title}\n\n${review.review}` : review.title })} accessibilityRole="button" accessibilityLabel="مشاركة">
           <Ionicons name="paper-plane-outline" size={22} color={colors.textDim} />
         </Pressable>
       </View>
