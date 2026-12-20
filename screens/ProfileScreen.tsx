@@ -187,7 +187,7 @@ export default function ProfileScreen() {
             />
           )}
         />
-        <ProfileBio bio={displayedBio} />
+        <ProfileBio bio={displayedBio} fallback="أضف نبذة تعريفية عنك." />
         <View style={styles.identityActions}>
           <Pressable style={({ pressed }) => [styles.identityAction, styles.identityPrimary, pressed && styles.pressed]} onPress={() => navigation.navigate('EditProfile')}><Text style={styles.identityPrimaryText}>تعديل الملف</Text></Pressable>
         </View>
