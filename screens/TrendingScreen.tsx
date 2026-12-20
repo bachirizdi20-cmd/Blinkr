@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable, Dimensions, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable, useWindowDimensions, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
@@ -15,10 +15,11 @@ import BookCard from '../components/BookCard';
 import { Skeleton } from '../components/Skeleton';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
-const CARD_WIDTH = Math.max(76, (Dimensions.get('window').width - spacing.lg * 2 - spacing.md * 3) / 4);
 
 export default function TrendingScreen() {
   const navigation = useNavigation<Nav>();
+  const { width: screenWidth } = useWindowDimensions();
+  const cardWidth = Math.max(76, (screenWidth - spacing.lg * 2 - spacing.md * 3) / 4);
   const booksQuery = trpc.books.trending.useQuery({ limit: 100 }, { retry: 1 });
   const [movies, setMovies] = useState<NormalizedItem[]>([]);
   const [tv, setTv] = useState<NormalizedItem[]>([]);
@@ -31,36 +32,41 @@ export default function TrendingScreen() {
   const load = useCallback(async () => {
     setLoading(true);
     setError(false);
-    try {
-      const results = await Promise.allSettled([
-        fetchMovieList('popular', 1),
-        fetchTVList('popular', 1),
-        fetchAnime('movie', 1),
-        fetchAnime('tv', 1),
-      ]);
-      const setters: ((items: NormalizedItem[]) => void)[] = [setMovies, setTv, setAnimeMovies, setAnimeTv];
-      let failures = 0;
-      results.forEach((result, index) => {
-        if (result.status === 'fulfilled') setters[index](result.value.results);
-        else failures += 1;
-      });
-      setError(failures === results.length);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
+    const results = await Promise.allSettled([
+      fetchMovieList('popular', 1),
+      fetchTVList('popular', 1),
+      fetchAnime('movie', 1),
+      fetchAnime('tv', 1),
+    ]);
+    const setters: ((items: NormalizedItem[]) => void)[] = [setMovies, setTv, setAnimeMovies, setAnimeTv];
+    let failures = 0;
+    results.forEach((result, index) => {
+      if (result.status === 'fulfilled') setters[index](result.value.results);
+      else failures += 1;
+    });
+    setError(failures > 0);
+    setLoading(false);
+    setRefreshing(false);
   }, []);
 
   useEffect(() => { void load(); }, [load]);
 
   const openDetail = (item: NormalizedItem) => navigation.navigate('Detail', { mediaType: item.mediaType, id: item.id });
   const bookItems = ((booksQuery.data ?? []) as BookSummary[]).filter((book) => Boolean(book.coverUrl));
+  const movieItems = Array.from(new Map([...movies, ...animeMovies].map((item) => [`${item.mediaType}:${item.id}`, item])).values());
+  const tvItems = Array.from(new Map([...tv, ...animeTv].map((item) => [`${item.mediaType}:${item.id}`, item])).values());
+
+  const refresh = () => {
+    setRefreshing(true);
+    void load();
+    void booksQuery.refetch();
+  };
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(); void booksQuery.refetch(); }} tintColor={colors.accent} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
       >
         <View style={styles.header}>
           <View style={styles.titleRow}>
@@ -79,30 +85,39 @@ export default function TrendingScreen() {
           </View>
           {booksQuery.isLoading ? (
             <View style={styles.bookLoading}>
-              {[0, 1, 2, 3].map((item) => <View key={item} style={{ width: CARD_WIDTH, gap: spacing.xs }}><Skeleton height={CARD_WIDTH * 1.46} radiusValue={radius.md} /><Skeleton height={9} /><Skeleton width="58%" height={8} /></View>)}
+              {[0, 1, 2, 3].map((item) => <View key={item} style={{ width: cardWidth, gap: spacing.xs }}><Skeleton height={cardWidth * 1.46} radiusValue={radius.md} /><Skeleton height={9} /><Skeleton width="58%" height={8} /></View>)}
             </View>
           ) : bookItems.length ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.bookList}>
-              {bookItems.map((book) => <BookCard key={book.workId} book={book} width={CARD_WIDTH} onPress={() => navigation.navigate('BookDetail', { workId: book.workId, book })} />)}
+              {bookItems.map((book) => <BookCard key={book.workId} book={book} width={cardWidth} onPress={() => navigation.navigate('BookDetail', { workId: book.workId, book })} />)}
             </ScrollView>
+          ) : booksQuery.isError ? (
+            <Pressable style={styles.retry} onPress={() => void booksQuery.refetch()} accessibilityRole="button">
+              <Text style={styles.retryText}>تعذر تحميل الكتب. اضغط لإعادة المحاولة.</Text>
+            </Pressable>
           ) : <Text style={styles.empty}>لا تتوفر كتب رائجة حالياً.</Text>}
+          {booksQuery.isError && bookItems.length > 0 ? (
+            <Pressable style={styles.bookError} onPress={() => void booksQuery.refetch()} accessibilityRole="button">
+              <Text style={styles.retryText}>تعذر تحديث الكتب. اضغط لإعادة المحاولة.</Text>
+            </Pressable>
+          ) : null}
         </View>
 
         <SectionRow
           title="الأفلام الرائجة"
-          data={[...movies, ...animeMovies]}
+          data={movieItems}
           loading={loading}
           onSeeAll={() => navigation.navigate('CategoryList', { title: 'الأفلام الرائجة', feed: { kind: 'movieList', list: 'popular' } })}
           onItemPress={openDetail}
         />
         <SectionRow
           title="المسلسلات الرائجة"
-          data={[...tv, ...animeTv]}
+          data={tvItems}
           loading={loading}
           onSeeAll={() => navigation.navigate('CategoryList', { title: 'المسلسلات الرائجة', feed: { kind: 'tvList', list: 'popular' } })}
           onItemPress={openDetail}
         />
-        {error ? <Pressable style={styles.retry} onPress={() => void load()}><Text style={styles.retryText}>تعذر تحميل بعض الأقسام. اضغط للمحاولة مجدداً.</Text></Pressable> : null}
+        {error ? <Pressable style={styles.retry} onPress={() => void load()} accessibilityRole="button"><Text style={styles.retryText}>تعذر تحميل بعض الأقسام. اضغط للمحاولة مجدداً.</Text></Pressable> : null}
         <View style={{ height: spacing.xxl }} />
       </ScrollView>
     </SafeAreaView>
@@ -123,5 +138,6 @@ const styles = StyleSheet.create({
   bookLoading: { flexDirection: 'row', gap: spacing.md, paddingHorizontal: spacing.lg },
   empty: { color: colors.textFaint, paddingHorizontal: spacing.lg, fontSize: fontSizes.sm },
   retry: { marginHorizontal: spacing.lg, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radius.md },
+  bookError: { marginHorizontal: spacing.lg, paddingTop: spacing.xs },
   retryText: { color: colors.textDim, fontSize: fontSizes.sm, textAlign: 'center' },
 });
