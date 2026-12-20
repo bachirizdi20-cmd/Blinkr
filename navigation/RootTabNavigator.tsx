@@ -1,5 +1,4 @@
 import React from 'react';
-import { Platform, StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,7 +10,6 @@ import SearchScreen from '../screens/SearchScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import { trpc } from '../lib/trpc';
 import { useAuth } from '../hooks/use-auth';
-import { colors } from '../lib/theme';
 
 const Tab = createBottomTabNavigator();
 
@@ -36,10 +34,7 @@ function ProfileStackScreen() {
 }
 
 export default function RootTabNavigator() {
-  // Keep this hook imported: omitting it causes a runtime ReferenceError and a blank app.
   const insets = useSafeAreaInsets();
-  const bottomInset = Math.max(insets.bottom, 4);
-  const tabBarHeight = 48 + bottomInset;
   const { user } = useAuth();
   const conversationsQuery = trpc.social.conversations.useQuery(undefined, {
     enabled: Boolean(user),
@@ -52,17 +47,26 @@ export default function RootTabNavigator() {
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
+        // Floating capsule matching the supplied reference: black fill, fine outline,
+        // evenly spaced outline icons, and no tab labels.
         tabBarStyle: {
-          backgroundColor: colors.bg,
-          borderTopColor: '#171C24',
-          borderTopWidth: StyleSheet.hairlineWidth,
-          height: tabBarHeight,
-          paddingBottom: bottomInset,
-          paddingTop: 2,
-          elevation: 6,
+          position: 'absolute',
+          left: 14,
+          right: 14,
+          bottom: Math.max(insets.bottom, 8),
+          height: 64,
+          backgroundColor: '#000000',
+          borderTopWidth: 0,
+          borderWidth: 1,
+          borderColor: '#1D1D1D',
+          borderRadius: 34,
+          paddingTop: 0,
+          paddingBottom: 0,
+          elevation: 0,
+          shadowColor: 'transparent',
         },
-        tabBarActiveTintColor: colors.accent,
-        tabBarInactiveTintColor: colors.textDim,
+        tabBarActiveTintColor: '#55D6A5',
+        tabBarInactiveTintColor: '#F5F5F5',
         tabBarShowLabel: false,
         tabBarIconStyle: { marginTop: 0 },
         tabBarItemStyle: { paddingVertical: 0 },
@@ -71,32 +75,32 @@ export default function RootTabNavigator() {
     >
       <Tab.Screen
         name="Home"
-        options={{ title: 'الرئيسية', tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'home' : 'home-outline'} size={20} color={color} /> }}
+        options={{ title: 'الرئيسية', tabBarIcon: ({ color }) => <Ionicons name="home-outline" size={30} color={color} /> }}
         component={HomeStackScreen}
       />
       <Tab.Screen
         name="Trending"
-        options={{ title: 'رائج', tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'flame' : 'flame-outline'} size={23} color={color} /> }}
+        options={{ title: 'رائج', tabBarIcon: ({ color }) => <Ionicons name="flame-outline" size={30} color={color} /> }}
         component={TrendingStackScreen}
       />
       <Tab.Screen
         name="Search"
-        options={{ title: 'بحث', tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'search' : 'search-outline'} size={22} color={color} /> }}
+        options={{ title: 'بحث', tabBarIcon: ({ color }) => <Ionicons name="search-outline" size={30} color={color} /> }}
         component={SearchStackScreen}
       />
       <Tab.Screen
         name="Chats"
         options={{
           title: 'المحادثات',
-          tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'chatbubble-ellipses' : 'chatbubble-ellipses-outline'} size={22} color={color} />,
+          tabBarIcon: ({ color }) => <Ionicons name="chatbubble-outline" size={30} color={color} />,
           tabBarBadge: totalUnread > 0 ? totalUnread : undefined,
-          tabBarBadgeStyle: { backgroundColor: colors.accent, color: colors.bg, fontSize: 10, minWidth: 16, height: 16, lineHeight: 16 },
+          tabBarBadgeStyle: { backgroundColor: '#55D6A5', color: '#000000', fontSize: 10, minWidth: 16, height: 16, lineHeight: 16 },
         }}
         component={ChatsStackScreen}
       />
       <Tab.Screen
         name="Profile"
-        options={{ title: 'الملف الشخصي', tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'person' : 'person-outline'} size={22} color={color} /> }}
+        options={{ title: 'الملف الشخصي', tabBarIcon: ({ color }) => <Ionicons name="person-outline" size={30} color={color} /> }}
         component={ProfileStackScreen}
       />
     </Tab.Navigator>
