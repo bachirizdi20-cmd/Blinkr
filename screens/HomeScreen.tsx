@@ -141,8 +141,8 @@ export default function HomeScreen() {
             <Text style={styles.brand}>Blinkr</Text>
           </View>
           <View style={styles.headerActions}>
-            <Pressable style={styles.searchBtn} onPress={() => navigation.navigate('Search')} accessibilityRole="button" accessibilityLabel="البحث">
-              <Ionicons name="search" size={20} color={colors.text} />
+            <Pressable style={styles.searchBtn} onPress={() => navigation.navigate('Notifications')} accessibilityRole="button" accessibilityLabel="الإشعارات">
+              <Ionicons name="notifications-outline" size={20} color={colors.text} />
             </Pressable>
           </View>
         </View>
