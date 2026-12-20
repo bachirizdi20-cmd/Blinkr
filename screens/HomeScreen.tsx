@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
+  Dimensions,
   StyleSheet,
   ScrollView,
   FlatList,
@@ -223,6 +224,8 @@ function formatSocialTime(value: number) {
   const days = Math.round(hours / 24);
   return days === 1 ? 'قبل يوم' : `قبل ${days} يوم`;
 }
+
+const SCREEN_W = Dimensions.get('window').width;
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
