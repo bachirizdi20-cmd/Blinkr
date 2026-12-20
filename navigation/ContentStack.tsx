@@ -44,6 +44,7 @@ export default function ContentStackNavigator({ initialRouteName, HomeComponent 
   return (
     <Stack.Navigator initialRouteName={initialRouteName} screenOptions={headerOptions}>
       <Stack.Screen name="HomeMain" component={HomeComponent} options={{ headerShown: false }} />
+      <Stack.Screen name="TrendingMain" component={HomeComponent} options={{ headerShown: false }} />
       <Stack.Screen name="ChatsMain" component={HomeComponent} options={{ headerShown: false }} />
       <Stack.Screen name="WatchlistMain" component={HomeComponent} options={{ headerShown: false }} />
       <Stack.Screen name="ProfileMain" component={HomeComponent} options={{ headerShown: false }} />
