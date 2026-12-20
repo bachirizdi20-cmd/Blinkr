@@ -6,6 +6,7 @@ import { ComicSummary } from '../types/comics';
 
 export type ContentStackParamList = {
   HomeMain: undefined;
+  TrendingMain: undefined;
   ChatsMain: undefined;
   WatchlistMain: undefined;
   CreateMain: undefined;

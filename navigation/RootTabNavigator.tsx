@@ -2,39 +2,21 @@ import React from 'react';
 import { Platform, StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ContentStackNavigator from './ContentStack';
 import HomeScreen from '../screens/HomeScreen';
+import TrendingScreen from '../screens/TrendingScreen';
 import ChatsScreen from '../screens/ChatsScreen';
 import SearchScreen from '../screens/SearchScreen';
-import NotificationsScreen from '../screens/NotificationsScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import { trpc } from '../lib/trpc';
 import { useAuth } from '../hooks/use-auth';
 import { colors } from '../lib/theme';
-
 const Tab = createBottomTabNavigator();
-
-function HomeStackScreen() {
-  return <ContentStackNavigator initialRouteName="HomeMain" HomeComponent={HomeScreen} />;
-}
-
-function ChatsStackScreen() {
-  return <ContentStackNavigator initialRouteName="ChatsMain" HomeComponent={ChatsScreen} />;
-}
-
-function SearchStackScreen() {
-  return <ContentStackNavigator initialRouteName="Search" HomeComponent={SearchScreen} />;
-}
-
-function NotificationsStackScreen() {
-  return <ContentStackNavigator initialRouteName="Notifications" HomeComponent={NotificationsScreen} />;
-}
-
-function ProfileStackScreen() {
-  return <ContentStackNavigator initialRouteName="ProfileMain" HomeComponent={ProfileScreen} />;
-}
-
+function HomeStackScreen() { return <ContentStackNavigator initialRouteName="HomeMain" HomeComponent={HomeScreen} />; }
+function TrendingStackScreen() { return <ContentStackNavigator initialRouteName="TrendingMain" HomeComponent={TrendingScreen} />; }
+function ChatsStackScreen() { return <ContentStackNavigator initialRouteName="ChatsMain" HomeComponent={ChatsScreen} />; }
+function SearchStackScreen() { return <ContentStackNavigator initialRouteName="Search" HomeComponent={SearchScreen} />; }
+function ProfileStackScreen() { return <ContentStackNavigator initialRouteName="ProfileMain" HomeComponent={ProfileScreen} />; }
 export default function RootTabNavigator() {
   const insets = useSafeAreaInsets();
   const bottomInset = Math.max(insets.bottom, Platform.OS === 'web' ? 4 : 4);
@@ -42,68 +24,27 @@ export default function RootTabNavigator() {
   const { user } = useAuth();
   const conversationsQuery = trpc.social.conversations.useQuery(undefined, { enabled: Boolean(user), retry: 1, refetchInterval: 5000 });
   const totalUnread = conversationsQuery.data?.reduce((total, conversation) => total + conversation.unreadCount, 0) ?? 0;
-  const notificationsQuery = trpc.social.notifications.useQuery(undefined, { enabled: Boolean(user), retry: false });
-  const unreadNotifications = notificationsQuery.data?.filter((item) => !item.readAt).length ?? 0;
-
   return (
-    <Tab.Navigator
-      screenOptions={{
-        headerShown: false,
-        tabBarStyle: {
-          backgroundColor: colors.bg,
-          borderTopColor: '#171C24',
-          borderTopWidth: StyleSheet.hairlineWidth,
-          height: tabBarHeight,
-          paddingBottom: bottomInset,
-          paddingTop: 2,
-          elevation: 6,
-        },
-        tabBarActiveTintColor: colors.accent,
-        tabBarInactiveTintColor: colors.textDim,
-        tabBarShowLabel: false,
-        tabBarIconStyle: { marginTop: 0 },
-        tabBarItemStyle: { paddingVertical: 0 },
-        tabBarHideOnKeyboard: true,
-      }}
-    >
-      <Tab.Screen
-        name="Home"
-        options={{ title: 'الرئيسية', tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'home' : 'home-outline'} size={20} color={color} /> }}
-        component={HomeStackScreen}
-      />
-      <Tab.Screen
-        name="Chats"
-        options={{
-          title: 'المحادثات',
-          tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'chatbubbles' : 'chatbubbles-outline'} size={22} color={color} />,
-          tabBarBadge: totalUnread > 0 ? totalUnread : undefined,
-          tabBarBadgeStyle: { backgroundColor: colors.danger, color: '#fff', fontSize: 10, minWidth: 16, height: 16, lineHeight: 16 },
-        }}
-        component={ChatsStackScreen}
-      />
-      <Tab.Screen
-        name="Search"
-        options={{
-          title: 'بحث',
-          tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'search' : 'search-outline'} size={22} color={color} />,
-        }}
-        component={SearchStackScreen}
-      />
-      <Tab.Screen
-        name="Notifications"
-        options={{
-          title: 'الإشعارات',
-          tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'notifications' : 'notifications-outline'} size={22} color={color} />,
-          tabBarBadge: unreadNotifications > 0 ? (unreadNotifications > 99 ? '99+' : unreadNotifications) : undefined,
-          tabBarBadgeStyle: { backgroundColor: colors.accent, color: colors.bg, fontSize: 10, minWidth: 16, height: 16, lineHeight: 16 },
-        }}
-        component={NotificationsStackScreen}
-      />
-      <Tab.Screen
-        name="Profile"
-        options={{ title: 'الملف الشخصي', tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'person' : 'person-outline'} size={22} color={color} /> }}
-        component={ProfileStackScreen}
-      />
+    <Tab.Navigator screenOptions={{
+      headerShown: false,
+      tabBarStyle: { backgroundColor: colors.bg, borderTopColor: '#171C24', borderTopWidth: StyleSheet.hairlineWidth, height: tabBarHeight, paddingBottom: bottomInset, paddingTop: 2, elevation: 6 },
+      tabBarActiveTintColor: colors.accent,
+      tabBarInactiveTintColor: colors.textDim,
+      tabBarShowLabel: false,
+      tabBarIconStyle: { marginTop: 0 },
+      tabBarItemStyle: { paddingVertical: 0 },
+      tabBarHideOnKeyboard: true,
+    }}>
+      <Tab.Screen name="Home" component={HomeStackScreen} options={{ title: 'الرئيسية', tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'home' : 'home-outline'} size={22} color={color} /> }} />
+      <Tab.Screen name="Trending" component={TrendingStackScreen} options={{ title: 'رائج', tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'flame' : 'flame-outline'} size={23} color={color} /> }} />
+      <Tab.Screen name="Search" component={SearchStackScreen} options={{ title: 'بحث', tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'search' : 'search-outline'} size={22} color={color} /> }} />
+      <Tab.Screen name="Chats" component={ChatsStackScreen} options={{
+        title: 'المحادثات',
+        tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'chatbubble-ellipses' : 'chatbubble-ellipses-outline'} size={22} color={color} />,
+        tabBarBadge: totalUnread > 0 ? totalUnread : undefined,
+        tabBarBadgeStyle: { backgroundColor: colors.accent, color: colors.bg, fontSize: 10, minWidth: 16, height: 16, lineHeight: 16 },
+      }} />
+      <Tab.Screen name="Profile" component={ProfileStackScreen} options={{ title: 'الملف الشخصي', tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'person' : 'person-outline'} size={22} color={color} /> }} />
     </Tab.Navigator>
   );
 }
