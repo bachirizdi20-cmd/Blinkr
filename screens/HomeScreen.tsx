@@ -1,50 +1,210 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
-  Dimensions,
   StyleSheet,
   ScrollView,
   FlatList,
+  RefreshControl,
   Pressable,
+  Dimensions,
   TextInput,
   Share,
 } from 'react-native';
+import CompleteImage from '../components/CompleteImage';
+import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Animated, { FadeInDown, FadeOutUp } from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import SectionRow from '../components/SectionRow';
+import BookCard from '../components/BookCard';
+import { Skeleton } from '../components/Skeleton';
+import ApiErrorState from '../components/ApiErrorState';
 import { ContentStackParamList } from '../navigation/types';
-import { ReviewMediaType } from '../types/tmdb';
+import {
+  fetchTrendingAll,
+  fetchMovieList,
+  fetchTVList,
+  fetchAnime,
+  backdropUrl,
+} from '../lib/tmdb';
+import { NormalizedItem, ReviewMediaType } from '../types/tmdb';
 import { catalogPosterUrl, openCatalogItem } from '../lib/catalog-navigation';
 import { useAuth } from '../hooks/use-auth';
 import { trpc } from '../lib/trpc';
 import { colors, fontSizes, spacing, radius } from '../lib/theme';
 import { resolveMediaUrl } from '../lib/media-url';
+import { BookSummary } from '../types/books';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
+const { width: SCREEN_W } = Dimensions.get('window');
+const CARD_WIDTH = Math.max(76, (SCREEN_W - spacing.lg * 2 - spacing.md * 3) / 4);
+
+interface SectionData {
+  key: string;
+  title: string;
+  subtitle?: string;
+  data: NormalizedItem[];
+  loading: boolean;
+  seeAll: () => void;
+}
+
 export default function HomeScreen() {
   const navigation = useNavigation<Nav>();
   const { user } = useAuth();
+  const hardcoverTrendingQuery = trpc.books.trending.useQuery({ limit: 100 }, { retry: 1 });
+  const [refreshing, setRefreshing] = useState(false);
+  const [trending, setTrending] = useState<NormalizedItem[]>([]);
+  const [moviePopular, setMoviePopular] = useState<NormalizedItem[]>([]);
+  const [tvPopular, setTvPopular] = useState<NormalizedItem[]>([]);
+  const [animeTv, setAnimeTv] = useState<NormalizedItem[]>([]);
+  const [animeMovie, setAnimeMovie] = useState<NormalizedItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const results = await Promise.allSettled([
+        fetchTrendingAll(1),
+        fetchMovieList('popular', 1),
+        fetchAnime('movie', 1),
+        fetchTVList('popular', 1),
+        fetchAnime('tv', 1),
+      ]);
+      const setters: ((items: NormalizedItem[]) => void)[] = [
+        setTrending, setMoviePopular, setAnimeMovie, setTvPopular, setAnimeTv,
+      ];
+      const failures: unknown[] = [];
+      results.forEach((result, index) => {
+        if (result.status === 'fulfilled') setters[index](result.value.results);
+        else failures.push(result.reason);
+      });
+      // Individual failed feeds stay hidden; show one page-level message only if every feed failed.
+      if (failures.length === results.length) setError('تعذر الاتصال بمصادر المحتوى حالياً. تحقق من اتصالك وسنحاول مجدداً.');
+    } catch {
+      setError('تعذر الاتصال بخدمة العناوين الآن.');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const onRefresh = () => {
+    setRefreshing(true);
+    load();
+    void hardcoverTrendingQuery.refetch();
+  };
+
+  const openDetail = (item: NormalizedItem) => {
+    navigation.navigate('Detail', { mediaType: item.mediaType, id: item.id });
+  };
+
+  const hero = trending[0];
+
+  const sections: SectionData[] = useMemo(
+    () => [
+      {
+        key: 'movie_popular',
+        title: 'الأفلام الرائجة',
+        data: [...moviePopular, ...animeMovie],
+        loading,
+        seeAll: () => navigation.navigate('CategoryList', { title: 'الأفلام الرائجة', feed: { kind: 'movieList', list: 'popular' } }),
+      },
+      {
+        key: 'tv_popular',
+        title: 'المسلسلات الرائجة',
+        data: [...tvPopular, ...animeTv],
+        loading,
+        seeAll: () => navigation.navigate('CategoryList', { title: 'المسلسلات الرائجة', feed: { kind: 'tvList', list: 'popular' } }),
+      },
+    ],
+    [moviePopular, animeMovie, tvPopular, animeTv, loading]
+  );
+
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView
         showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
       >
         <View style={styles.header}>
           <View>
             <Text style={styles.brand}>Blinkr</Text>
           </View>
           <View style={styles.headerActions}>
-            <Pressable style={styles.searchBtn} onPress={() => navigation.navigate('Notifications')} accessibilityRole="button" accessibilityLabel="الإشعارات">
-              <Ionicons name="notifications-outline" size={20} color={colors.text} />
+            <Pressable style={styles.searchBtn} onPress={() => navigation.navigate('Search')} accessibilityRole="button" accessibilityLabel="البحث">
+              <Ionicons name="search" size={20} color={colors.text} />
             </Pressable>
           </View>
         </View>
 
+        {loading && !hero ? (
+          <View style={styles.heroSkeleton}>
+            <Skeleton width={112} height={24} radiusValue={radius.pill} />
+            <View style={{ flex: 1 }} />
+            <Skeleton width="66%" height={20} />
+            <Skeleton width="42%" height={11} />
+          </View>
+        ) : hero ? (
+          <Pressable style={styles.hero} onPress={() => openDetail(hero)} accessibilityRole="button" accessibilityLabel={`Trending today: ${hero.title}`}>
+            <CompleteImage source={{ uri: backdropUrl(hero.backdropPath, 'w1280') ?? undefined }} style={StyleSheet.absoluteFill} contentFit="cover" />
+            <LinearGradient colors={['transparent', 'rgba(6,8,11,0.55)', colors.bg]} style={StyleSheet.absoluteFill} />
+            <View style={styles.heroContent}>
+              <View style={styles.trendingTag}>
+                <Ionicons name="flame" size={12} color={colors.accent2} />
+                <Text style={styles.trendingTagText}>الرائج اليوم</Text>
+              </View>
+              <Text style={styles.heroTitle} numberOfLines={2}>{hero.title}</Text>
+              <View style={styles.heroMetaRow}>
+                <Ionicons name="star" size={13} color={colors.gold} />
+                <Text style={styles.heroMetaText}>{hero.voteAverage.toFixed(1)}</Text>
+                <Text style={styles.heroDot}>•</Text>
+                <Text style={styles.heroMetaText}>{hero.date?.slice(0, 4)}</Text>
+                <Text style={styles.heroDot}>•</Text>
+                <Text style={styles.heroMetaText}>{hero.mediaType === 'movie' ? 'فيلم' : 'مسلسل'}</Text>
+              </View>
+            </View>
+          </Pressable>
+        ) : null}
+
         <SocialReviewFeed onOpenDetail={(review) => openCatalogItem(navigation, review)} enabled={Boolean(user)} />
+
+        {!hardcoverTrendingQuery.isError && (hardcoverTrendingQuery.isLoading || ((hardcoverTrendingQuery.data ?? []) as BookSummary[]).some((book) => Boolean(book.coverUrl))) ? <View style={styles.bookSection}>
+          <View style={styles.bookSectionHeader}>
+            <View><Text style={styles.bookSectionTitle}>الكتب الرائجة</Text></View>
+            <Pressable onPress={() => navigation.navigate('Search', { booksTrending: true })} accessibilityRole="button"><Text style={styles.bookSectionMore}>الكل</Text></Pressable>
+          </View>
+          {hardcoverTrendingQuery.isLoading ? <View style={styles.bookLoading}>{[0,1,2,3].map((item) => <View key={item} style={{ width: 92, gap: 6 }}><Skeleton height={136} radiusValue={radius.md} /><Skeleton height={9} /><Skeleton width="58%" height={8} /></View>)}</View> : <FlatList
+            data={((hardcoverTrendingQuery.data ?? []) as BookSummary[]).filter((book) => Boolean(book.coverUrl))}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyExtractor={(book) => `hardcover-${book.workId}`}
+            contentContainerStyle={styles.bookList}
+            ListEmptyComponent={<View style={styles.bookLoading}><Text style={styles.bookLoadingText}>لا توجد كتب رائجة بأغلفة متاحة حاليًا.</Text></View>}
+            renderItem={({ item }) => <BookCard book={item} width={CARD_WIDTH} onPress={() => navigation.navigate('BookDetail', { workId: item.workId, book: item })} />}
+          />}
+        </View> : null}
+
+        {error ? <ApiErrorState message={error} onRetry={load} /> : null}
+        {sections.map((s) => (
+          <SectionRow
+            key={s.key}
+            title={s.title}
+            data={s.data}
+            loading={s.loading}
+            onSeeAll={s.seeAll}
+            onItemPress={openDetail}
+          />
+        ))}
 
         <View style={{ height: spacing.xxl }} />
       </ScrollView>
@@ -224,8 +384,6 @@ function formatSocialTime(value: number) {
   const days = Math.round(hours / 24);
   return days === 1 ? 'قبل يوم' : `قبل ${days} يوم`;
 }
-
-const SCREEN_W = Dimensions.get('window').width;
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
