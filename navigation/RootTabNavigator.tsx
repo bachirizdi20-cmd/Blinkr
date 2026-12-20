@@ -35,6 +35,7 @@ function ProfileStackScreen() {
 
 export default function RootTabNavigator() {
   const insets = useSafeAreaInsets();
+  const safeBottom = Math.max(insets.bottom, 0);
   const { user } = useAuth();
   const conversationsQuery = trpc.social.conversations.useQuery(undefined, {
     enabled: Boolean(user),
@@ -47,21 +48,25 @@ export default function RootTabNavigator() {
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
-        // Floating capsule matching the supplied reference: black fill, fine outline,
-        // evenly spaced outline icons, and no tab labels.
+        // Keep the capsule in the navigator's normal bottom layout. It should
+        // sit flush with the screen edge instead of floating above an empty strip.
         tabBarStyle: {
-          position: 'absolute',
-          left: 14,
-          right: 14,
-          bottom: Math.max(insets.bottom, 8),
-          height: 64,
+          position: 'relative',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          marginHorizontal: 14,
+          marginBottom: 0,
+          height: 64 + safeBottom,
+          minHeight: 64 + safeBottom,
+          maxHeight: 64 + safeBottom,
           backgroundColor: '#000000',
-          borderTopWidth: 0,
+          borderTopWidth: 1,
           borderWidth: 1,
           borderColor: '#1D1D1D',
           borderRadius: 34,
           paddingTop: 0,
-          paddingBottom: 0,
+          paddingBottom: safeBottom,
           elevation: 0,
           shadowColor: 'transparent',
         },
