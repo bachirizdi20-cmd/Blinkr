@@ -14,9 +14,9 @@ import { useAuth } from '../hooks/use-auth';
 const Tab = createBottomTabNavigator();
 
 function NavIcon({ name, color }: { name: 'profile' | 'chat' | 'search' | 'flame' | 'home'; color: string }) {
-  const common = { stroke: color, strokeWidth: 2.15, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
+  const common = { stroke: color, strokeWidth: 2.05, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
   return (
-    <Svg width={40} height={40} viewBox="0 0 24 24" {...common}>
+    <Svg width={36} height={36} viewBox="0 0 24 24" {...common}>
       {name === 'profile' && (
         <>
           <Circle cx="12" cy="7.5" r="4.1" />
@@ -84,9 +84,9 @@ export default function RootTabNavigator() {
           bottom: 0,
           marginHorizontal: 14,
           marginBottom: 0,
-          height: 64 + safeBottom,
-          minHeight: 64 + safeBottom,
-          maxHeight: 64 + safeBottom,
+          height: 62 + safeBottom,
+          minHeight: 62 + safeBottom,
+          maxHeight: 62 + safeBottom,
           backgroundColor: '#000000',
           borderTopWidth: 1,
           borderWidth: 1,
