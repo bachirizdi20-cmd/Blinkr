@@ -1,6 +1,7 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import Feather from '@expo/vector-icons/Feather';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ContentStackNavigator from './ContentStack';
 import HomeScreen from '../screens/HomeScreen';
@@ -48,8 +49,7 @@ export default function RootTabNavigator() {
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
-        // Keep the capsule in the navigator's normal bottom layout. It should
-        // sit flush with the screen edge instead of floating above an empty strip.
+        // Compact anchored capsule with no detached bottom gap.
         tabBarStyle: {
           position: 'relative',
           left: 0,
@@ -85,7 +85,7 @@ export default function RootTabNavigator() {
       />
       <Tab.Screen
         name="Trending"
-        options={{ title: 'رائج', tabBarIcon: ({ color }) => <Ionicons name="flame-outline" size={30} color={color} /> }}
+        options={{ title: 'رائج', tabBarIcon: ({ color }) => <Feather name="flame" size={30} color={color} /> }}
         component={TrendingStackScreen}
       />
       <Tab.Screen
