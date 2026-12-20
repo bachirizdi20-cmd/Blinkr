@@ -123,17 +123,17 @@ export default function RootTabNavigator() {
       />
       <Tab.Screen
         name="Search"
-        options={{ title: 'بحث', tabBarIcon: ({ color }) => <NavIcon name="search" color={color} />}
+        options={{ title: 'بحث', tabBarIcon: ({ color }) => <NavIcon name="search" color={color} /> }}
         component={SearchStackScreen}
       />
       <Tab.Screen
         name="Trending"
-        options={{ title: 'رائج', tabBarIcon: ({ color }) => <NavIcon name="flame" color={color} />}
+        options={{ title: 'رائج', tabBarIcon: ({ color }) => <NavIcon name="flame" color={color} /> }}
         component={TrendingStackScreen}
       />
       <Tab.Screen
         name="Home"
-        options={{ title: 'الرئيسية', tabBarIcon: ({ color }) => <NavIcon name="home" color={color} />}
+        options={{ title: 'الرئيسية', tabBarIcon: ({ color }) => <NavIcon name="home" color={color} /> }}
         component={HomeStackScreen}
       />
     </Tab.Navigator>
