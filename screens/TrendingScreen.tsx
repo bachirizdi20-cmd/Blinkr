@@ -16,6 +16,12 @@ import { Skeleton } from '../components/Skeleton';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 
+function uniqueItems(items: NormalizedItem[]): NormalizedItem[] {
+  const unique = new Map<string, NormalizedItem>();
+  items.forEach((item) => unique.set(`${item.mediaType}:${item.id}`, item));
+  return Array.from(unique.values());
+}
+
 export default function TrendingScreen() {
   const navigation = useNavigation<Nav>();
   const { width: screenWidth } = useWindowDimensions();
@@ -53,8 +59,8 @@ export default function TrendingScreen() {
 
   const openDetail = (item: NormalizedItem) => navigation.navigate('Detail', { mediaType: item.mediaType, id: item.id });
   const bookItems = ((booksQuery.data ?? []) as BookSummary[]).filter((book) => Boolean(book.coverUrl));
-  const movieItems = Array.from(new Map([...movies, ...animeMovies].map((item) => [`${item.mediaType}:${item.id}`, item])).values());
-  const tvItems = Array.from(new Map([...tv, ...animeTv].map((item) => [`${item.mediaType}:${item.id}`, item])).values());
+  const movieItems = uniqueItems([...movies, ...animeMovies]);
+  const tvItems = uniqueItems([...tv, ...animeTv]);
 
   const refresh = () => {
     setRefreshing(true);
