@@ -217,3 +217,29 @@ export const chatMessages = mysqlTable("chat_messages", {
 export type Conversation = typeof conversations.$inferSelect;
 export type ChatMessage = typeof chatMessages.$inferSelect;
 export type InsertChatMessage = typeof chatMessages.$inferInsert;
+
+
+export const historicalPeopleFavorites = mysqlTable("historical_people_favorites", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  personSlug: varchar("personSlug", { length: 120 }).notNull(),
+  personName: varchar("personName", { length: 255 }).notNull(),
+  imageUrl: text("imageUrl"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => ({
+  userPersonIdx: uniqueIndex("historical_people_favorites_user_person_idx").on(table.userId, table.personSlug),
+  personCreatedIdx: index("historical_people_favorites_person_created_idx").on(table.personSlug, table.createdAt),
+}));
+
+export const historicalOpinions = mysqlTable("historical_opinions", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  personSlug: varchar("personSlug", { length: 120 }).notNull(),
+  personName: varchar("personName", { length: 255 }).notNull(),
+  text: longtext("text").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  personCreatedIdx: index("historical_opinions_person_created_idx").on(table.personSlug, table.createdAt),
+  userCreatedIdx: index("historical_opinions_user_created_idx").on(table.userId, table.createdAt),
+}));
