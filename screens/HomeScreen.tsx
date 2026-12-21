@@ -282,7 +282,7 @@ function FeedReviewCard({
       )}
       <View style={styles.socialActions}>
         <Pressable style={styles.socialActionIcon} onPress={() => Share.share({ message: review.review ? `${review.title}\n\n${review.review}` : review.title })} accessibilityRole="button" accessibilityLabel="مشاركة">
-          <Ionicons name="paper-plane-outline" size={21} color={colors.textDim} />
+          <Ionicons name="paper-plane-outline" size={24} color={colors.textDim} />
         </Pressable>
         <View style={styles.socialActionIcon} accessibilityLabel={`أضيف إلى قوائم ${listAddCount} مستخدمين`}>
           <Ionicons name="bookmark-outline" size={21} color={colors.textDim} />
@@ -485,8 +485,8 @@ const styles = StyleSheet.create({
   socialReviewText: { color: colors.textDim, fontSize: fontSizes.md, lineHeight: 23, marginTop: spacing.lg, textAlign: 'right' },
   socialReadMore: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, paddingTop: spacing.xs },
   socialReadMoreText: { color: colors.textDim, fontSize: fontSizes.xs, fontWeight: '700' },
-  socialActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'transparent', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, borderRadius: 0, marginTop: spacing.lg, paddingHorizontal: 0, paddingTop: spacing.sm, paddingBottom: 0, minHeight: 48 },
-  socialActionIcon: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 42 },
+  socialActions: { width: '88%', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'transparent', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, borderRadius: 0, marginTop: spacing.lg, paddingHorizontal: 0, paddingTop: spacing.sm, paddingBottom: 0, minHeight: 48 },
+  socialActionIcon: { width: 44, height: 44, flexGrow: 0, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
   commentRow: { flexDirection: 'row', gap: 5, marginTop: spacing.xs, backgroundColor: colors.surfaceHigh, borderRadius: radius.sm, padding: spacing.sm },
   commentAuthor: { color: colors.text, fontSize: 11, fontWeight: '800' },
   commentBody: { color: colors.textDim, flex: 1, fontSize: 11, lineHeight: 16 },
