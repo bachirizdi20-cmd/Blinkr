@@ -18,7 +18,7 @@ export type HistoricalPerson = {
   raw?: Record<string, unknown>;
 };
 
-const API = 'https://humansofhistory.com/api/v1';
+import { getApiBaseUrl } from '../constants/oauth';
 
 function firstString(...values: unknown[]): string | undefined {
   return values.find((value) => typeof value === 'string' && value.trim()) as string | undefined;
@@ -35,7 +35,7 @@ function normalizePerson(value: any): HistoricalPerson | null {
     name,
     summary: firstString(value.summary, value.description, value.excerpt, value.bio),
     description: firstString(value.description, value.summary, value.content),
-    imageUrl: firstString(value.image_url, value.imageUrl, value.image, value.portrait_url, value.portraitUrl, value.portrait) ?? null,
+    imageUrl: image ?? null,
     birthYear: value.birth_year ?? value.birthYear ?? value.born ?? null,
     deathYear: value.death_year ?? value.deathYear ?? value.died ?? null,
     occupation: firstString(value.occupation, value.profession, value.category),
@@ -51,7 +51,7 @@ function normalizePerson(value: any): HistoricalPerson | null {
 }
 
 async function request(path: string) {
-  const response = await fetch(`${API}${path}`, { headers: { Accept: 'application/json' } });
+  const response = await fetch(`${getApiBaseUrl()}${path}`, { headers: { Accept: 'application/json' }, credentials: 'include' });
   if (!response.ok) throw new Error(response.status === 429 ? 'تم بلوغ حد الطلبات مؤقتاً. حاول بعد قليل.' : 'تعذر الاتصال بمصدر الشخصيات.');
   return response.json();
 }
@@ -59,13 +59,13 @@ async function request(path: string) {
 export async function searchHistoricalPeople(query = '', page = 1, limit = 20): Promise<HistoricalPerson[]> {
   const params = new URLSearchParams({ page: String(page), limit: String(Math.min(limit, 25)) });
   if (query.trim()) params.set('q', query.trim());
-  const payload = await request(`/people?${params.toString()}`);
-  const rows = Array.isArray(payload) ? payload : payload.people ?? payload.results ?? payload.data?.people ?? payload.data?.results ?? payload.data ?? [];
+  const payload = await request(`/api/historical/people?${params.toString()}`);
+  const rows = Array.isArray(payload) ? payload : payload.people ?? payload.results ?? payload.records ?? payload.items ?? payload.data?.people ?? payload.data?.results ?? payload.data?.records ?? payload.data?.items ?? payload.data ?? [];
   return Array.isArray(rows) ? rows.map(normalizePerson).filter(Boolean) as HistoricalPerson[] : [];
 }
 
 export async function getHistoricalPerson(slug: string): Promise<HistoricalPerson> {
-  const payload = await request(`/person/${encodeURIComponent(slug)}`);
+  const payload = await request(`/api/historical/person/${encodeURIComponent(slug)}`);
   const value = payload.person ?? payload.data?.person ?? payload.data ?? payload;
   const person = normalizePerson(value);
   if (!person) throw new Error('بيانات هذه الشخصية غير مكتملة من المصدر.');
