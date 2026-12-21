@@ -57,8 +57,9 @@ export default function HistoricalPersonScreen() {
       <View style={styles.top}><Pressable onPress={() => navigation.goBack()}><Ionicons name="arrow-back" size={23} color={colors.text} /></Pressable><Text style={styles.topTitle}>الشخصية</Text><View style={{ width: 24 }} /></View>
       {loading ? <View style={styles.center}><ActivityIndicator color={colors.accent} /><Text style={styles.muted}>جارٍ تحميل السيرة…</Text></View> : error && !person ? <View style={styles.center}><Text style={styles.error}>{error}</Text><Pressable onPress={() => { setLoading(true); setError(''); getHistoricalPerson(route.params.slug).then(setPerson).catch((e) => setError(e.message)).finally(() => setLoading(false)); }}><Text style={styles.retry}>إعادة المحاولة</Text></Pressable></View> : person ? (
         <ScrollView contentContainerStyle={styles.content}>
-          {person.imageUrl ? <Image source={{ uri: person.imageUrl }} style={styles.hero} resizeMode="cover" /> : <View style={[styles.hero, styles.imageFallback]}><Ionicons name="person-outline" size={52} color={colors.textFaint} /></View>}
+          {person.imageUrl && person.imageCredit ? <Image source={{ uri: person.imageUrl }} style={styles.hero} resizeMode="cover" /> : <View style={[styles.hero, styles.imageFallback]}><Ionicons name="person-outline" size={52} color={colors.textFaint} /></View>}
           <Text style={styles.name}>{person.name}</Text>
+          {!!person.imageCredit && <Text style={styles.attribution}>الصورة: {person.imageCredit}</Text>}
           {!!years && <Text style={styles.meta}>{years}</Text>}
           {!!person.occupation && <Text style={styles.meta}>{person.occupation}</Text>}
           <View style={styles.actionBar}>
