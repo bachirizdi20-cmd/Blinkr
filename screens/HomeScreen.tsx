@@ -281,7 +281,7 @@ function FeedReviewCard({
         </>
       )}
       <View style={styles.socialActions}>
-        <Pressable style={styles.socialActionIcon} onPress={() => Share.share({ message: review.review ? `${review.title}\\n\\n${review.review}` : review.title })} accessibilityRole="button" accessibilityLabel="مشاركة">
+        <Pressable style={styles.socialActionIcon} onPress={() => Share.share({ message: review.review ? `${review.title}\n\n${review.review}` : review.title })} accessibilityRole="button" accessibilityLabel="مشاركة">
           <Ionicons name="paper-plane-outline" size={21} color={colors.textDim} />
         </Pressable>
         <View style={styles.socialActionIcon} accessibilityLabel={`أضيف إلى قوائم ${listAddCount} مستخدمين`}>
