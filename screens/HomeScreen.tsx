@@ -138,7 +138,9 @@ export default function HomeScreen() {
   );
 }
 
-type FeedRow = {
+type FeedReviewRow = {
+  eventType: 'review';
+  id: number;
   review: { id: number; userId: number; mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null; rating: number; review: string; createdAt: string | Date };
   username: string | null;
   displayName: string | null;
@@ -147,7 +149,23 @@ type FeedRow = {
   commentCount: number;
   likedByMe: boolean;
   listAddCount: number;
+  createdAt: string | Date;
 };
+type FeedStatusRow = {
+  eventType: 'status';
+  id: number;
+  mediaType: ReviewMediaType;
+  mediaId: number;
+  mediaSource: string | null;
+  title: string;
+  posterPath: string | null;
+  status: 'watchlist' | 'watching' | 'watched';
+  username: string | null;
+  displayName: string | null;
+  avatarUrl: string | null;
+  createdAt: string | Date;
+};
+type FeedRow = FeedReviewRow | FeedStatusRow;
 
 function SocialReviewFeed({ onOpenDetail, enabled }: { onOpenDetail: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void; enabled: boolean }) {
   const feedQuery = trpc.social.feed.useQuery(undefined, { enabled });
@@ -171,13 +189,20 @@ function SocialReviewFeed({ onOpenDetail, enabled }: { onOpenDetail: (review: { 
         </View>
       ) : (
         <View style={styles.reviewsList}>
-          {rows.map((row, index) => (
+          {rows.map((row, index) => row.eventType === 'review' ? (
             <FeedReviewCard
-              key={row.review.id}
+              key={`review-${row.review.id}`}
               row={row}
               index={index}
               onOpenDetail={onOpenDetail}
               onChanged={() => feedQuery.refetch()}
+            />
+          ) : (
+            <FeedStatusCard
+              key={`status-${row.id}`}
+              row={row}
+              index={index}
+              onOpenDetail={onOpenDetail}
             />
           ))}
         </View>
@@ -192,7 +217,7 @@ function FeedReviewCard({
   onOpenDetail,
   onChanged,
 }: {
-  row: FeedRow;
+  row: FeedReviewRow;
   index: number;
   onOpenDetail: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void;
   onChanged: () => void;
@@ -285,6 +310,58 @@ function FeedReviewCard({
           </Pressable>
         </View>
       )}
+    </Animated.View>
+  );
+}
+
+function FeedStatusCard({
+  row,
+  index,
+  onOpenDetail,
+}: {
+  row: FeedStatusRow;
+  index: number;
+  onOpenDetail: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void;
+}) {
+  const poster = catalogPosterUrl(row.mediaType, row.posterPath, 'w342');
+  const isBook = row.mediaType === 'book';
+  const action = row.status === 'watchlist'
+    ? (isBook ? 'أضاف إلى أود قراءته' : 'أضاف إلى أود مشاهدته')
+    : row.status === 'watching'
+      ? (isBook ? 'بدأ قراءة' : 'بدأ مشاهدة')
+      : (isBook ? 'أتم قراءة' : 'أتم مشاهدة');
+  const createdAtMs = new Date(row.createdAt).getTime();
+
+  return (
+    <Animated.View
+      style={styles.socialCard}
+      entering={index >= 3 ? FadeInDown.duration(240).withInitialValues({ opacity: 0, transform: [{ translateY: 14 }] }) : undefined}
+      exiting={index >= 3 ? FadeOutUp.duration(180) : undefined}
+    >
+      <View style={styles.socialCardHeader}>
+        <View style={[styles.socialAvatar, { backgroundColor: colors.accent }]}>
+          {resolveMediaUrl(row.avatarUrl) ? (
+            <CompleteImage source={{ uri: resolveMediaUrl(row.avatarUrl) }} style={StyleSheet.absoluteFillObject} contentFit="cover" />
+          ) : (
+            <Text style={styles.socialAvatarText}>{(row.displayName ?? row.username ?? '?').slice(0, 1)}</Text>
+          )}
+        </View>
+        <View style={styles.socialAuthorBlock}>
+          <Text style={styles.socialAuthor}>{row.displayName ?? row.username ?? 'مستخدم'}</Text>
+          <Text style={styles.socialHandle}>{action} · {formatSocialTime(createdAtMs)}</Text>
+        </View>
+        <Ionicons name={row.status === 'watchlist' ? 'bookmark-outline' : row.status === 'watching' ? 'time-outline' : 'checkmark-circle-outline'} size={20} color={colors.accent} />
+      </View>
+      <Pressable
+        style={styles.socialMediaRow}
+        onPress={() => onOpenDetail({ mediaType: row.mediaType, mediaId: row.mediaId, title: row.title, posterPath: row.posterPath })}
+      >
+        {poster ? <CompleteImage source={{ uri: poster }} style={styles.socialPoster} contentFit="cover" /> : <View style={[styles.socialPoster, styles.socialPosterFallback]}><Ionicons name={isBook ? 'book-outline' : 'film-outline'} size={20} color={colors.textFaint} /></View>}
+        <View style={styles.socialMediaInfo}>
+          <Text style={styles.socialMediaTitle} numberOfLines={2}>{row.title}</Text>
+          <Text style={styles.socialHandle}>{isBook ? 'كتاب' : row.mediaType === 'tv' ? 'مسلسل' : 'فيلم'}</Text>
+        </View>
+      </Pressable>
     </Animated.View>
   );
 }
