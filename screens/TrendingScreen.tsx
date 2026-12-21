@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable, useWindowDimensions, RefreshControl } from 'react-native';
+import { View, Text, Image, StyleSheet, ScrollView, Pressable, useWindowDimensions, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
@@ -13,6 +13,7 @@ import { colors, fontSizes, spacing, radius } from '../lib/theme';
 import SectionRow from '../components/SectionRow';
 import BookCard from '../components/BookCard';
 import { Skeleton } from '../components/Skeleton';
+import { HistoricalPerson, searchHistoricalPeople } from '../lib/historical-people';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 
@@ -34,6 +35,8 @@ export default function TrendingScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(false);
+  const [historicalPeople, setHistoricalPeople] = useState<HistoricalPerson[]>([]);
+  const [historicalError, setHistoricalError] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -56,6 +59,7 @@ export default function TrendingScreen() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => { let active = true; searchHistoricalPeople('', 1, 8).then((rows) => { if (active) setHistoricalPeople(rows); }).catch(() => { if (active) setHistoricalError(true); }); return () => { active = false; }; }, []);
 
   const openDetail = (item: NormalizedItem) => navigation.navigate('Detail', { mediaType: item.mediaType, id: item.id });
   const bookItems = ((booksQuery.data ?? []) as BookSummary[]).filter((book) => Boolean(book.coverUrl));
@@ -114,11 +118,18 @@ export default function TrendingScreen() {
             <Text style={styles.sectionTitle}>شخصيات رائجة</Text>
             <Pressable onPress={() => navigation.navigate('HistoricalPeople', { title: 'الشخصيات الرائجة' })} accessibilityRole="button"><Text style={styles.more}>عرض الكل</Text></Pressable>
           </View>
-          <Pressable style={styles.historicalEntry} onPress={() => navigation.navigate('HistoricalPeople', { title: 'الشخصيات الرائجة' })}>
+          {historicalPeople.length ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.bookList}>
+              {historicalPeople.map((person) => <Pressable key={person.slug} style={[styles.historicalCard, { width: cardWidth }]} onPress={() => navigation.navigate('HistoricalPerson', { slug: person.slug })}>
+                {person.imageUrl ? <Image source={{ uri: person.imageUrl }} style={styles.historicalImage} /> : <View style={[styles.historicalImage, styles.historicalFallback]}><Ionicons name="person-outline" size={25} color={colors.textFaint} /></View>}
+                <Text numberOfLines={2} style={styles.historicalName}>{person.name}</Text>
+              </Pressable>)}
+            </ScrollView>
+          ) : <Pressable style={styles.historicalEntry} onPress={() => navigation.navigate('HistoricalPeople', { title: 'الشخصيات الرائجة' })}>
             <Ionicons name="people-outline" size={20} color={colors.accent} />
-            <Text style={styles.historicalEntryText}>اكتشف شخصيات تاريخية مؤثرة</Text>
+            <Text style={styles.historicalEntryText}>{historicalError ? 'تعذر تحميل الشخصيات. اضغط للمحاولة مجدداً.' : 'اكتشف شخصيات تاريخية مؤثرة'}</Text>
             <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
-          </Pressable>
+          </Pressable>}
         </View>
 
         <SectionRow
@@ -156,6 +167,10 @@ const styles = StyleSheet.create({
   bookLoading: { flexDirection: 'row', gap: spacing.md, paddingHorizontal: spacing.lg },
   empty: { color: colors.textFaint, paddingHorizontal: spacing.lg, fontSize: fontSizes.sm },
   retry: { marginHorizontal: spacing.lg, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radius.md },
+  historicalCard: { gap: spacing.xs },
+  historicalImage: { width: '100%', aspectRatio: 0.78, borderRadius: radius.md, backgroundColor: colors.surfaceHigh },
+  historicalFallback: { alignItems: 'center', justifyContent: 'center' },
+  historicalName: { color: colors.text, fontSize: 11, lineHeight: 16, fontWeight: '800', textAlign: 'right' },
   historicalEntry: { marginHorizontal: spacing.lg, minHeight: 62, paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.sm },
   historicalEntryText: { flex: 1, color: colors.text, fontSize: fontSizes.sm, fontWeight: '700', textAlign: 'right' },
   bookError: { marginHorizontal: spacing.lg, paddingTop: spacing.xs },
