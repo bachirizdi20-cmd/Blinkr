@@ -99,6 +99,13 @@
       "when": 1797879198841,
       "tag": "0013_historical_people_social",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "5",
+      "when": 1797882000000,
+      "tag": "0014_historical_people_views",
+      "breakpoints": true
     }
   ]
 }
