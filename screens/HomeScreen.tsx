@@ -8,7 +8,6 @@ import {
   Pressable,
   Dimensions,
   TextInput,
-  Share,
 } from 'react-native';
 import CompleteImage from '../components/CompleteImage';
 import { LinearGradient } from 'expo-linear-gradient';
