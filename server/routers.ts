@@ -355,6 +355,7 @@ export const appRouter = router({
   }),
   historicalPeople: router({
     trending: publicProcedure.query(() => db.listTrendingHistoricalPeople()),
+    recordView: protectedProcedure.input(z.object({ personSlug: z.string().trim().min(1).max(120) })).mutation(({ ctx, input }) => db.recordHistoricalPersonView(ctx.user.id, input.personSlug)),
     isFavorite: protectedProcedure.input(z.object({ personSlug: z.string().trim().min(1).max(120) })).query(({ ctx, input }) => db.isHistoricalPersonFavorite(ctx.user.id, input.personSlug)),
     favorites: protectedProcedure.query(({ ctx }) => db.listHistoricalPersonFavorites(ctx.user.id)),
     toggleFavorite: protectedProcedure.input(z.object({ personSlug: z.string().trim().min(1).max(120), personName: z.string().trim().min(1).max(255), imageUrl: z.string().url().max(2000).nullable().optional() })).mutation(({ ctx, input }) => db.toggleHistoricalPersonFavorite({ userId: ctx.user.id, ...input })),
