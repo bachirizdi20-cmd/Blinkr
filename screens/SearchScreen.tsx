@@ -21,12 +21,13 @@ import { openCatalogItem } from '../lib/catalog-navigation';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
 import { trpc } from '../lib/trpc';
 import { useAuth } from '../hooks/use-auth';
+import { HistoricalPerson, searchHistoricalPeople } from '../lib/historical-people';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 type SearchRoute = RouteProp<ContentStackParamList, 'Search'>;
-type Tab = 'all' | 'people' | 'movies' | 'tv' | 'books' | 'comics' | 'reviews';
+type Tab = 'all' | 'people' | 'historical' | 'movies' | 'tv' | 'books' | 'comics' | 'reviews';
 const tabs: { key: Tab; label: string }[] = [
-  { key: 'all', label: 'الكل' }, { key: 'people', label: 'الأشخاص' }, { key: 'movies', label: 'الأفلام' },
+  { key: 'all', label: 'الكل' }, { key: 'people', label: 'الأشخاص' }, { key: 'historical', label: 'شخصيات تاريخية' }, { key: 'movies', label: 'الأفلام' },
   { key: 'tv', label: 'المسلسلات' }, { key: 'books', label: 'الكتب' }, { key: 'comics', label: 'الكوميك' }, { key: 'reviews', label: 'المراجعات' },
 ];
 
@@ -39,6 +40,9 @@ export default function SearchScreen() {
   const { user: authUser } = useAuth();
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<Tab>(booksTrending ? 'books' : comicsTrending ? 'comics' : mediaOnly ? 'movies' : 'all');
+  const [historicalResults, setHistoricalResults] = useState<HistoricalPerson[]>([]);
+  const [historicalLoading, setHistoricalLoading] = useState(false);
+  const [historicalError, setHistoricalError] = useState('');
   const [mediaResults, setMediaResults] = useState<NormalizedItem[]>([]);
   const [mediaLoading, setMediaLoading] = useState(false);
   const [mediaError, setMediaError] = useState<string | null>(null);
@@ -140,30 +144,42 @@ export default function SearchScreen() {
     if (tab === 'tv') return item.mediaType === 'tv';
     return false;
   });
+  useEffect(() => {
+    let active = true;
+    if (!shouldSearch || (tab !== 'all' && tab !== 'historical')) { setHistoricalResults([]); setHistoricalLoading(false); return () => { active = false; }; }
+    setHistoricalLoading(true); setHistoricalError('');
+    searchHistoricalPeople(debouncedQuery, 1, tab === 'all' ? 6 : 25)
+      .then((rows) => { if (active) setHistoricalResults(rows); })
+      .catch((e) => { if (active) setHistoricalError(e instanceof Error ? e.message : 'تعذر البحث عن الشخصيات.'); })
+      .finally(() => { if (active) setHistoricalLoading(false); });
+    return () => { active = false; };
+  }, [debouncedQuery, shouldSearch, tab]);
+
   const people = peopleQuery.data ?? [];
   const reviews = reviewsQuery.data ?? [];
   const books = booksTrending ? ((trendingBooksQuery.data ?? []) as BookSummary[]).filter((book) => Boolean(book.coverUrl)) : bookResults.filter((book) => Boolean(book.coverUrl));
   const comics = comicsTrending ? ((trendingComicsQuery.data ?? []) as ComicSummary[]).filter((comic) => Boolean(comic.coverUrl)) : comicResults;
-  const isLoading = booksTrending ? trendingBooksQuery.isLoading : comicsTrending ? trendingComicsQuery.isLoading : tab === 'all'
+  const isLoading = tab === 'historical' ? historicalLoading : booksTrending ? trendingBooksQuery.isLoading : comicsTrending ? trendingComicsQuery.isLoading : tab === 'all'
     ? mediaLoading || (booksQuery.isLoading && books.length === 0) || comicsQuery.isLoading || (Boolean(authUser) && (peopleQuery.isLoading || reviewsQuery.isLoading))
     : tab === 'people' ? peopleQuery.isLoading
       : tab === 'reviews' ? reviewsQuery.isLoading
         : tab === 'books' ? booksQuery.isLoading && books.length === 0
           : tab === 'comics' ? comicsQuery.isLoading
           : mediaLoading;
-  const hasError = booksTrending ? trendingBooksQuery.error : comicsTrending ? trendingComicsQuery.error : tab === 'people' ? peopleQuery.error
+  const hasError = tab === 'historical' ? historicalError : booksTrending ? trendingBooksQuery.error : comicsTrending ? trendingComicsQuery.error : tab === 'people' ? peopleQuery.error
     : tab === 'reviews' ? reviewsQuery.error
       : tab === 'books' ? booksQuery.error
         : tab === 'comics' ? comicsQuery.error
         : tab === 'movies' || tab === 'tv' ? mediaError
           : null;
   const allHasError = Boolean(mediaError || booksQuery.error || trendingBooksQuery.error || trendingComicsQuery.error || comicsQuery.error || (authUser && (peopleQuery.error || reviewsQuery.error)));
-  const hasAnySearchResults = media.length > 0 || people.length > 0 || reviews.length > 0 || books.length > 0 || comics.length > 0;
+  const hasAnySearchResults = historicalResults.length > 0 || media.length > 0 || people.length > 0 || reviews.length > 0 || books.length > 0 || comics.length > 0;
   const fatalSearchError = tab === 'all' ? allHasError && !hasAnySearchResults : Boolean(hasError) && (tab !== 'books' || books.length === 0) && (tab !== 'comics' || comics.length === 0);
   const retrySearch = () => {
     if (booksTrending) { void trendingBooksQuery.refetch(); return; }
     if (comicsTrending) { void trendingComicsQuery.refetch(); return; }
     if (tab === 'people') { void peopleQuery.refetch(); return; }
+    if (tab === 'historical') return;
     if (tab === 'reviews') { void reviewsQuery.refetch(); return; }
     if (tab === 'books') { void booksQuery.refetch(); return; }
     if (tab === 'comics') { void comicsQuery.refetch(); return; }
@@ -174,8 +190,9 @@ export default function SearchScreen() {
     setMediaRetry((attempt) => attempt + 1);
   };
   const showNoResults = shouldSearch && !isLoading && !fatalSearchError && !(tab === 'all' && allHasError) && (tab === 'all'
-    ? people.length === 0 && media.length === 0 && books.length === 0 && comics.length === 0 && reviews.length === 0
+    ? people.length === 0 && historicalResults.length === 0 && media.length === 0 && books.length === 0 && comics.length === 0 && reviews.length === 0
     : tab === 'people' ? people.length === 0
+      : tab === 'historical' ? historicalResults.length === 0
       : tab === 'reviews' ? reviews.length === 0
         : tab === 'books' ? books.length === 0
           : tab === 'comics' ? comics.length === 0
@@ -189,10 +206,11 @@ export default function SearchScreen() {
       {(booksTrending || comicsTrending || mediaOnly) ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
         {visibleTabs.map((item) => <Pressable key={item.key} onPress={() => setTab(item.key)} style={[styles.tab, tab === item.key && styles.tabActive]}><Text style={[styles.tabText, tab === item.key && styles.tabTextActive]}>{item.label}</Text></Pressable>)}
       </ScrollView> : null}
-      {!shouldSearch && !booksTrending && !comicsTrending ? (mediaOnly ? <EmptyState icon="search-outline" title="ابحث عن فيلم أو مسلسل" message="اكتب اسم الفيلم أو المسلسل الذي تريد إضافته إلى مفضلاتك." /> : null) : isLoading ? <PosterGridSkeleton count={12} columns={3} /> : fatalSearchError ? <ApiErrorState message="تعذر إكمال تحميل الكتب الآن. تحقق من الاتصال ثم أعد المحاولة." onRetry={retrySearch} /> : (
+      {!shouldSearch && !booksTrending && !comicsTrending ? (mediaOnly ? <EmptyState icon="search-outline" title="ابحث عن عنوان أو شخصية" message="اكتب اسم الفيلم أو المسلسل الذي تريد إضافته إلى مفضلاتك." /> : null) : isLoading ? <PosterGridSkeleton count={12} columns={3} /> : fatalSearchError ? <ApiErrorState message="تعذر إكمال تحميل الكتب الآن. تحقق من الاتصال ثم أعد المحاولة." onRetry={retrySearch} /> : (
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           {tab === 'all' && allHasError ? <View style={styles.partialError}><Text style={styles.partialErrorText}>تعذر تحميل بعض النتائج. يمكنك مراجعة النتائج المتاحة أو إعادة المحاولة.</Text><Pressable onPress={retrySearch} accessibilityRole="button"><Text style={styles.partialRetry}>إعادة المحاولة</Text></Pressable></View> : null}
           {(tab === 'all' || tab === 'people') && people.length > 0 ? <Section title="الأشخاص" action={() => setTab('people')}><View>{people.slice(0, tab === 'people' ? 50 : 5).map((person: any) => <Pressable key={person.id} style={styles.personRow} onPress={() => navigation.navigate('UserProfile', { userId: String(person.id) })}><UserAvatar name={person.name || person.username} color={colors.accent} size={42} /><View style={styles.resultCopy}><Text style={styles.resultTitle}>{person.name || person.username}</Text><Text style={styles.resultMeta}>@{person.username}</Text>{person.bio ? <Text style={styles.resultSub} numberOfLines={1}>{person.bio}</Text> : null}</View><Ionicons name="chevron-forward" size={18} color={colors.textFaint} /></Pressable>)}</View></Section> : null}
+          {(tab === 'all' || tab === 'historical') && historicalResults.length > 0 ? <Section title="الشخصيات التاريخية" action={() => navigation.navigate('HistoricalPeople', { title: 'نتائج الشخصيات', query: debouncedQuery })}><View>{historicalResults.map((person) => <Pressable key={person.slug} style={styles.personRow} onPress={() => navigation.navigate('HistoricalPerson', { slug: person.slug })}><UserAvatar name={person.name} color={colors.accent} size={42} /><View style={styles.resultCopy}><Text style={styles.resultTitle}>{person.name}</Text><Text style={styles.resultMeta}>{person.occupation ?? person.summary ?? ''}</Text></View><Ionicons name="chevron-forward" size={18} color={colors.textFaint} /></Pressable>)}</View></Section> : null}
           {(tab === 'all' || tab === 'movies' || tab === 'tv') && media.length > 0 ? <Section title={tab === 'all' ? 'الأفلام والمسلسلات' : tab === 'movies' ? 'الأفلام' : 'المسلسلات'} action={() => setTab(tab === 'tv' ? 'tv' : 'movies')}><View style={styles.mediaGrid}>{media.slice(0, tab === 'all' ? 6 : 30).map((item) => <PosterCard key={`${item.mediaType}-${item.id}`} item={item} width={108} onPress={() => navigation.navigate('Detail', { mediaType: item.mediaType, id: item.id })} />)}</View></Section> : null}
           {(tab === 'all' || tab === 'books') && books.length > 0 ? <Section title={booksTrending ? 'الكتب الرائجة عالميًا' : 'الكتب'} action={() => setTab('books')}><View style={styles.mediaGrid}>{(tab === 'all' ? books.slice(0, 6) : books).map((book) => <BookCard key={book.workId} book={book} width={108} onPress={() => navigation.navigate('BookDetail', { workId: book.workId, book })} />)}</View></Section> : null}
           {(tab === 'all' || tab === 'comics') && comics.length > 0 ? <Section title={comicsTrending ? 'الكوميك الرائجة' : 'الكوميك'} action={() => setTab('comics')}><View style={styles.mediaGrid}>{comics.slice(0, tab === 'all' ? 6 : 20).map((comic) => <ComicCard key={comic.id} comic={comic} width={108} onPress={() => navigation.navigate('ComicDetail', { id: comic.id, comic })} />)}</View></Section> : null}
