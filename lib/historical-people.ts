@@ -1,0 +1,69 @@
+export type HistoricalPerson = {
+  id?: string | number;
+  slug: string;
+  name: string;
+  summary?: string;
+  description?: string;
+  imageUrl?: string | null;
+  birthYear?: string | number | null;
+  deathYear?: string | number | null;
+  occupation?: string | null;
+  era?: string | null;
+  facts?: unknown[];
+  sections?: unknown[];
+  sources?: unknown[];
+  connections?: unknown[];
+  raw?: Record<string, unknown>;
+};
+
+const API = 'https://humansofhistory.com/api/v1';
+
+function firstString(...values: unknown[]): string | undefined {
+  return values.find((value) => typeof value === 'string' && value.trim()) as string | undefined;
+}
+
+function normalizePerson(value: any): HistoricalPerson | null {
+  if (!value || typeof value !== 'object') return null;
+  const slug = firstString(value.slug, value.id);
+  const name = firstString(value.name, value.title);
+  if (!slug || !name) return null;
+  return {
+    id: value.id,
+    slug,
+    name,
+    summary: firstString(value.summary, value.description, value.excerpt, value.bio),
+    description: firstString(value.description, value.summary, value.content),
+    imageUrl: firstString(value.image_url, value.imageUrl, value.image, value.portrait_url, value.portrait) ?? null,
+    birthYear: value.birth_year ?? value.birthYear ?? value.born ?? null,
+    deathYear: value.death_year ?? value.deathYear ?? value.died ?? null,
+    occupation: firstString(value.occupation, value.profession, value.category),
+    era: firstString(value.era),
+    facts: Array.isArray(value.facts) ? value.facts : [],
+    sections: Array.isArray(value.sections) ? value.sections : Array.isArray(value.article_sections) ? value.article_sections : [],
+    sources: Array.isArray(value.sources) ? value.sources : [],
+    connections: Array.isArray(value.connections) ? value.connections : [],
+    raw: value,
+  };
+}
+
+async function request(path: string) {
+  const response = await fetch(`${API}${path}`, { headers: { Accept: 'application/json' } });
+  if (!response.ok) throw new Error(response.status === 429 ? 'تم بلوغ حد الطلبات مؤقتاً. حاول بعد قليل.' : 'تعذر الاتصال بمصدر الشخصيات.');
+  return response.json();
+}
+
+export async function searchHistoricalPeople(query = '', page = 1, limit = 20): Promise<HistoricalPerson[]> {
+  const params = new URLSearchParams({ page: String(page), limit: String(Math.min(limit, 25)) });
+  if (query.trim()) params.set('q', query.trim());
+  const payload = await request(`/people?${params.toString()}`);
+  const rows = Array.isArray(payload) ? payload : payload.people ?? payload.results ?? payload.data?.people ?? payload.data?.results ?? payload.data ?? [];
+  return Array.isArray(rows) ? rows.map(normalizePerson).filter(Boolean) as HistoricalPerson[] : [];
+}
+
+export async function getHistoricalPerson(slug: string): Promise<HistoricalPerson> {
+  const payload = await request(`/person/${encodeURIComponent(slug)}`);
+  const value = payload.person ?? payload.data?.person ?? payload.data ?? payload;
+  const person = normalizePerson(value);
+  if (!person) throw new Error('بيانات هذه الشخصية غير مكتملة من المصدر.');
+  return person;
+}
