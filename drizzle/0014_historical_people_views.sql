@@ -2,6 +2,7 @@ CREATE TABLE `historical_people_views` (
   `id` int NOT NULL AUTO_INCREMENT,
   `userId` int NOT NULL,
   `personSlug` varchar(120) NOT NULL,
+  `personName` varchar(255) NOT NULL,
   `viewDate` varchar(10) NOT NULL,
   `createdAt` timestamp NOT NULL DEFAULT (now()),
   CONSTRAINT `historical_people_views_id` PRIMARY KEY(`id`)
