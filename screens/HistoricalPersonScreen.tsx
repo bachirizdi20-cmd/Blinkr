@@ -21,7 +21,12 @@ export default function HistoricalPersonScreen() {
   const favoriteQuery = trpc.historicalPeople.isFavorite.useQuery({ personSlug: route.params.slug }, { enabled: Boolean(user?.id) });
   const opinionsQuery = trpc.historicalPeople.opinions.useQuery({ personSlug: route.params.slug });
   const favoriteMutation = trpc.historicalPeople.toggleFavorite.useMutation({ onSuccess: () => { void favoriteQuery.refetch(); } });
+  const recordViewMutation = trpc.historicalPeople.recordView.useMutation();
   const favorite = favoriteQuery.data ?? false;
+
+  useEffect(() => {
+    if (user?.id) recordViewMutation.mutate({ personSlug: route.params.slug });
+  }, [route.params.slug, user?.id]);
 
   useEffect(() => {
     let active = true;
