@@ -43,6 +43,7 @@ export default function SearchScreen() {
   const [historicalResults, setHistoricalResults] = useState<HistoricalPerson[]>([]);
   const [historicalLoading, setHistoricalLoading] = useState(false);
   const [historicalError, setHistoricalError] = useState('');
+  const [historicalRetry, setHistoricalRetry] = useState(0);
   const [mediaResults, setMediaResults] = useState<NormalizedItem[]>([]);
   const [mediaLoading, setMediaLoading] = useState(false);
   const [mediaError, setMediaError] = useState<string | null>(null);
@@ -123,7 +124,7 @@ export default function SearchScreen() {
 
   useEffect(() => {
     let active = true;
-    if (!shouldSearch || tab === 'people' || tab === 'reviews' || tab === 'books') {
+    if (!shouldSearch || tab === 'people' || tab === 'reviews' || tab === 'books' || tab === 'historical') {
       setMediaResults([]);
       setMediaLoading(false);
       return () => { active = false; };
@@ -153,7 +154,7 @@ export default function SearchScreen() {
       .catch((e) => { if (active) setHistoricalError(e instanceof Error ? e.message : 'تعذر البحث عن الشخصيات.'); })
       .finally(() => { if (active) setHistoricalLoading(false); });
     return () => { active = false; };
-  }, [debouncedQuery, shouldSearch, tab]);
+  }, [debouncedQuery, shouldSearch, tab, historicalRetry]);
 
   const people = peopleQuery.data ?? [];
   const reviews = reviewsQuery.data ?? [];
@@ -179,7 +180,7 @@ export default function SearchScreen() {
     if (booksTrending) { void trendingBooksQuery.refetch(); return; }
     if (comicsTrending) { void trendingComicsQuery.refetch(); return; }
     if (tab === 'people') { void peopleQuery.refetch(); return; }
-    if (tab === 'historical') return;
+    if (tab === 'historical') { setHistoricalRetry((n) => n + 1); return; }
     if (tab === 'reviews') { void reviewsQuery.refetch(); return; }
     if (tab === 'books') { void booksQuery.refetch(); return; }
     if (tab === 'comics') { void comicsQuery.refetch(); return; }
@@ -203,10 +204,10 @@ export default function SearchScreen() {
       {(!booksTrending && !comicsTrending && !mediaOnly) ? null : <Text style={styles.header}>{booksTrending ? 'الكتب الرائجة عالميًا' : comicsTrending ? 'الكوميك الرائجة' : 'الأفلام والمسلسلات'}</Text>}
       {!booksTrending && !comicsTrending ? <View style={[styles.searchBar, !mediaOnly && styles.cleanSearchBar]}>{mediaOnly ? <Ionicons name="search" size={19} color={colors.textFaint} /> : null}<TextInput style={styles.input} placeholder={mediaOnly ? 'ابحث عن فيلم أو مسلسل…' : 'بحث'} placeholderTextColor={colors.textFaint} value={query} onChangeText={updateQuery} onFocus={() => setSearchFocused(true)} onSubmitEditing={() => { commitSearch(query); setTab(mediaOnly ? 'movies' : 'all'); }} returnKeyType="search" autoCorrect={false} selectionColor={colors.accent} cursorColor={colors.accent} />{query ? <Pressable onPress={() => updateQuery('')} hitSlop={8}><Ionicons name="close-circle" size={18} color={colors.textFaint} /></Pressable> : null}</View> : null}
       {mediaOnly && searchFocused && !trimmed && recentSearches.length > 0 ? <View style={styles.recentPanel}><View style={styles.recentHeader}><Text style={styles.recentTitle}>عمليات البحث الأخيرة</Text><Pressable onPress={clearRecentSearches}><Text style={styles.clearRecent}>مسح الكل</Text></Pressable></View>{recentSearches.map((item) => <View key={item} style={styles.recentRow}><Pressable style={styles.recentSelect} onPress={() => { updateQuery(item); setTab('movies'); commitSearch(item); }}><Ionicons name="time-outline" size={16} color={colors.textFaint} /><Text style={styles.recentText} numberOfLines={1}>{item}</Text></Pressable><Pressable onPress={() => removeRecentSearch(item)} hitSlop={8} accessibilityLabel={`حذف ${item} من عمليات البحث الأخيرة`}><Ionicons name="close" size={16} color={colors.textFaint} /></Pressable></View>)}</View> : null}
-      {(booksTrending || comicsTrending || mediaOnly) ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
+      {(booksTrending || comicsTrending || mediaOnly || !mediaOnly) ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
         {visibleTabs.map((item) => <Pressable key={item.key} onPress={() => setTab(item.key)} style={[styles.tab, tab === item.key && styles.tabActive]}><Text style={[styles.tabText, tab === item.key && styles.tabTextActive]}>{item.label}</Text></Pressable>)}
       </ScrollView> : null}
-      {!shouldSearch && !booksTrending && !comicsTrending ? (mediaOnly ? <EmptyState icon="search-outline" title="ابحث عن عنوان أو شخصية" message="اكتب اسم الفيلم أو المسلسل الذي تريد إضافته إلى مفضلاتك." /> : null) : isLoading ? <PosterGridSkeleton count={12} columns={3} /> : fatalSearchError ? <ApiErrorState message="تعذر إكمال تحميل الكتب الآن. تحقق من الاتصال ثم أعد المحاولة." onRetry={retrySearch} /> : (
+      {!shouldSearch && !booksTrending && !comicsTrending ? (mediaOnly ? <EmptyState icon="search-outline" title="ابحث عن عنوان أو شخصية" message="اكتب اسم فيلم أو مسلسل أو شخصية تاريخية للبحث عنها." /> : null) : isLoading ? <PosterGridSkeleton count={12} columns={3} /> : fatalSearchError ? <ApiErrorState message="تعذر إكمال تحميل الكتب الآن. تحقق من الاتصال ثم أعد المحاولة." onRetry={retrySearch} /> : (
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           {tab === 'all' && allHasError ? <View style={styles.partialError}><Text style={styles.partialErrorText}>تعذر تحميل بعض النتائج. يمكنك مراجعة النتائج المتاحة أو إعادة المحاولة.</Text><Pressable onPress={retrySearch} accessibilityRole="button"><Text style={styles.partialRetry}>إعادة المحاولة</Text></Pressable></View> : null}
           {(tab === 'all' || tab === 'people') && people.length > 0 ? <Section title="الأشخاص" action={() => setTab('people')}><View>{people.slice(0, tab === 'people' ? 50 : 5).map((person: any) => <Pressable key={person.id} style={styles.personRow} onPress={() => navigation.navigate('UserProfile', { userId: String(person.id) })}><UserAvatar name={person.name || person.username} color={colors.accent} size={42} /><View style={styles.resultCopy}><Text style={styles.resultTitle}>{person.name || person.username}</Text><Text style={styles.resultMeta}>@{person.username}</Text>{person.bio ? <Text style={styles.resultSub} numberOfLines={1}>{person.bio}</Text> : null}</View><Ionicons name="chevron-forward" size={18} color={colors.textFaint} /></Pressable>)}</View></Section> : null}
