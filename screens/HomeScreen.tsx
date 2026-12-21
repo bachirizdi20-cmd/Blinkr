@@ -294,7 +294,7 @@ function FeedReviewCard({
           <Ionicons name="bookmark-outline" size={21} color={colors.textDim} />
         </View>
         <Pressable style={styles.socialActionIcon} onPress={() => Alert.alert('إعادة النشر', 'إعادة نشر المراجعات غير متاحة حالياً.')} accessibilityRole="button" accessibilityLabel="إعادة النشر">
-          <Ionicons name="repeat" size={22} color={colors.textDim} />
+          <Ionicons name="swap-horizontal" size={20} color={colors.accent} />
         </Pressable>
         <Pressable style={styles.socialActionIcon} onPress={() => setCommentOpen((current) => !current)} accessibilityRole="button" accessibilityLabel="التعليقات">
           <Ionicons name="chatbubble-outline" size={21} color={colors.textDim} />
@@ -480,24 +480,24 @@ const styles = StyleSheet.create({
   socialEmpty: { alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg },
   socialEmptyTitle: { color: colors.text, fontSize: fontSizes.sm, fontWeight: '800', marginTop: spacing.sm },
   socialEmptyText: { color: colors.textDim, fontSize: fontSizes.xs, textAlign: 'center', marginTop: 4 },
-  socialCard: { width: '100%', backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 0, padding: spacing.lg, marginBottom: 0 },
+  socialCard: { width: '100%', backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 0, padding: spacing.md, marginBottom: 0 },
   socialCardHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   socialAvatar: { width: 38, height: 38, borderRadius: 19, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   socialAvatarText: { color: colors.bg, fontSize: fontSizes.md, fontWeight: '800' },
   socialAuthorBlock: { flex: 1 },
   socialAuthor: { color: colors.text, fontSize: fontSizes.sm, fontWeight: '800' },
   socialHandle: { color: colors.textFaint, fontSize: 11, marginTop: 2 },
-  socialMediaRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.lg },
-  socialPoster: { width: 58, height: 86, borderRadius: radius.md, backgroundColor: colors.surfaceHigh },
+  socialMediaRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.md },
+  socialPoster: { width: 54, height: 80, borderRadius: radius.md, backgroundColor: colors.surfaceHigh },
   socialPosterFallback: { alignItems: 'center', justifyContent: 'center' },
   socialMediaInfo: { flex: 1 },
   socialMediaTitle: { color: colors.text, fontSize: fontSizes.md, fontWeight: '800' },
   socialMediaHint: { color: colors.accent, fontSize: 11, marginTop: 4, fontWeight: '700' },
-  socialReviewText: { color: colors.textDim, fontSize: fontSizes.md, lineHeight: 23, marginTop: spacing.lg, textAlign: 'right' },
-  socialReadMore: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, paddingTop: spacing.xs },
+  socialReviewText: { color: colors.textDim, fontSize: fontSizes.md, lineHeight: 21, marginTop: spacing.md, textAlign: 'right' },
+  socialReadMore: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 3, paddingTop: 2 },
   socialReadMoreText: { color: colors.textDim, fontSize: fontSizes.xs, fontWeight: '700' },
-  socialActions: { width: '88%', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'transparent', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, borderRadius: 0, marginTop: spacing.lg, paddingHorizontal: 0, paddingTop: spacing.sm, paddingBottom: 0, minHeight: 48 },
-  socialActionIcon: { width: 44, height: 44, flexGrow: 0, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
+  socialActions: { width: '82%', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'transparent', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, borderRadius: 0, marginTop: spacing.md, paddingHorizontal: 0, paddingTop: 2, paddingBottom: 0, minHeight: 40 },
+  socialActionIcon: { width: 40, height: 38, flexGrow: 0, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
   commentRow: { flexDirection: 'row', gap: 5, marginTop: spacing.xs, backgroundColor: colors.surfaceHigh, borderRadius: radius.sm, padding: spacing.sm },
   commentAuthor: { color: colors.text, fontSize: 11, fontWeight: '800' },
   commentBody: { color: colors.textDim, flex: 1, fontSize: 11, lineHeight: 16 },
