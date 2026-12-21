@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { and, avg, count, eq, desc, isNull, gt, or, not, inArray, like } from "drizzle-orm";
+import { and, avg, count, eq, desc, isNull, gt, or, not, inArray, like, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertMediaStatus, InsertReview, InsertUser, InsertUserData, MediaStatus, Review, authTokens, avatarBlobs, blocks, follows, followRequests, notifications, reports, reviewComments, reviewLikes, mediaStatuses, reviews, UserData, userData, users, conversations, chatMessages, InsertChatMessage, historicalPeopleFavorites, historicalOpinions } from "../drizzle/schema";
+import { InsertMediaStatus, InsertReview, InsertUser, InsertUserData, MediaStatus, Review, authTokens, avatarBlobs, blocks, follows, followRequests, notifications, reports, reviewComments, reviewLikes, mediaStatuses, reviews, UserData, userData, users, conversations, chatMessages, InsertChatMessage, historicalPeopleFavorites, historicalOpinions, historicalPeopleViews } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 import { randomBytes, createHash } from "node:crypto";
 import { storageDelete, storageKeyFromUrl } from "./storage";
@@ -1075,16 +1075,28 @@ export async function listHistoricalOpinions(personSlug: string) {
     .orderBy(desc(historicalOpinions.createdAt)).limit(50);
 }
 
+export async function recordHistoricalPersonView(userId: number, personSlug: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const viewDate = new Date().toISOString().slice(0, 10);
+  await db.insert(historicalPeopleViews).values({ userId, personSlug, viewDate })
+    .onDuplicateKeyUpdate({ set: { personSlug: sql`personSlug` } });
+  return { recorded: true } as const;
+}
+
 export async function listTrendingHistoricalPeople() {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-  const [favorites, opinions] = await Promise.all([
+  const [favorites, opinions, views] = await Promise.all([
     db.select({ personSlug: historicalPeopleFavorites.personSlug, personName: historicalPeopleFavorites.personName, imageUrl: historicalPeopleFavorites.imageUrl })
       .from(historicalPeopleFavorites).where(gt(historicalPeopleFavorites.createdAt, since)).limit(5000),
     db.select({ personSlug: historicalOpinions.personSlug, personName: historicalOpinions.personName, total: count() })
       .from(historicalOpinions).where(gt(historicalOpinions.createdAt, since))
       .groupBy(historicalOpinions.personSlug, historicalOpinions.personName),
+    db.select({ personSlug: historicalPeopleViews.personSlug, total: count() })
+      .from(historicalPeopleViews).where(gt(historicalPeopleViews.createdAt, since))
+      .groupBy(historicalPeopleViews.personSlug),
   ]);
   const scores = new Map<string, { personSlug: string; personName: string; imageUrl: string | null; score: number }>();
   for (const row of favorites) {
@@ -1096,6 +1108,11 @@ export async function listTrendingHistoricalPeople() {
   for (const row of opinions) {
     const current = scores.get(row.personSlug) ?? { personSlug: row.personSlug, personName: row.personName, imageUrl: null, score: 0 };
     current.score += Number(row.total) * 2;
+    scores.set(row.personSlug, current);
+  }
+  for (const row of views) {
+    const current = scores.get(row.personSlug) ?? { personSlug: row.personSlug, personName: row.personSlug, imageUrl: null, score: 0 };
+    current.score += Number(row.total);
     scores.set(row.personSlug, current);
   }
   return [...scores.values()].sort((a, b) => b.score - a.score).slice(0, 12);
