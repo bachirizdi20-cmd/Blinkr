@@ -13,6 +13,8 @@ export type HistoricalPerson = {
   sections?: unknown[];
   sources?: unknown[];
   connections?: unknown[];
+  infobox?: Record<string, unknown> | null;
+  sectionHeadings?: string[];
   raw?: Record<string, unknown>;
 };
 
@@ -33,15 +35,17 @@ function normalizePerson(value: any): HistoricalPerson | null {
     name,
     summary: firstString(value.summary, value.description, value.excerpt, value.bio),
     description: firstString(value.description, value.summary, value.content),
-    imageUrl: firstString(value.image_url, value.imageUrl, value.image, value.portrait_url, value.portrait) ?? null,
+    imageUrl: firstString(value.image_url, value.imageUrl, value.image, value.portrait_url, value.portraitUrl, value.portrait) ?? null,
     birthYear: value.birth_year ?? value.birthYear ?? value.born ?? null,
     deathYear: value.death_year ?? value.deathYear ?? value.died ?? null,
     occupation: firstString(value.occupation, value.profession, value.category),
     era: firstString(value.era),
     facts: Array.isArray(value.facts) ? value.facts : [],
     sections: Array.isArray(value.sections) ? value.sections : Array.isArray(value.article_sections) ? value.article_sections : [],
-    sources: Array.isArray(value.sources) ? value.sources : [],
+    sources: Array.isArray(value.sources) ? value.sources : Array.isArray(value.source_list) ? value.source_list : [],
     connections: Array.isArray(value.connections) ? value.connections : [],
+    infobox: value.infobox && typeof value.infobox === 'object' ? value.infobox : null,
+    sectionHeadings: Array.isArray(value.section_headings) ? value.section_headings : Array.isArray(value.sectionHeadings) ? value.sectionHeadings : [],
     raw: value,
   };
 }
