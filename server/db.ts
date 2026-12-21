@@ -1080,15 +1080,19 @@ export async function listTrendingHistoricalPeople() {
   if (!db) throw new Error("Database not available");
   const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
   const [favorites, opinions] = await Promise.all([
-    db.select({ personSlug: historicalPeopleFavorites.personSlug, personName: historicalPeopleFavorites.personName, imageUrl: historicalPeopleFavorites.imageUrl, total: count() })
-      .from(historicalPeopleFavorites).where(gt(historicalPeopleFavorites.createdAt, since))
-      .groupBy(historicalPeopleFavorites.personSlug, historicalPeopleFavorites.personName, historicalPeopleFavorites.imageUrl),
+    db.select({ personSlug: historicalPeopleFavorites.personSlug, personName: historicalPeopleFavorites.personName, imageUrl: historicalPeopleFavorites.imageUrl })
+      .from(historicalPeopleFavorites).where(gt(historicalPeopleFavorites.createdAt, since)).limit(5000),
     db.select({ personSlug: historicalOpinions.personSlug, personName: historicalOpinions.personName, total: count() })
       .from(historicalOpinions).where(gt(historicalOpinions.createdAt, since))
       .groupBy(historicalOpinions.personSlug, historicalOpinions.personName),
   ]);
   const scores = new Map<string, { personSlug: string; personName: string; imageUrl: string | null; score: number }>();
-  for (const row of favorites) scores.set(row.personSlug, { personSlug: row.personSlug, personName: row.personName, imageUrl: row.imageUrl, score: Number(row.total) });
+  for (const row of favorites) {
+    const current = scores.get(row.personSlug) ?? { personSlug: row.personSlug, personName: row.personName, imageUrl: row.imageUrl, score: 0 };
+    current.score += 1;
+    if (!current.imageUrl && row.imageUrl) current.imageUrl = row.imageUrl;
+    scores.set(row.personSlug, current);
+  }
   for (const row of opinions) {
     const current = scores.get(row.personSlug) ?? { personSlug: row.personSlug, personName: row.personName, imageUrl: null, score: 0 };
     current.score += Number(row.total) * 2;
