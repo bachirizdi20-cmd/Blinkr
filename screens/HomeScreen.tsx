@@ -30,6 +30,7 @@ import { useAuth } from '../hooks/use-auth';
 import { trpc } from '../lib/trpc';
 import { colors, fontSizes, spacing, radius } from '../lib/theme';
 import { resolveMediaUrl } from '../lib/media-url';
+import { useLibrary } from '../context/LibraryContext';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
@@ -224,7 +225,14 @@ function FeedReviewCard({
   onChanged: () => void;
 }) {
   const navigation = useNavigation<Nav>();
+  const lib = useLibrary();
+  const { user } = useAuth();
   const { review, username, displayName, avatarUrl, likeCount, commentCount, likedByMe, listAddCount } = row;
+  const mediaRef = { mediaType: review.mediaType, mediaId: review.mediaId, title: review.title, posterPath: review.posterPath };
+  const statusQuery = trpc.library.getStatus.useQuery({ mediaType: review.mediaType, mediaId: review.mediaId }, { enabled: !!user, retry: false });
+  const setStatusMutation = trpc.library.setStatus.useMutation({ onSuccess: onChanged });
+  const removeStatusMutation = trpc.library.removeStatus.useMutation({ onSuccess: onChanged });
+  const savedByMe = lib.isInWatchlist(review.mediaType, review.mediaId) || statusQuery.data?.status === 'watchlist';
   const [commentOpen, setCommentOpen] = useState(false);
   const [commentText, setCommentText] = useState('');
   const [reviewExpanded, setReviewExpanded] = useState(false);
@@ -238,6 +246,13 @@ function FeedReviewCard({
   const submitComment = () => {
     if (!commentText.trim()) return;
     addCommentMutation.mutate({ reviewId: review.id, text: commentText.trim() });
+  };
+
+  const toggleSavedWork = () => {
+    lib.toggleWatchlist(mediaRef);
+    if (!user) return;
+    if (savedByMe) removeStatusMutation.mutate({ mediaType: review.mediaType, mediaId: review.mediaId });
+    else setStatusMutation.mutate({ mediaType: review.mediaType, mediaId: review.mediaId, title: review.title, posterPath: review.posterPath, status: 'watchlist' });
   };
 
   const poster = catalogPosterUrl(review.mediaType, review.posterPath, 'w342');
@@ -287,20 +302,16 @@ function FeedReviewCard({
         </>
       )}
       <View style={styles.socialActions}>
-        <Pressable style={styles.socialActionIcon} onPress={() => Share.share({ message: review.review ? `${review.title}\n\n${review.review}` : review.title })} accessibilityRole="button" accessibilityLabel="مشاركة">
-          <Ionicons name="paper-plane-outline" size={24} color={colors.textDim} />
-        </Pressable>
-        <View style={styles.socialActionIcon} accessibilityLabel={`أضيف إلى قوائم ${listAddCount} مستخدمين`}>
-          <Ionicons name="bookmark-outline" size={21} color={colors.textDim} />
-        </View>
-        <Pressable style={styles.socialActionIcon} onPress={() => Alert.alert('إعادة النشر', 'إعادة نشر المراجعات غير متاحة حالياً.')} accessibilityRole="button" accessibilityLabel="إعادة النشر">
-          <Ionicons name="swap-horizontal" size={20} color={colors.accent} />
-        </Pressable>
-        <Pressable style={styles.socialActionIcon} onPress={() => setCommentOpen((current) => !current)} accessibilityRole="button" accessibilityLabel="التعليقات">
-          <Ionicons name="chatbubble-outline" size={21} color={colors.textDim} />
-        </Pressable>
         <Pressable style={styles.socialActionIcon} onPress={() => toggleLikeMutation.mutate({ reviewId: review.id })} accessibilityRole="button" accessibilityLabel={likedByMe ? 'إلغاء الإعجاب' : 'إعجاب'}>
-          <Ionicons name={likedByMe ? 'heart' : 'heart-outline'} size={22} color={likedByMe ? colors.accent : colors.textDim} />
+          <Ionicons name={likedByMe ? 'heart' : 'heart-outline'} size={21} color={likedByMe ? colors.accent : colors.textDim} />
+          {likeCount > 0 && <Text style={[styles.socialActionCount, likedByMe && styles.socialActionCountActive]}>{likeCount}</Text>}
+        </Pressable>
+        <Pressable style={styles.socialActionIcon} onPress={() => setCommentOpen((current) => !current)} accessibilityRole="button" accessibilityLabel={`التعليقات ${commentCount}`}>
+          <Ionicons name="chatbubble-outline" size={20} color={colors.textDim} />
+        </Pressable>
+        <Pressable style={styles.socialActionIcon} onPress={toggleSavedWork} accessibilityRole="button" accessibilityLabel={savedByMe ? 'إزالة العمل من المحفوظات' : 'حفظ العمل'}>
+          <Ionicons name={savedByMe ? 'bookmark' : 'bookmark-outline'} size={20} color={savedByMe ? colors.accent : colors.textDim} />
+          {listAddCount > 0 && <Text style={[styles.socialActionCount, savedByMe && styles.socialActionCountActive]}>{listAddCount}</Text>}
         </Pressable>
       </View>
       {commentOpen && (commentsQuery.data ?? []).slice(0, 2).map((item) => (
@@ -480,7 +491,7 @@ const styles = StyleSheet.create({
   socialEmpty: { alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg },
   socialEmptyTitle: { color: colors.text, fontSize: fontSizes.sm, fontWeight: '800', marginTop: spacing.sm },
   socialEmptyText: { color: colors.textDim, fontSize: fontSizes.xs, textAlign: 'center', marginTop: 4 },
-  socialCard: { width: '100%', backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 0, padding: spacing.md, marginBottom: 0 },
+  socialCard: { width: '100%', aspectRatio: 1, backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 0, padding: spacing.md, marginBottom: 0 },
   socialCardHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   socialAvatar: { width: 38, height: 38, borderRadius: 19, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   socialAvatarText: { color: colors.bg, fontSize: fontSizes.md, fontWeight: '800' },
@@ -496,8 +507,10 @@ const styles = StyleSheet.create({
   socialReviewText: { color: colors.textDim, fontSize: fontSizes.md, lineHeight: 21, marginTop: spacing.md, textAlign: 'right' },
   socialReadMore: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 3, paddingTop: 2 },
   socialReadMoreText: { color: colors.textDim, fontSize: fontSizes.xs, fontWeight: '700' },
-  socialActions: { width: '82%', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'transparent', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, borderRadius: 0, marginTop: spacing.md, paddingHorizontal: 0, paddingTop: 2, paddingBottom: 0, minHeight: 40 },
-  socialActionIcon: { width: 40, height: 38, flexGrow: 0, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
+  socialActions: { width: '72%', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'transparent', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, borderRadius: 0, marginTop: spacing.sm, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, minHeight: 34 },
+  socialActionIcon: { minWidth: 42, height: 32, flexDirection: 'row', gap: 5, flexGrow: 0, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
+  socialActionCount: { color: colors.textDim, fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  socialActionCountActive: { color: colors.accent },
   commentRow: { flexDirection: 'row', gap: 5, marginTop: spacing.xs, backgroundColor: colors.surfaceHigh, borderRadius: radius.sm, padding: spacing.sm },
   commentAuthor: { color: colors.text, fontSize: 11, fontWeight: '800' },
   commentBody: { color: colors.textDim, flex: 1, fontSize: 11, lineHeight: 16 },
