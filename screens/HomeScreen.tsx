@@ -154,6 +154,7 @@ type FeedReviewRow = {
 type FeedStatusRow = {
   eventType: 'status';
   id: number;
+  userId: number;
   mediaType: ReviewMediaType;
   mediaId: number;
   mediaSource: string | null;
@@ -222,6 +223,7 @@ function FeedReviewCard({
   onOpenDetail: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void;
   onChanged: () => void;
 }) {
+  const navigation = useNavigation<Nav>();
   const { review, username, displayName, avatarUrl, likeCount, commentCount, likedByMe, listAddCount } = row;
   const [commentOpen, setCommentOpen] = useState(false);
   const [commentText, setCommentText] = useState('');
@@ -252,15 +254,19 @@ function FeedReviewCard({
       exiting={index >= 3 ? FadeOutUp.duration(180) : undefined}
     >
       <View style={styles.socialCardHeader}>
-        <View style={[styles.socialAvatar, { backgroundColor: colors.accent }]}>
-          {resolveMediaUrl(avatarUrl) ? (
-            <CompleteImage source={{ uri: resolveMediaUrl(avatarUrl) }} style={StyleSheet.absoluteFillObject} contentFit="cover" />
-          ) : (
-            <Text style={styles.socialAvatarText}>{(displayName ?? username ?? '?').slice(0, 1)}</Text>
-          )}
-        </View>
+        <Pressable onPress={() => navigation.navigate('UserProfile', { userId: String(review.userId) })} accessibilityRole="button" accessibilityLabel={`فتح الملف الشخصي لـ ${displayName ?? username ?? 'مستخدم'}`}>
+          <View style={[styles.socialAvatar, { backgroundColor: colors.accent }]}>
+            {resolveMediaUrl(avatarUrl) ? (
+              <CompleteImage source={{ uri: resolveMediaUrl(avatarUrl) }} style={StyleSheet.absoluteFillObject} contentFit="cover" />
+            ) : (
+              <Text style={styles.socialAvatarText}>{(displayName ?? username ?? '?').slice(0, 1)}</Text>
+            )}
+          </View>
+        </Pressable>
         <View style={styles.socialAuthorBlock}>
-          <Text style={styles.socialAuthor}>{displayName ?? username ?? 'مستخدم'}</Text>
+          <Pressable onPress={() => navigation.navigate('UserProfile', { userId: String(review.userId) })} accessibilityRole="link">
+            <Text style={styles.socialAuthor}>{displayName ?? username ?? 'مستخدم'}</Text>
+          </Pressable>
           <Text style={styles.socialHandle}>{formatSocialTime(createdAtMs)}</Text>
         </View>
         <Pressable onPress={openReviewMenu} accessibilityLabel="خيارات المراجعة"><Ionicons name="ellipsis-vertical" size={20} color={colors.textDim} /></Pressable>
@@ -334,6 +340,7 @@ function FeedStatusCard({
   index: number;
   onOpenDetail: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void;
 }) {
+  const navigation = useNavigation<Nav>();
   const poster = catalogPosterUrl(row.mediaType, row.posterPath, 'w342');
   const isBook = row.mediaType === 'book';
   const action = row.status === 'watchlist'
@@ -350,15 +357,19 @@ function FeedStatusCard({
       exiting={index >= 3 ? FadeOutUp.duration(180) : undefined}
     >
       <View style={styles.socialCardHeader}>
-        <View style={[styles.socialAvatar, { backgroundColor: colors.accent }]}>
-          {resolveMediaUrl(row.avatarUrl) ? (
-            <CompleteImage source={{ uri: resolveMediaUrl(row.avatarUrl) }} style={StyleSheet.absoluteFillObject} contentFit="cover" />
-          ) : (
-            <Text style={styles.socialAvatarText}>{(row.displayName ?? row.username ?? '?').slice(0, 1)}</Text>
-          )}
-        </View>
+        <Pressable onPress={() => navigation.navigate('UserProfile', { userId: String(row.userId) })} accessibilityRole="button" accessibilityLabel={`فتح الملف الشخصي لـ ${row.displayName ?? row.username ?? 'مستخدم'}`}>
+          <View style={[styles.socialAvatar, { backgroundColor: colors.accent }]}>
+            {resolveMediaUrl(row.avatarUrl) ? (
+              <CompleteImage source={{ uri: resolveMediaUrl(row.avatarUrl) }} style={StyleSheet.absoluteFillObject} contentFit="cover" />
+            ) : (
+              <Text style={styles.socialAvatarText}>{(row.displayName ?? row.username ?? '?').slice(0, 1)}</Text>
+            )}
+          </View>
+        </Pressable>
         <View style={styles.socialAuthorBlock}>
-          <Text style={styles.socialAuthor}>{row.displayName ?? row.username ?? 'مستخدم'}</Text>
+          <Pressable onPress={() => navigation.navigate('UserProfile', { userId: String(row.userId) })} accessibilityRole="link">
+            <Text style={styles.socialAuthor}>{row.displayName ?? row.username ?? 'مستخدم'}</Text>
+          </Pressable>
           <Text style={styles.socialHandle}>{action} · {formatSocialTime(createdAtMs)}</Text>
         </View>
         <Ionicons name={row.status === 'watchlist' ? 'bookmark-outline' : row.status === 'watching' ? 'time-outline' : 'checkmark-circle-outline'} size={20} color={colors.accent} />
@@ -471,7 +482,7 @@ const styles = StyleSheet.create({
   socialEmptyText: { color: colors.textDim, fontSize: fontSizes.xs, textAlign: 'center', marginTop: 4 },
   socialCard: { width: '100%', backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 0, padding: spacing.lg, marginBottom: 0 },
   socialCardHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  socialAvatar: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  socialAvatar: { width: 38, height: 38, borderRadius: 19, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   socialAvatarText: { color: colors.bg, fontSize: fontSizes.md, fontWeight: '800' },
   socialAuthorBlock: { flex: 1 },
   socialAuthor: { color: colors.text, fontSize: fontSizes.sm, fontWeight: '800' },
