@@ -109,6 +109,18 @@ export default function TrendingScreen() {
           ) : null}
         </View>
 
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>شخصيات رائجة</Text>
+            <Pressable onPress={() => navigation.navigate('HistoricalPeople', { title: 'الشخصيات الرائجة' })} accessibilityRole="button"><Text style={styles.more}>عرض الكل</Text></Pressable>
+          </View>
+          <Pressable style={styles.historicalEntry} onPress={() => navigation.navigate('HistoricalPeople', { title: 'الشخصيات الرائجة' })}>
+            <Ionicons name="people-outline" size={20} color={colors.accent} />
+            <Text style={styles.historicalEntryText}>اكتشف شخصيات تاريخية مؤثرة</Text>
+            <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
+          </Pressable>
+        </View>
+
         <SectionRow
           title="الأفلام الرائجة"
           data={movieItems}
@@ -144,6 +156,8 @@ const styles = StyleSheet.create({
   bookLoading: { flexDirection: 'row', gap: spacing.md, paddingHorizontal: spacing.lg },
   empty: { color: colors.textFaint, paddingHorizontal: spacing.lg, fontSize: fontSizes.sm },
   retry: { marginHorizontal: spacing.lg, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radius.md },
+  historicalEntry: { marginHorizontal: spacing.lg, minHeight: 62, paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.sm },
+  historicalEntryText: { flex: 1, color: colors.text, fontSize: fontSizes.sm, fontWeight: '700', textAlign: 'right' },
   bookError: { marginHorizontal: spacing.lg, paddingTop: spacing.xs },
   retryText: { color: colors.textDim, fontSize: fontSizes.sm, textAlign: 'center' },
 });
