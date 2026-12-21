@@ -8,6 +8,7 @@ import { parse as parseCookies } from "cookie";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
 import { registerStorageProxy } from "./storageProxy";
+import { registerHistoricalPeopleRoutes } from "../historical-people";
 import { registerAuthLinkRoutes } from "../auth-links";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
@@ -117,6 +118,7 @@ async function startServer() {
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
 
   registerStorageProxy(app);
+  registerHistoricalPeopleRoutes(app);
   registerOAuthRoutes(app);
   registerAuthLinkRoutes(app);
 
