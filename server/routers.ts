@@ -353,6 +353,14 @@ export const appRouter = router({
       return db.createChatMessage({ conversationId: conversation.id, senderId: ctx.user.id, text: null, mediaType: 'image', mediaUrl: uploaded.url, mediaKey: uploaded.key, mediaMimeType: input.mimeType, mediaSize: input.size, replyToId: input.replyToId ?? null }, input.otherUserId);
     }),
   }),
+  historicalPeople: router({
+    trending: publicProcedure.query(() => db.listTrendingHistoricalPeople()),
+    isFavorite: protectedProcedure.input(z.object({ personSlug: z.string().trim().min(1).max(120) })).query(({ ctx, input }) => db.isHistoricalPersonFavorite(ctx.user.id, input.personSlug)),
+    favorites: protectedProcedure.query(({ ctx }) => db.listHistoricalPersonFavorites(ctx.user.id)),
+    toggleFavorite: protectedProcedure.input(z.object({ personSlug: z.string().trim().min(1).max(120), personName: z.string().trim().min(1).max(255), imageUrl: z.string().url().max(2000).nullable().optional() })).mutation(({ ctx, input }) => db.toggleHistoricalPersonFavorite({ userId: ctx.user.id, ...input })),
+    opinions: publicProcedure.input(z.object({ personSlug: z.string().trim().min(1).max(120) })).query(({ input }) => db.listHistoricalOpinions(input.personSlug)),
+    publishOpinion: protectedProcedure.input(z.object({ personSlug: z.string().trim().min(1).max(120), personName: z.string().trim().min(1).max(255), text: z.string().trim().min(1).max(5000) })).mutation(({ ctx, input }) => db.createHistoricalOpinion({ userId: ctx.user.id, ...input })),
+  }),
   library: router({
     mine: protectedProcedure.query(({ ctx }) => db.listUserMediaStatuses(ctx.user.id)),
     getStatus: protectedProcedure.input(z.object({ mediaType: z.enum(["movie", "tv", "book", "comic"]), mediaId: z.number().int().positive(), mediaSource: z.literal("hardcover").optional() })).query(({ ctx, input }) => db.getUserMediaStatus(ctx.user.id, input.mediaType, input.mediaId, input.mediaSource)),
