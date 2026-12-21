@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, avg, count, eq, desc, isNull, gt, or, not, inArray, like } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertMediaStatus, InsertReview, InsertUser, InsertUserData, MediaStatus, Review, authTokens, avatarBlobs, blocks, follows, followRequests, notifications, reports, reviewComments, reviewLikes, mediaStatuses, reviews, UserData, userData, users, conversations, chatMessages, InsertChatMessage } from "../drizzle/schema";
+import { InsertMediaStatus, InsertReview, InsertUser, InsertUserData, MediaStatus, Review, authTokens, avatarBlobs, blocks, follows, followRequests, notifications, reports, reviewComments, reviewLikes, mediaStatuses, reviews, UserData, userData, users, conversations, chatMessages, InsertChatMessage, historicalPeopleFavorites, historicalOpinions } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 import { randomBytes, createHash } from "node:crypto";
 import { storageDelete, storageKeyFromUrl } from "./storage";
@@ -1015,4 +1015,84 @@ export async function deleteConversation(userId: number, otherUserId: number) {
   await db.delete(chatMessages).where(eq(chatMessages.conversationId, conversation.id));
   await db.delete(conversations).where(eq(conversations.id, conversation.id));
   return { success: true } as const;
+}
+
+
+export async function isHistoricalPersonFavorite(userId: number, personSlug: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const rows = await db.select({ id: historicalPeopleFavorites.id }).from(historicalPeopleFavorites)
+    .where(and(eq(historicalPeopleFavorites.userId, userId), eq(historicalPeopleFavorites.personSlug, personSlug))).limit(1);
+  return rows.length > 0;
+}
+
+export async function toggleHistoricalPersonFavorite(input: { userId: number; personSlug: string; personName: string; imageUrl?: string | null }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const existing = await db.select({ id: historicalPeopleFavorites.id }).from(historicalPeopleFavorites)
+    .where(and(eq(historicalPeopleFavorites.userId, input.userId), eq(historicalPeopleFavorites.personSlug, input.personSlug))).limit(1);
+  if (existing[0]) {
+    await db.delete(historicalPeopleFavorites).where(eq(historicalPeopleFavorites.id, existing[0].id));
+    return { favorite: false } as const;
+  }
+  await db.insert(historicalPeopleFavorites).values({
+    userId: input.userId, personSlug: input.personSlug, personName: input.personName, imageUrl: input.imageUrl ?? null,
+  });
+  return { favorite: true } as const;
+}
+
+export async function listHistoricalPersonFavorites(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.select().from(historicalPeopleFavorites)
+    .where(eq(historicalPeopleFavorites.userId, userId)).orderBy(desc(historicalPeopleFavorites.createdAt)).limit(200);
+}
+
+export async function createHistoricalOpinion(input: { userId: number; personSlug: string; personName: string; text: string }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.insert(historicalOpinions).values(input);
+  return { success: true } as const;
+}
+
+export async function listHistoricalOpinions(personSlug: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.select({
+    id: historicalOpinions.id,
+    userId: historicalOpinions.userId,
+    personSlug: historicalOpinions.personSlug,
+    personName: historicalOpinions.personName,
+    text: historicalOpinions.text,
+    createdAt: historicalOpinions.createdAt,
+    username: userData.username,
+    displayName: users.name,
+    avatarUrl: userData.avatarUrl,
+  }).from(historicalOpinions)
+    .innerJoin(users, eq(users.id, historicalOpinions.userId))
+    .leftJoin(userData, eq(userData.userId, historicalOpinions.userId))
+    .where(eq(historicalOpinions.personSlug, personSlug))
+    .orderBy(desc(historicalOpinions.createdAt)).limit(50);
+}
+
+export async function listTrendingHistoricalPeople() {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  const [favorites, opinions] = await Promise.all([
+    db.select({ personSlug: historicalPeopleFavorites.personSlug, personName: historicalPeopleFavorites.personName, imageUrl: historicalPeopleFavorites.imageUrl, total: count() })
+      .from(historicalPeopleFavorites).where(gt(historicalPeopleFavorites.createdAt, since))
+      .groupBy(historicalPeopleFavorites.personSlug, historicalPeopleFavorites.personName, historicalPeopleFavorites.imageUrl),
+    db.select({ personSlug: historicalOpinions.personSlug, personName: historicalOpinions.personName, total: count() })
+      .from(historicalOpinions).where(gt(historicalOpinions.createdAt, since))
+      .groupBy(historicalOpinions.personSlug, historicalOpinions.personName),
+  ]);
+  const scores = new Map<string, { personSlug: string; personName: string; imageUrl: string | null; score: number }>();
+  for (const row of favorites) scores.set(row.personSlug, { personSlug: row.personSlug, personName: row.personName, imageUrl: row.imageUrl, score: Number(row.total) });
+  for (const row of opinions) {
+    const current = scores.get(row.personSlug) ?? { personSlug: row.personSlug, personName: row.personName, imageUrl: null, score: 0 };
+    current.score += Number(row.total) * 2;
+    scores.set(row.personSlug, current);
+  }
+  return [...scores.values()].sort((a, b) => b.score - a.score).slice(0, 12);
 }
