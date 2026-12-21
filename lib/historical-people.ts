@@ -1,3 +1,5 @@
+import { getApiBaseUrl } from '../constants/oauth';
+
 export type HistoricalPerson = {
   id?: string | number;
   slug: string;
@@ -5,6 +7,7 @@ export type HistoricalPerson = {
   summary?: string;
   description?: string;
   imageUrl?: string | null;
+  imageCredit?: string | null;
   birthYear?: string | number | null;
   deathYear?: string | number | null;
   occupation?: string | null;
@@ -18,8 +21,6 @@ export type HistoricalPerson = {
   raw?: Record<string, unknown>;
 };
 
-import { getApiBaseUrl } from '../constants/oauth';
-
 function firstString(...values: unknown[]): string | undefined {
   return values.find((value) => typeof value === 'string' && value.trim()) as string | undefined;
 }
@@ -29,6 +30,9 @@ function normalizePerson(value: any): HistoricalPerson | null {
   const slug = firstString(value.slug, value.id);
   const name = firstString(value.name, value.title);
   if (!slug || !name) return null;
+  const portrait = value.portrait && typeof value.portrait === 'object' ? value.portrait : null;
+  const image = firstString(value.image_url, value.imageUrl, value.image, value.portrait_url, value.portraitUrl, portrait?.url, portrait?.src);
+  const imageCredit = firstString(value.image_credit, value.imageCredit, value.portrait_credit, value.portraitCredit, portrait?.credit, portrait?.attribution);
   return {
     id: value.id,
     slug,
@@ -36,6 +40,7 @@ function normalizePerson(value: any): HistoricalPerson | null {
     summary: firstString(value.summary, value.description, value.excerpt, value.bio),
     description: firstString(value.description, value.summary, value.content),
     imageUrl: image ?? null,
+    imageCredit: imageCredit ?? null,
     birthYear: value.birth_year ?? value.birthYear ?? value.born ?? null,
     deathYear: value.death_year ?? value.deathYear ?? value.died ?? null,
     occupation: firstString(value.occupation, value.profession, value.category),
