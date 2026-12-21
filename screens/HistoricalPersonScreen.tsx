@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
@@ -8,9 +7,9 @@ import { ContentStackParamList } from '../navigation/types';
 import { getHistoricalPerson, HistoricalPerson } from '../lib/historical-people';
 import { useAuth } from '../hooks/use-auth';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
+import { trpc } from '../lib/trpc';
 
 type RouteT = RouteProp<ContentStackParamList, 'HistoricalPerson'>;
-const favoritesKey = (userId: string) => `@blinkr/historical-favorites/${userId}`;
 
 export default function HistoricalPersonScreen() {
   const route = useRoute<RouteT>();
@@ -19,7 +18,10 @@ export default function HistoricalPersonScreen() {
   const [person, setPerson] = useState<HistoricalPerson | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
-  const [favorite, setFavorite] = useState(false);
+  const favoriteQuery = trpc.historicalPeople.isFavorite.useQuery({ personSlug: route.params.slug }, { enabled: Boolean(user?.id) });
+  const opinionsQuery = trpc.historicalPeople.opinions.useQuery({ personSlug: route.params.slug });
+  const favoriteMutation = trpc.historicalPeople.toggleFavorite.useMutation({ onSuccess: () => { void favoriteQuery.refetch(); } });
+  const favorite = favoriteQuery.data ?? false;
 
   useEffect(() => {
     let active = true;
@@ -29,26 +31,9 @@ export default function HistoricalPersonScreen() {
     return () => { active = false; };
   }, [route.params.slug]);
 
-  useEffect(() => {
-    let active = true;
-    if (!user?.id) return;
-    AsyncStorage.getItem(favoritesKey(String(user.id))).then((raw) => {
-      if (!active || !raw) return;
-      try { setFavorite((JSON.parse(raw) as string[]).includes(route.params.slug)); } catch { setFavorite(false); }
-    }).catch(() => undefined);
-    return () => { active = false; };
-  }, [user?.id, route.params.slug]);
-
-  const toggleFavorite = async () => {
-    if (!user?.id) return;
-    const key = favoritesKey(String(user.id));
-    try {
-      const raw = await AsyncStorage.getItem(key);
-      const values: string[] = raw ? JSON.parse(raw) : [];
-      const next = favorite ? values.filter((slug) => slug !== route.params.slug) : [...new Set([...values, route.params.slug])];
-      await AsyncStorage.setItem(key, JSON.stringify(next));
-      setFavorite(!favorite);
-    } catch { setError('تعذر حفظ المفضلة على هذا الجهاز.'); }
+  const toggleFavorite = () => {
+    if (!user?.id || !person || favoriteMutation.isPending) return;
+    favoriteMutation.mutate({ personSlug: person.slug, personName: person.name, imageUrl: person.imageUrl ?? null });
   };
 
   const years = person ? [person.birthYear, person.deathYear].filter((v) => v !== null && v !== undefined && String(v).length).join(' — ') : '';
@@ -84,6 +69,6 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg }, top: { height: 50, paddingHorizontal: spacing.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, topTitle: { color: colors.text, fontSize: fontSizes.md, fontWeight: '800' },
   content: { paddingBottom: 44 }, hero: { width: '100%', height: 310, backgroundColor: colors.surface }, imageFallback: { alignItems: 'center', justifyContent: 'center' }, name: { color: colors.text, fontSize: 28, lineHeight: 36, fontWeight: '900', textAlign: 'right', paddingHorizontal: spacing.lg, marginTop: spacing.lg }, meta: { color: colors.textDim, fontSize: 13, textAlign: 'right', paddingHorizontal: spacing.lg, marginTop: 5 },
   actionBar: { marginHorizontal: spacing.lg, marginTop: spacing.lg, minHeight: 78, padding: spacing.sm, borderRadius: 18, backgroundColor: '#050607', flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-around' }, action: { flex: 1, minHeight: 60, alignItems: 'center', justifyContent: 'center', gap: 7 }, actionLabel: { color: colors.textDim, fontSize: 10, fontWeight: '700' },
-  section: { marginTop: spacing.xl, paddingHorizontal: spacing.lg }, sectionTitle: { color: colors.text, fontSize: fontSizes.lg, fontWeight: '900', textAlign: 'right', marginBottom: spacing.sm }, body: { color: colors.textDim, fontSize: 14, lineHeight: 25, textAlign: 'right' }, attribution: { color: colors.textFaint, fontSize: 11, textAlign: 'center', margin: spacing.lg, lineHeight: 18 },
+  opinion: { paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border, gap: spacing.xs }, opinionAuthor: { color: colors.text, fontSize: 12, fontWeight: '800', textAlign: 'right' }, section: { marginTop: spacing.xl, paddingHorizontal: spacing.lg }, sectionTitle: { color: colors.text, fontSize: fontSizes.lg, fontWeight: '900', textAlign: 'right', marginBottom: spacing.sm }, body: { color: colors.textDim, fontSize: 14, lineHeight: 25, textAlign: 'right' }, attribution: { color: colors.textFaint, fontSize: 11, textAlign: 'center', margin: spacing.lg, lineHeight: 18 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.lg }, muted: { color: colors.textDim }, error: { color: colors.textDim, textAlign: 'center' }, retry: { color: colors.accent, fontWeight: '800' },
 });
