@@ -1075,11 +1075,11 @@ export async function listHistoricalOpinions(personSlug: string) {
     .orderBy(desc(historicalOpinions.createdAt)).limit(50);
 }
 
-export async function recordHistoricalPersonView(userId: number, personSlug: string) {
+export async function recordHistoricalPersonView(input: { userId: number; personSlug: string; personName: string }) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   const viewDate = new Date().toISOString().slice(0, 10);
-  await db.insert(historicalPeopleViews).values({ userId, personSlug, viewDate })
+  await db.insert(historicalPeopleViews).values({ userId: input.userId, personSlug: input.personSlug, personName: input.personName, viewDate })
     .onDuplicateKeyUpdate({ set: { personSlug: sql`personSlug` } });
   return { recorded: true } as const;
 }
@@ -1094,7 +1094,7 @@ export async function listTrendingHistoricalPeople() {
     db.select({ personSlug: historicalOpinions.personSlug, personName: historicalOpinions.personName, total: count() })
       .from(historicalOpinions).where(gt(historicalOpinions.createdAt, since))
       .groupBy(historicalOpinions.personSlug, historicalOpinions.personName),
-    db.select({ personSlug: historicalPeopleViews.personSlug, total: count() })
+    db.select({ personSlug: historicalPeopleViews.personSlug, personName: historicalPeopleViews.personName, total: count() })
       .from(historicalPeopleViews).where(gt(historicalPeopleViews.createdAt, since))
       .groupBy(historicalPeopleViews.personSlug),
   ]);
@@ -1111,7 +1111,7 @@ export async function listTrendingHistoricalPeople() {
     scores.set(row.personSlug, current);
   }
   for (const row of views) {
-    const current = scores.get(row.personSlug) ?? { personSlug: row.personSlug, personName: row.personSlug, imageUrl: null, score: 0 };
+    const current = scores.get(row.personSlug) ?? { personSlug: row.personSlug, personName: row.personName, imageUrl: null, score: 0 };
     current.score += Number(row.total);
     scores.set(row.personSlug, current);
   }
