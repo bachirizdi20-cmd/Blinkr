@@ -631,6 +631,7 @@ export async function listSocialFeed(userId: number) {
     eventType: "status" as const,
     id: row.status.id,
     createdAt: row.status.updatedAt,
+    userId: row.status.userId,
     username: row.username,
     displayName: row.displayName,
     avatarUrl: row.avatarUrl,
