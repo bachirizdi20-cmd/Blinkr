@@ -17,7 +17,7 @@ type AuthMode = "login" | "register" | "forgot";
 type FieldName = "name" | "email" | "password" | "confirmPassword";
 type FieldErrors = Partial<Record<FieldName, string>>;
 
-type GoogleFailureStage = "popup" | "redirect" | "session";
+type GoogleFailureStage = "native" | "firebase" | "popup" | "redirect" | "session";
 
 let googleRedirectResultPromise: ReturnType<typeof getRedirectResult> | null = null;
 
@@ -48,9 +48,11 @@ function friendlyAuthError(error: unknown, stage?: GoogleFailureStage) {
   if (code === "auth/web-storage-unsupported" || code === "auth/operation-not-supported-in-this-environment") return "هذا المتصفح لا يسمح بإكمال تسجيل Google بهذه الطريقة. افتح Blinkr في Chrome أو Safari العادي.";
   if (code === "auth/popup-blocked") return "منع المتصفح نافذة Google. استخدم خيار التسجيل بصفحة كاملة أدناه أو افتح Blinkr في Chrome.";
   if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return "أُغلقت نافذة Google قبل إعادة نتيجة تسجيل الدخول. جرّب خيار التسجيل بصفحة كاملة أدناه.";
-  if (code === googleStatusCodes.DEVELOPER_ERROR) return "إعداد Google Android غير متطابق. تأكد من package name وبصمة SHA-1 ثم أعد تنزيل google-services.json.";
-  if (code === googleStatusCodes.PLAY_SERVICES_NOT_AVAILABLE) return "خدمات Google Play غير متاحة أو قديمة على هذا الجهاز.";
-  if (code === googleStatusCodes.SIGN_IN_CANCELLED) return "أُغلقت نافذة اختيار حساب Google قبل إكمال تسجيل الدخول.";
+  if (stage === "native" && code === googleStatusCodes.DEVELOPER_ERROR) return "إعداد Google Android غير متطابق. تأكد من package name وبصمة SHA-1 ثم أعد تنزيل google-services.json.";
+  if (stage === "native" && code === googleStatusCodes.PLAY_SERVICES_NOT_AVAILABLE) return "خدمات Google Play غير متاحة أو قديمة على هذا الجهاز.";
+  if (stage === "native" && code === googleStatusCodes.SIGN_IN_CANCELLED) return "أُغلقت نافذة اختيار حساب Google قبل إكمال تسجيل الدخول.";
+  if (stage === "native") return `تعذر الحصول على بيانات اعتماد Google من Android. رمز الخطأ: ${code || "غير متاح"}.`;
+  if (stage === "firebase" && code.startsWith("auth/")) return `اختير حساب Google، لكن Firebase لم يقبله. رمز الخطأ: ${code}`;
   if (stage === "session" && code === "auth/invalid-credential") return "تم اختيار حساب Google، لكن Firebase رفض بيانات الاعتماد. حدّث التطبيق وحاول اختيار الحساب مرة أخرى.";
   if (code === "auth/invalid-email") return "صيغة البريد الإلكتروني غير صحيحة.";
   if (code === "auth/weak-password") return "كلمة المرور ضعيفة؛ اختر كلمة مرور أقوى من 8 أحرف.";
@@ -135,7 +137,7 @@ export function AuthPanel({ onAuthenticated }: Props) {
   }, []);
 
   const completeFederatedSignIn = React.useCallback(async (user: User) => {
-    const idToken = await user.getIdToken(true);
+    const idToken = await user.getIdToken();
     const result = await firebaseSession.mutateAsync({
       idToken,
       name: user.displayName || undefined,
@@ -179,20 +181,24 @@ export function AuthPanel({ onAuthenticated }: Props) {
     if (Platform.OS !== "web") {
       setIsSubmitting(true);
       setIsGoogleSubmitting(true);
+      let nativeStage: GoogleFailureStage = "native";
       try {
         const idToken = await signInWithGoogleNative();
         if (!idToken) {
           setError("أُغلقت نافذة اختيار حساب Google قبل إكمال تسجيل الدخول.");
           return;
         }
+        nativeStage = "firebase";
         const credential = GoogleAuthProvider.credential(idToken);
         const result = await signInWithCredential(firebaseAuth, credential);
+        nativeStage = "session";
         await completeFederatedSignIn(result.user);
       } catch (nativeGoogleError) {
-        console.warn("[Auth] Native Google sign-in failed", {
-          code: typeof nativeGoogleError === "object" && nativeGoogleError !== null && "code" in nativeGoogleError ? String(nativeGoogleError.code) : "unknown",
-        });
-        setError(friendlyAuthError(nativeGoogleError, "session"));
+        const code = typeof nativeGoogleError === "object" && nativeGoogleError !== null && "code" in nativeGoogleError
+          ? String(nativeGoogleError.code)
+          : "unknown";
+        console.warn("[Auth] Native Google sign-in failed", { stage: nativeStage, code });
+        setError(friendlyAuthError(nativeGoogleError, nativeStage));
       } finally {
         setIsSubmitting(false);
         setIsGoogleSubmitting(false);
