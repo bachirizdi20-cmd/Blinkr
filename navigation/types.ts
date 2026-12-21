@@ -18,6 +18,9 @@ export type ContentStackParamList = {
   ComicCreator: { creatorName: string; excludeId?: number };
   Season: { tvId: number; seasonNumber: number; tvName: string };
   Person: { personId: number; name: string };
+  HistoricalPeople: { title?: string; query?: string } | undefined;
+  HistoricalPerson: { slug: string };
+  HistoricalOpinion: { slug: string; name: string };
   CategoryList: { title: string; feed: FeedDescriptor };
   Search: { mediaOnly?: boolean; booksTrending?: boolean; comicsTrending?: boolean } | undefined;
   Lists: undefined;
