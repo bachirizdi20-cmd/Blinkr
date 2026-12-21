@@ -231,6 +231,17 @@ export const historicalPeopleFavorites = mysqlTable("historical_people_favorites
   personCreatedIdx: index("historical_people_favorites_person_created_idx").on(table.personSlug, table.createdAt),
 }));
 
+export const historicalPeopleViews = mysqlTable("historical_people_views", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  personSlug: varchar("personSlug", { length: 120 }).notNull(),
+  viewDate: varchar("viewDate", { length: 10 }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => ({
+  userPersonDayIdx: uniqueIndex("historical_people_views_user_person_day_idx").on(table.userId, table.personSlug, table.viewDate),
+  personCreatedIdx: index("historical_people_views_person_created_idx").on(table.personSlug, table.createdAt),
+}));
+
 export const historicalOpinions = mysqlTable("historical_opinions", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("userId").notNull(),
