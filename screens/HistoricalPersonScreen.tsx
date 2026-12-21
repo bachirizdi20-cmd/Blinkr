@@ -57,6 +57,7 @@ export default function HistoricalPersonScreen() {
           {person.sectionHeadings?.length ? <Section title="محاور السيرة"><Text style={styles.body}>{person.sectionHeadings.join(' • ')}</Text></Section> : null}
           {person.sections?.map((section: any, index) => <Section key={index} title={section.title ?? section.heading ?? 'تفاصيل'}><Text style={styles.body}>{section.content ?? section.text ?? ''}</Text></Section>)}
           {person.sources?.length ? <Section title="المصادر والمراجع"><Text style={styles.body}>{person.sources.map((source: any, index) => typeof source === 'string' ? (index + 1) + '. ' + source : (index + 1) + '. ' + (source.title ?? source.name ?? source.url ?? '')).join('\n')}</Text></Section> : null}
+          {opinionsQuery.data?.length ? <Section title="وجهات نظر المجتمع">{opinionsQuery.data.map((opinion) => <View key={opinion.id} style={styles.opinion}><Text style={styles.opinionAuthor}>{opinion.displayName || opinion.username || 'عضو Blinkr'}</Text><Text style={styles.body}>{opinion.text}</Text></View>)}</Section> : null}
           <Text style={styles.attribution}>المعلومات من Humans of History. تُعرض الصور وفق بيانات المصدر وحقوق أصحابها.</Text>
         </ScrollView>
       ) : null}
