@@ -13,7 +13,7 @@ import { colors, fontSizes, spacing, radius } from '../lib/theme';
 import SectionRow from '../components/SectionRow';
 import BookCard from '../components/BookCard';
 import { Skeleton } from '../components/Skeleton';
-import { HistoricalPerson, searchHistoricalPeople } from '../lib/historical-people';
+import { trpc } from '../lib/trpc';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 
@@ -35,8 +35,9 @@ export default function TrendingScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(false);
-  const [historicalPeople, setHistoricalPeople] = useState<HistoricalPerson[]>([]);
-  const [historicalError, setHistoricalError] = useState(false);
+  const historicalTrendingQuery = trpc.historicalPeople.trending.useQuery();
+  const historicalPeople = historicalTrendingQuery.data ?? [];
+  const historicalError = Boolean(historicalTrendingQuery.error);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -59,7 +60,6 @@ export default function TrendingScreen() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
-  useEffect(() => { let active = true; searchHistoricalPeople('', 1, 8).then((rows) => { if (active) setHistoricalPeople(rows); }).catch(() => { if (active) setHistoricalError(true); }); return () => { active = false; }; }, []);
 
   const openDetail = (item: NormalizedItem) => navigation.navigate('Detail', { mediaType: item.mediaType, id: item.id });
   const bookItems = ((booksQuery.data ?? []) as BookSummary[]).filter((book) => Boolean(book.coverUrl));
@@ -120,9 +120,9 @@ export default function TrendingScreen() {
           </View>
           {historicalPeople.length ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.bookList}>
-              {historicalPeople.map((person) => <Pressable key={person.slug} style={[styles.historicalCard, { width: cardWidth }]} onPress={() => navigation.navigate('HistoricalPerson', { slug: person.slug })}>
-                {person.imageUrl && person.imageCredit ? <Image source={{ uri: person.imageUrl }} style={styles.historicalImage} /> : <View style={[styles.historicalImage, styles.historicalFallback]}><Ionicons name="person-outline" size={25} color={colors.textFaint} /></View>}
-                <Text numberOfLines={2} style={styles.historicalName}>{person.name}</Text>
+              {historicalPeople.map((person) => <Pressable key={person.personSlug} style={[styles.historicalCard, { width: cardWidth }]} onPress={() => navigation.navigate('HistoricalPerson', { slug: person.slug })}>
+                {person.imageUrl ? <Image source={{ uri: person.imageUrl }} style={styles.historicalImage} /> : <View style={[styles.historicalImage, styles.historicalFallback]}><Ionicons name="person-outline" size={25} color={colors.textFaint} /></View>}
+                <Text numberOfLines={2} style={styles.historicalName}>{person.personName}</Text>
               </Pressable>)}
             </ScrollView>
           ) : <Pressable style={styles.historicalEntry} onPress={() => navigation.navigate('HistoricalPeople', { title: 'الشخصيات الرائجة' })}>
