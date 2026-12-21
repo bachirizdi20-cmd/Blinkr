@@ -358,14 +358,7 @@ export function AuthPanel({ onAuthenticated }: Props) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.modeTitle}>{isRegister ? "إنشاء حساب" : isForgot ? "استعادة كلمة المرور" : "تسجيل الدخول"}</Text>
-      <Text style={styles.modeSubtitle}>
-        {isForgot
-          ? "أدخل بريدك الإلكتروني وسنرسل لك رابطًا آمنًا لإعادة تعيين كلمة المرور."
-          : isRegister
-            ? "أنشئ حسابك وابدأ بمشاركة عالمك السينمائي."
-            : "أدخل بيانات حسابك للمتابعة إلى Blinkr."}
-      </Text>
+      <Text style={styles.modeTitle}>{isRegister ? "إنشاء حساب في Blinkr" : isForgot ? "استعادة كلمة المرور" : "تسجيل الدخول إلى Blinkr"}</Text>
 
       {!isForgot ? <>
         <View style={styles.socialButtons}>
@@ -415,7 +408,7 @@ export function AuthPanel({ onAuthenticated }: Props) {
         ref={emailRef}
         value={email}
         onChangeText={(value) => { setEmail(value); setFieldErrors((current) => ({ ...current, email: undefined })); }}
-        placeholder="name@example.com"
+        placeholder=""
         placeholderTextColor={colors.textFaint}
         keyboardType="email-address"
         autoCapitalize="none"
@@ -438,7 +431,7 @@ export function AuthPanel({ onAuthenticated }: Props) {
             ref={passwordRef}
             value={password}
             onChangeText={(value) => { setPassword(value); setFieldErrors((current) => ({ ...current, password: undefined })); }}
-            placeholder="8 أحرف على الأقل"
+            placeholder=""
             placeholderTextColor={colors.textFaint}
             secureTextEntry={!showPassword}
             autoCapitalize="none"
@@ -471,7 +464,7 @@ export function AuthPanel({ onAuthenticated }: Props) {
               ref={confirmPasswordRef}
               value={confirmPassword}
               onChangeText={(value) => { setConfirmPassword(value); setFieldErrors((current) => ({ ...current, confirmPassword: undefined })); }}
-              placeholder="أعد كتابة كلمة المرور"
+              placeholder=""
               placeholderTextColor={colors.textFaint}
               secureTextEntry={!showConfirmPassword}
               autoCapitalize="none"
@@ -528,7 +521,6 @@ export function AuthPanel({ onAuthenticated }: Props) {
       <Pressable onPress={() => changeMode(isRegister ? "login" : "register")} disabled={busy} style={[styles.switch, styles.modeSwitch]}>
         <Text style={styles.switchText}>{isRegister ? "لديك حساب بالفعل؟ سجّل الدخول" : "مستخدم جديد؟ أنشئ حسابًا"}</Text>
       </Pressable>
-      {!isForgot ? <Text style={styles.passwordHint}>كلمة المرور يجب أن تحتوي على 8 أحرف على الأقل.</Text> : null}
     </View>
   );
 }
@@ -536,7 +528,6 @@ export function AuthPanel({ onAuthenticated }: Props) {
 const styles = {
   container: { width: "100%" as const, maxWidth: 420, alignSelf: "center" as const, direction: "rtl" as const },
   modeTitle: { color: colors.text, fontSize: fontSizes.xl, fontWeight: "900" as const, lineHeight: 30, textAlign: "center" as const, marginBottom: spacing.sm, writingDirection: "rtl" as const },
-  modeSubtitle: { color: colors.textDim, fontSize: fontSizes.md, lineHeight: 23, textAlign: "center" as const, marginBottom: spacing.lg, writingDirection: "rtl" as const },
   label: { color: colors.text, fontSize: fontSizes.sm, fontWeight: "800" as const, lineHeight: 20, textAlign: "right" as const, marginTop: spacing.md, marginBottom: spacing.xs, writingDirection: "rtl" as const },
   input: { backgroundColor: colors.surfaceHigh, borderWidth: 1, borderColor: colors.borderLight, borderRadius: radius.md, color: colors.text, paddingHorizontal: spacing.lg, paddingVertical: 14, fontSize: 16, lineHeight: 22, minHeight: 56 },
   rtlInput: { textAlign: "right" as const, writingDirection: "rtl" as const },
@@ -557,7 +548,6 @@ const styles = {
   switch: { width: "100%" as const, alignSelf: "center" as const, alignItems: "center" as const, justifyContent: "center" as const, minHeight: 42, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
   modeSwitch: { minHeight: 50, marginTop: spacing.sm, borderWidth: 1, borderColor: "rgba(51, 214, 166, 0.55)", borderRadius: radius.md, backgroundColor: "rgba(51, 214, 166, 0.08)" },
   switchText: { color: colors.accent, fontSize: fontSizes.sm, fontWeight: "700" as const, textAlign: "center" as const, writingDirection: "rtl" as const },
-  passwordHint: { color: colors.textDim, fontSize: 12, lineHeight: 18, textAlign: "center" as const, marginTop: spacing.xs, writingDirection: "rtl" as const },
   socialButtons: { width: "100%" as const, marginTop: spacing.xs },
   socialButton: { width: "100%" as const, alignSelf: "center" as const, flexDirection: "row-reverse" as const, alignItems: "center" as const, justifyContent: "center" as const, gap: 10, minHeight: 58, paddingHorizontal: spacing.lg, borderWidth: 1, borderColor: "#D2D7DE", borderRadius: radius.md, backgroundColor: "#FFFFFF" },
   socialButtonText: { color: "#1F2933", fontSize: fontSizes.md, fontWeight: "800" as const, lineHeight: 22, textAlign: "center" as const, writingDirection: "rtl" as const },
