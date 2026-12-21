@@ -120,7 +120,7 @@ export default function TrendingScreen() {
           {historicalPeople.length ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.bookList}>
               {historicalPeople.map((person) => <Pressable key={person.personSlug} style={[styles.historicalCard, { width: cardWidth }]} onPress={() => navigation.navigate('HistoricalPerson', { slug: person.personSlug })}>
-                {person.imageUrl ? <Image source={{ uri: person.imageUrl }} style={styles.historicalImage} /> : <View style={[styles.historicalImage, styles.historicalFallback]}><Ionicons name="person-outline" size={25} color={colors.textFaint} /></View>}
+                <View style={[styles.historicalImage, styles.historicalFallback]}><Ionicons name="person-outline" size={25} color={colors.textFaint} /></View>
                 <Text numberOfLines={2} style={styles.historicalName}>{person.personName}</Text>
               </Pressable>)}
             </ScrollView>
