@@ -1,10 +1,9 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
-  FlatList,
   RefreshControl,
   Pressable,
   Dimensions,
@@ -18,16 +17,11 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import Animated, { FadeInDown, FadeOutUp } from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import SectionRow from '../components/SectionRow';
-import BookCard from '../components/BookCard';
 import { Skeleton } from '../components/Skeleton';
 import ApiErrorState from '../components/ApiErrorState';
 import { ContentStackParamList } from '../navigation/types';
 import {
   fetchTrendingAll,
-  fetchMovieList,
-  fetchTVList,
-  fetchAnime,
   backdropUrl,
 } from '../lib/tmdb';
 import { NormalizedItem, ReviewMediaType } from '../types/tmdb';
@@ -36,32 +30,16 @@ import { useAuth } from '../hooks/use-auth';
 import { trpc } from '../lib/trpc';
 import { colors, fontSizes, spacing, radius } from '../lib/theme';
 import { resolveMediaUrl } from '../lib/media-url';
-import { BookSummary } from '../types/books';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 const { width: SCREEN_W } = Dimensions.get('window');
-const CARD_WIDTH = Math.max(76, (SCREEN_W - spacing.lg * 2 - spacing.md * 3) / 4);
-
-interface SectionData {
-  key: string;
-  title: string;
-  subtitle?: string;
-  data: NormalizedItem[];
-  loading: boolean;
-  seeAll: () => void;
-}
 
 export default function HomeScreen() {
   const navigation = useNavigation<Nav>();
   const { user } = useAuth();
-  const hardcoverTrendingQuery = trpc.books.trending.useQuery({ limit: 100 }, { retry: 1 });
   const [refreshing, setRefreshing] = useState(false);
   const [trending, setTrending] = useState<NormalizedItem[]>([]);
-  const [moviePopular, setMoviePopular] = useState<NormalizedItem[]>([]);
-  const [tvPopular, setTvPopular] = useState<NormalizedItem[]>([]);
-  const [animeTv, setAnimeTv] = useState<NormalizedItem[]>([]);
-  const [animeMovie, setAnimeMovie] = useState<NormalizedItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -71,13 +49,9 @@ export default function HomeScreen() {
     try {
       const results = await Promise.allSettled([
         fetchTrendingAll(1),
-        fetchMovieList('popular', 1),
-        fetchAnime('movie', 1),
-        fetchTVList('popular', 1),
-        fetchAnime('tv', 1),
       ]);
       const setters: ((items: NormalizedItem[]) => void)[] = [
-        setTrending, setMoviePopular, setAnimeMovie, setTvPopular, setAnimeTv,
+        setTrending,
       ];
       const failures: unknown[] = [];
       results.forEach((result, index) => {
@@ -101,7 +75,6 @@ export default function HomeScreen() {
   const onRefresh = () => {
     setRefreshing(true);
     load();
-    void hardcoverTrendingQuery.refetch();
   };
 
   const openDetail = (item: NormalizedItem) => {
@@ -109,26 +82,6 @@ export default function HomeScreen() {
   };
 
   const hero = trending[0];
-
-  const sections: SectionData[] = useMemo(
-    () => [
-      {
-        key: 'movie_popular',
-        title: 'الأفلام الرائجة',
-        data: [...moviePopular, ...animeMovie],
-        loading,
-        seeAll: () => navigation.navigate('CategoryList', { title: 'الأفلام الرائجة', feed: { kind: 'movieList', list: 'popular' } }),
-      },
-      {
-        key: 'tv_popular',
-        title: 'المسلسلات الرائجة',
-        data: [...tvPopular, ...animeTv],
-        loading,
-        seeAll: () => navigation.navigate('CategoryList', { title: 'المسلسلات الرائجة', feed: { kind: 'tvList', list: 'popular' } }),
-      },
-    ],
-    [moviePopular, animeMovie, tvPopular, animeTv, loading]
-  );
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -177,34 +130,7 @@ export default function HomeScreen() {
         ) : null}
 
         <SocialReviewFeed onOpenDetail={(review) => openCatalogItem(navigation, review)} enabled={Boolean(user)} />
-
-        {!hardcoverTrendingQuery.isError && (hardcoverTrendingQuery.isLoading || ((hardcoverTrendingQuery.data ?? []) as BookSummary[]).some((book) => Boolean(book.coverUrl))) ? <View style={styles.bookSection}>
-          <View style={styles.bookSectionHeader}>
-            <View><Text style={styles.bookSectionTitle}>الكتب الرائجة</Text></View>
-            <Pressable onPress={() => navigation.navigate('Search', { booksTrending: true })} accessibilityRole="button"><Text style={styles.bookSectionMore}>الكل</Text></Pressable>
-          </View>
-          {hardcoverTrendingQuery.isLoading ? <View style={styles.bookLoading}>{[0,1,2,3].map((item) => <View key={item} style={{ width: 92, gap: 6 }}><Skeleton height={136} radiusValue={radius.md} /><Skeleton height={9} /><Skeleton width="58%" height={8} /></View>)}</View> : <FlatList
-            data={((hardcoverTrendingQuery.data ?? []) as BookSummary[]).filter((book) => Boolean(book.coverUrl))}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            keyExtractor={(book) => `hardcover-${book.workId}`}
-            contentContainerStyle={styles.bookList}
-            ListEmptyComponent={<View style={styles.bookLoading}><Text style={styles.bookLoadingText}>لا توجد كتب رائجة بأغلفة متاحة حاليًا.</Text></View>}
-            renderItem={({ item }) => <BookCard book={item} width={CARD_WIDTH} onPress={() => navigation.navigate('BookDetail', { workId: item.workId, book: item })} />}
-          />}
-        </View> : null}
-
         {error ? <ApiErrorState message={error} onRetry={load} /> : null}
-        {sections.map((s) => (
-          <SectionRow
-            key={s.key}
-            title={s.title}
-            data={s.data}
-            loading={s.loading}
-            onSeeAll={s.seeAll}
-            onItemPress={openDetail}
-          />
-        ))}
 
         <View style={{ height: spacing.xxl }} />
       </ScrollView>
@@ -212,7 +138,9 @@ export default function HomeScreen() {
   );
 }
 
-type FeedRow = {
+type FeedReviewRow = {
+  eventType: 'review';
+  id: number;
   review: { id: number; userId: number; mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null; rating: number; review: string; createdAt: string | Date };
   username: string | null;
   displayName: string | null;
@@ -221,7 +149,23 @@ type FeedRow = {
   commentCount: number;
   likedByMe: boolean;
   listAddCount: number;
+  createdAt: string | Date;
 };
+type FeedStatusRow = {
+  eventType: 'status';
+  id: number;
+  mediaType: ReviewMediaType;
+  mediaId: number;
+  mediaSource: string | null;
+  title: string;
+  posterPath: string | null;
+  status: 'watchlist' | 'watching' | 'watched';
+  username: string | null;
+  displayName: string | null;
+  avatarUrl: string | null;
+  createdAt: string | Date;
+};
+type FeedRow = FeedReviewRow | FeedStatusRow;
 
 function SocialReviewFeed({ onOpenDetail, enabled }: { onOpenDetail: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void; enabled: boolean }) {
   const feedQuery = trpc.social.feed.useQuery(undefined, { enabled });
@@ -230,16 +174,9 @@ function SocialReviewFeed({ onOpenDetail, enabled }: { onOpenDetail: (review: { 
 
   return (
     <View style={styles.socialSection}>
-      <View style={styles.socialSectionHeader}>
-        <View>
-          <Text style={styles.socialTitle}>من تتابعهم</Text>
-          <Text style={styles.socialSubtitle}>أحدث آراء دائرتك</Text>
-        </View>
-        <Ionicons name="people-outline" size={19} color={colors.accent} />
-      </View>
       {feedQuery.isLoading ? (
-        <View style={{ flexDirection: 'row', gap: spacing.md, paddingVertical: spacing.sm }}>
-          {[0, 1, 2].map((item) => <View key={item} style={{ width: 250, padding: spacing.md, gap: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
+        <View style={{ paddingHorizontal: spacing.lg, gap: spacing.md, paddingVertical: spacing.sm }}>
+          {[0, 1, 2].map((item) => <View key={item} style={{ width: '100%', padding: spacing.md, gap: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}><Skeleton width={36} height={36} radiusValue={18} /><View style={{ flex: 1, gap: 5 }}><Skeleton width="48%" height={10} /><Skeleton width="30%" height={8} /></View></View>
             <Skeleton width="68%" height={12} /><Skeleton height={10} /><Skeleton width="82%" height={10} />
           </View>)}
@@ -251,23 +188,24 @@ function SocialReviewFeed({ onOpenDetail, enabled }: { onOpenDetail: (review: { 
           <Text style={styles.socialEmptyText}>تابع أشخاصًا آخرين لتظهر آراؤهم هنا.</Text>
         </View>
       ) : (
-        <FlatList
-          horizontal
-          data={rows}
-          keyExtractor={(row) => String(row.review.id)}
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.reviewsList}
-          snapToAlignment="start"
-          decelerationRate="fast"
-          renderItem={({ item: row, index }) => (
+        <View style={styles.reviewsList}>
+          {rows.map((row, index) => row.eventType === 'review' ? (
             <FeedReviewCard
+              key={`review-${row.review.id}`}
               row={row}
               index={index}
               onOpenDetail={onOpenDetail}
               onChanged={() => feedQuery.refetch()}
             />
-          )}
-        />
+          ) : (
+            <FeedStatusCard
+              key={`status-${row.id}`}
+              row={row}
+              index={index}
+              onOpenDetail={onOpenDetail}
+            />
+          ))}
+        </View>
       )}
     </View>
   );
@@ -279,7 +217,7 @@ function FeedReviewCard({
   onOpenDetail,
   onChanged,
 }: {
-  row: FeedRow;
+  row: FeedReviewRow;
   index: number;
   onOpenDetail: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void;
   onChanged: () => void;
@@ -376,6 +314,58 @@ function FeedReviewCard({
   );
 }
 
+function FeedStatusCard({
+  row,
+  index,
+  onOpenDetail,
+}: {
+  row: FeedStatusRow;
+  index: number;
+  onOpenDetail: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void;
+}) {
+  const poster = catalogPosterUrl(row.mediaType, row.posterPath, 'w342');
+  const isBook = row.mediaType === 'book';
+  const action = row.status === 'watchlist'
+    ? (isBook ? 'أضاف إلى أود قراءته' : 'أضاف إلى أود مشاهدته')
+    : row.status === 'watching'
+      ? (isBook ? 'بدأ قراءة' : 'بدأ مشاهدة')
+      : (isBook ? 'أتم قراءة' : 'أتم مشاهدة');
+  const createdAtMs = new Date(row.createdAt).getTime();
+
+  return (
+    <Animated.View
+      style={styles.socialCard}
+      entering={index >= 3 ? FadeInDown.duration(240).withInitialValues({ opacity: 0, transform: [{ translateY: 14 }] }) : undefined}
+      exiting={index >= 3 ? FadeOutUp.duration(180) : undefined}
+    >
+      <View style={styles.socialCardHeader}>
+        <View style={[styles.socialAvatar, { backgroundColor: colors.accent }]}>
+          {resolveMediaUrl(row.avatarUrl) ? (
+            <CompleteImage source={{ uri: resolveMediaUrl(row.avatarUrl) }} style={StyleSheet.absoluteFillObject} contentFit="cover" />
+          ) : (
+            <Text style={styles.socialAvatarText}>{(row.displayName ?? row.username ?? '?').slice(0, 1)}</Text>
+          )}
+        </View>
+        <View style={styles.socialAuthorBlock}>
+          <Text style={styles.socialAuthor}>{row.displayName ?? row.username ?? 'مستخدم'}</Text>
+          <Text style={styles.socialHandle}>{action} · {formatSocialTime(createdAtMs)}</Text>
+        </View>
+        <Ionicons name={row.status === 'watchlist' ? 'bookmark-outline' : row.status === 'watching' ? 'time-outline' : 'checkmark-circle-outline'} size={20} color={colors.accent} />
+      </View>
+      <Pressable
+        style={styles.socialMediaRow}
+        onPress={() => onOpenDetail({ mediaType: row.mediaType, mediaId: row.mediaId, title: row.title, posterPath: row.posterPath })}
+      >
+        {poster ? <CompleteImage source={{ uri: poster }} style={styles.socialPoster} contentFit="cover" /> : <View style={[styles.socialPoster, styles.socialPosterFallback]}><Ionicons name={isBook ? 'book-outline' : 'film-outline'} size={20} color={colors.textFaint} /></View>}
+        <View style={styles.socialMediaInfo}>
+          <Text style={styles.socialMediaTitle} numberOfLines={2}>{row.title}</Text>
+          <Text style={styles.socialHandle}>{isBook ? 'كتاب' : row.mediaType === 'tv' ? 'مسلسل' : 'فيلم'}</Text>
+        </View>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
 function formatSocialTime(value: number) {
   const minutes = Math.max(1, Math.round((Date.now() - value) / 60000));
   if (minutes < 60) return minutes === 1 ? 'قبل دقيقة' : `قبل ${minutes} دقيقة`;
@@ -461,17 +451,14 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   genreChipText: { color: colors.text, fontSize: fontSizes.xs, fontWeight: '600' },
-  socialSection: { marginBottom: spacing.lg },
+  socialSection: { marginTop: spacing.sm, marginBottom: spacing.lg },
   reviewsList: { paddingHorizontal: spacing.lg, gap: spacing.md },
-  socialSectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm },
-  socialTitle: { color: colors.text, fontSize: fontSizes.lg, fontWeight: '800' },
-  socialSubtitle: { color: colors.textFaint, fontSize: fontSizes.xs, marginTop: 2 },
   socialMoreButton: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingVertical: spacing.xs, paddingHorizontal: spacing.sm },
   socialMoreText: { color: colors.accent, fontSize: fontSizes.xs, fontWeight: '800' },
   socialEmpty: { alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg },
   socialEmptyTitle: { color: colors.text, fontSize: fontSizes.sm, fontWeight: '800', marginTop: spacing.sm },
   socialEmptyText: { color: colors.textDim, fontSize: fontSizes.xs, textAlign: 'center', marginTop: 4 },
-  socialCard: { width: SCREEN_W - spacing.lg * 2, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginBottom: 0 },
+  socialCard: { width: '100%', backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginBottom: 0 },
   socialCardHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   socialAvatar: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   socialAvatarText: { color: colors.bg, fontSize: fontSizes.md, fontWeight: '800' },
@@ -493,14 +480,4 @@ const styles = StyleSheet.create({
   commentComposer: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.sm },
   commentInput: { flex: 1, minHeight: 38, color: colors.text, backgroundColor: colors.bg, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.md, fontSize: fontSizes.sm },
   commentSend: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
-  bookSection: { marginBottom: spacing.lg },
-  bookSectionHeader: { paddingHorizontal: spacing.lg, marginBottom: spacing.sm, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  bookSectionTitle: { color: colors.text, fontSize: fontSizes.lg, fontWeight: '900' },
-  bookSectionSubtitle: { color: colors.textFaint, fontSize: fontSizes.xs, marginTop: 3 },
-  bookSectionMore: { color: colors.accent, fontSize: fontSizes.sm, fontWeight: '800' },
-  bookList: { paddingHorizontal: spacing.lg, gap: spacing.md },
-  bookLoading: { minHeight: 180, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', paddingHorizontal: spacing.lg, gap: spacing.sm },
-  bookLoadingText: { color: colors.textFaint, fontSize: fontSizes.sm },
-  bookError: { marginHorizontal: spacing.lg, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface },
-  bookErrorText: { color: colors.accent, fontSize: fontSizes.sm },
 });

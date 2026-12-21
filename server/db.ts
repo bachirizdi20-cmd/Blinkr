@@ -571,16 +571,39 @@ export async function listSocialFeed(userId: number) {
   const blockedIds = blocked.map((row) => row.userId === userId ? row.blockedUserId : row.userId);
   const allowedIds = followingIds.filter((id) => !blockedIds.includes(id));
   if (!allowedIds.length) return [];
-  const rows = await db.select({ review: reviews, username: userData.username, displayName: users.name, avatarUrl: userData.avatarUrl }).from(reviews).innerJoin(users, eq(users.id, reviews.userId)).leftJoin(userData, eq(userData.userId, reviews.userId)).where(inArray(reviews.userId, allowedIds)).orderBy(desc(reviews.updatedAt)).limit(50);
-  if (!rows.length) return [];
 
-  const reviewIds = rows.map((row) => row.review.id);
-  const [likeRows, commentRows, myLikeRows, statusRows] = await Promise.all([
+  const [reviewRows, statusRows] = await Promise.all([
+    db.select({ review: reviews, username: userData.username, displayName: users.name, avatarUrl: userData.avatarUrl })
+      .from(reviews)
+      .innerJoin(users, eq(users.id, reviews.userId))
+      .leftJoin(userData, eq(userData.userId, reviews.userId))
+      .where(inArray(reviews.userId, allowedIds))
+      .orderBy(desc(reviews.updatedAt))
+      .limit(50),
+    db.select({
+      status: mediaStatuses,
+      username: userData.username,
+      displayName: users.name,
+      avatarUrl: userData.avatarUrl,
+    })
+      .from(mediaStatuses)
+      .innerJoin(users, eq(users.id, mediaStatuses.userId))
+      .leftJoin(userData, eq(userData.userId, mediaStatuses.userId))
+      .where(and(
+        inArray(mediaStatuses.userId, allowedIds),
+        inArray(mediaStatuses.mediaType, ["movie", "tv", "book"]),
+        inArray(mediaStatuses.status, ["watchlist", "watching", "watched"]),
+      ))
+      .orderBy(desc(mediaStatuses.updatedAt))
+      .limit(50),
+  ]);
+
+  const reviewIds = reviewRows.map((row) => row.review.id);
+  const [likeRows, commentRows, myLikeRows] = reviewIds.length ? await Promise.all([
     db.select({ reviewId: reviewLikes.reviewId }).from(reviewLikes).where(inArray(reviewLikes.reviewId, reviewIds)),
     db.select({ reviewId: reviewComments.reviewId }).from(reviewComments).where(inArray(reviewComments.reviewId, reviewIds)),
     db.select({ reviewId: reviewLikes.reviewId }).from(reviewLikes).where(and(inArray(reviewLikes.reviewId, reviewIds), eq(reviewLikes.userId, userId))),
-    db.select({ mediaType: mediaStatuses.mediaType, mediaId: mediaStatuses.mediaId, mediaSource: mediaStatuses.mediaSource }).from(mediaStatuses).where(and(eq(mediaStatuses.status, "watchlist"), inArray(mediaStatuses.mediaType, [...new Set(rows.map((row) => row.review.mediaType))]), inArray(mediaStatuses.mediaId, [...new Set(rows.map((row) => row.review.mediaId))]))),
-  ]);
+  ]) : [[], [], []];
 
   const likeCounts = new Map<number, number>();
   for (const row of likeRows) likeCounts.set(row.reviewId, (likeCounts.get(row.reviewId) ?? 0) + 1);
@@ -588,13 +611,40 @@ export async function listSocialFeed(userId: number) {
   for (const row of commentRows) commentCounts.set(row.reviewId, (commentCounts.get(row.reviewId) ?? 0) + 1);
   const likedByMe = new Set(myLikeRows.map((row) => row.reviewId));
 
-  return rows.map((row) => ({
+  const reviewEvents = reviewRows.map((row) => ({
+    eventType: "review" as const,
+    id: row.review.id,
+    createdAt: row.review.updatedAt,
     ...row,
     likeCount: likeCounts.get(row.review.id) ?? 0,
     commentCount: commentCounts.get(row.review.id) ?? 0,
     likedByMe: likedByMe.has(row.review.id),
-    listAddCount: statusRows.filter((status) => status.mediaType === row.review.mediaType && status.mediaId === row.review.mediaId && (status.mediaSource ?? null) === (row.review.mediaSource ?? null)).length,
+    listAddCount: statusRows.filter((statusRow) =>
+      statusRow.status.status === "watchlist" &&
+      statusRow.status.mediaType === row.review.mediaType &&
+      statusRow.status.mediaId === row.review.mediaId &&
+      (statusRow.status.mediaSource ?? null) === (row.review.mediaSource ?? null)
+    ).length,
   }));
+
+  const statusEvents = statusRows.map((row) => ({
+    eventType: "status" as const,
+    id: row.status.id,
+    createdAt: row.status.updatedAt,
+    username: row.username,
+    displayName: row.displayName,
+    avatarUrl: row.avatarUrl,
+    status: row.status.status,
+    mediaType: row.status.mediaType,
+    mediaId: row.status.mediaId,
+    mediaSource: row.status.mediaSource,
+    title: row.status.title,
+    posterPath: row.status.posterPath,
+  }));
+
+  return [...reviewEvents, ...statusEvents]
+    .sort((left, right) => new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime())
+    .slice(0, 50);
 }
 
 export async function toggleReviewLike(userId: number, reviewId: number) {
