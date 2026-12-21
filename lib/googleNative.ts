@@ -9,8 +9,12 @@ import {
 export const googleStatusCodes = statusCodes;
 
 export function configureGoogleNative(webClientId: string) {
+  const normalizedWebClientId = webClientId.trim();
+  if (!normalizedWebClientId) {
+    throw new Error("Google Web OAuth client ID is missing.");
+  }
   GoogleOneTapSignIn.configure({
-    webClientId,
+    webClientId: normalizedWebClientId,
     scopes: ["openid", "profile", "email"],
   });
 }
@@ -31,5 +35,9 @@ export async function signInWithGoogleNative(): Promise<string | null> {
   if (!isSuccessResponse(response)) {
     throw new Error("Google did not return a successful sign-in response.");
   }
-  return response.data.idToken;
+  const idToken = response.data?.idToken;
+  if (typeof idToken !== "string" || idToken.length < 100) {
+    throw new Error("Google sign-in completed without returning a valid ID token. Check the Web OAuth client ID and Android OAuth configuration.");
+  }
+  return idToken;
 }
