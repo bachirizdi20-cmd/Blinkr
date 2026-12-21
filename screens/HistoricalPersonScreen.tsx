@@ -68,7 +68,9 @@ export default function HistoricalPersonScreen() {
           {!!person.summary && <Section title="نبذة"><Text style={styles.body}>{person.summary}</Text></Section>}
           {!!person.description && person.description !== person.summary && <Section title="السيرة"><Text style={styles.body}>{person.description}</Text></Section>}
           {person.facts?.length ? <Section title="حقائق"><Text style={styles.body}>{person.facts.map((fact: any) => typeof fact === 'string' ? fact : fact.text ?? fact.value ?? '').filter(Boolean).join('\n\n')}</Text></Section> : null}
+          {person.sectionHeadings?.length ? <Section title="محاور السيرة"><Text style={styles.body}>{person.sectionHeadings.join(' • ')}</Text></Section> : null}
           {person.sections?.map((section: any, index) => <Section key={index} title={section.title ?? section.heading ?? 'تفاصيل'}><Text style={styles.body}>{section.content ?? section.text ?? ''}</Text></Section>)}
+          {person.sources?.length ? <Section title="المصادر والمراجع"><Text style={styles.body}>{person.sources.map((source: any, index) => typeof source === 'string' ? (index + 1) + '. ' + source : (index + 1) + '. ' + (source.title ?? source.name ?? source.url ?? '')).join('\n')}</Text></Section> : null}
           <Text style={styles.attribution}>المعلومات من Humans of History. تُعرض الصور وفق بيانات المصدر وحقوق أصحابها.</Text>
         </ScrollView>
       ) : null}
