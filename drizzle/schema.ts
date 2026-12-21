@@ -235,6 +235,7 @@ export const historicalPeopleViews = mysqlTable("historical_people_views", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("userId").notNull(),
   personSlug: varchar("personSlug", { length: 120 }).notNull(),
+  personName: varchar("personName", { length: 255 }).notNull(),
   viewDate: varchar("viewDate", { length: 10 }).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 }, (table) => ({
