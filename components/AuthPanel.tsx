@@ -310,20 +310,36 @@ export function AuthPanel({ onAuthenticated }: Props) {
       if (mode === "register") {
         const credential = await createUserWithEmailAndPassword(firebaseAuth, normalizedEmail, password);
         if (name.trim()) await updateProfile(credential.user, { displayName: name.trim() });
-        await sendEmailVerification(credential.user);
-        setNotice("أرسل Firebase رابط تحقق إلى بريدك، وليس رمزًا رقميًا. افحص الوارد والرسائل غير المرغوب فيها؛ ثم ارجع وسجّل الدخول بعد فتح الرابط.");
+        try {
+          await sendEmailVerification(credential.user);
+          setNotice("تم إنشاء حسابك بنجاح. أرسلنا رابط التحقق إلى بريدك؛ افتحه ثم سجّل الدخول. افحص أيضًا مجلد الرسائل غير المرغوب فيها.");
+        } catch (verificationError) {
+          const verificationCode = typeof verificationError === "object" && verificationError !== null && "code" in verificationError
+            ? String(verificationError.code)
+            : "unknown";
+          console.warn("[Auth] Account created but verification email failed", { code: verificationCode });
+          setNotice("تم إنشاء حسابك بنجاح، لكن تعذر إرسال رسالة التحقق الآن. سجّل الدخول لاحقًا لإعادة إرسالها، أو حاول بعد التأكد من اتصال الإنترنت.");
+        }
         return;
       }
 
       const credential = await signInWithEmailAndPassword(firebaseAuth, normalizedEmail, password);
       await reload(credential.user);
       if (!credential.user.emailVerified) {
-        await sendEmailVerification(credential.user);
-        setNotice("يجب تأكيد بريدك قبل المتابعة. أرسلنا لك رسالة تحقق جديدة؛ افتحها ثم سجّل الدخول مجددًا.");
+        try {
+          await sendEmailVerification(credential.user);
+          setNotice("يجب تأكيد بريدك قبل المتابعة. أرسلنا رابط تحقق جديدًا؛ افتحه ثم سجّل الدخول مجددًا.");
+        } catch (verificationError) {
+          const verificationCode = typeof verificationError === "object" && verificationError !== null && "code" in verificationError
+            ? String(verificationError.code)
+            : "unknown";
+          console.warn("[Auth] Verification email resend failed", { code: verificationCode });
+          setNotice("حسابك موجود، لكن بريدك لم يُؤكَّد بعد وتعذر إرسال رسالة جديدة. تحقق من اتصال الإنترنت ثم حاول مجددًا.");
+        }
         return;
       }
 
-      const idToken = await credential.user.getIdToken(true);
+      const idToken = await credential.user.getIdToken();
       const result = await firebaseSession.mutateAsync({
         idToken,
         name: credential.user.displayName || (isRegister ? name.trim() : undefined),
