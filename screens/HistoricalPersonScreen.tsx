@@ -25,7 +25,7 @@ export default function HistoricalPersonScreen() {
   const favorite = favoriteQuery.data ?? false;
 
   useEffect(() => {
-    if (user?.id && person) recordViewMutation.mutate({ personSlug: route.params.slug, personName: person.name });
+    if (user?.id && person?.slug === route.params.slug) recordViewMutation.mutate({ personSlug: person.slug, personName: person.name });
   }, [route.params.slug, user?.id, person?.name]);
 
   useEffect(() => {
