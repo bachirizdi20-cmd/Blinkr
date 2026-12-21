@@ -38,6 +38,7 @@ export default function ProfileScreen() {
   const accountQuery = trpc.account.me.useQuery(undefined, { enabled: !!user, retry: false });
   const remoteReviewsQuery = trpc.reviews.mine.useQuery(undefined, { enabled: !!user, retry: false });
   const remoteStatusesQuery = trpc.library.mine.useQuery(undefined, { enabled: !!user, retry: false });
+  const historicalFavoritesQuery = trpc.historicalPeople.favorites.useQuery(undefined, { enabled: !!user, retry: false });
   const lib = useLibrary();
   const { profile, diary } = lib;
   const [menuVisible, setMenuVisible] = useState(false);
@@ -205,6 +206,29 @@ export default function ProfileScreen() {
           </View>
         ) : null}
 
+        {historicalFavoritesQuery.data?.length ? (
+          <View style={styles.section}>
+            <View style={styles.referenceSectionHeader}>
+              <Text style={styles.referenceSectionTitle}>شخصياتي المفضلة</Text>
+            </View>
+            <View style={{ gap: spacing.xs }}>
+              {historicalFavoritesQuery.data.map((person) => (
+                <Pressable
+                  key={person.personSlug}
+                  style={styles.historicalFavoriteRow}
+                  onPress={() => navigation.navigate('HistoricalPerson', { slug: person.personSlug })}
+                >
+                  <View style={styles.historicalFavoriteIcon}>
+                    <Ionicons name="person-outline" size={19} color={colors.accent} />
+                  </View>
+                  <Text style={styles.historicalFavoriteName} numberOfLines={1}>{person.personName}</Text>
+                  <Ionicons name="chevron-forward" size={17} color={colors.textFaint} />
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ) : null}
+
         <ProfileSectionTabs activeTab={activeTab} onChange={handleProfileTabChange} />
         </View>
 
@@ -292,6 +316,9 @@ function MenuItem({ icon, label, onPress, danger, disabled }: { icon: React.Comp
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
+  historicalFavoriteRow: { minHeight: 52, paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface, flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.sm },
+  historicalFavoriteIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
+  historicalFavoriteName: { flex: 1, color: colors.text, fontSize: 13, fontWeight: '700', textAlign: 'right' },
   topNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
   topNavButton: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
   topNavTitle: { color: colors.text, fontSize: fontSizes.lg, fontWeight: '800' },
