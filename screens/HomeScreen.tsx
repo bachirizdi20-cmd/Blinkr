@@ -22,9 +22,6 @@ import ApiErrorState from '../components/ApiErrorState';
 import { ContentStackParamList } from '../navigation/types';
 import {
   fetchTrendingAll,
-  fetchMovieList,
-  fetchTVList,
-  fetchAnime,
   backdropUrl,
 } from '../lib/tmdb';
 import { NormalizedItem, ReviewMediaType } from '../types/tmdb';
