@@ -32,7 +32,7 @@ try {
   process.exit(1);
 }
 
-const db = drizzle(databaseOptions);
+const db = drizzle({ connection: databaseOptions });
 
 function getSafeErrorChain(error: unknown) {
   const chain: Array<Record<string, string | number | undefined>> = [];
