@@ -37,12 +37,12 @@ export function resolveDatabaseUrl(
 export async function getDb() {
   if (!_db && ENV.databaseUrl) {
     try {
-      _db = drizzle(getDatabaseConnectionOptions(
+      _db = drizzle({ connection: getDatabaseConnectionOptions(
         ENV.databaseUrl,
         ENV.databaseHostOverride,
         ENV.databasePortOverride,
         process.env.DATABASE_SSL === "true",
-      ));
+      ) });
     } catch (error) {
       console.warn("[Database] Failed to connect:", error);
       _db = null;
