@@ -28,16 +28,12 @@ export function getDatabaseConnectionOptions(
   }
 
   const database = decodeURIComponent(connectionUrl.pathname.replace(/^\/+/, ""));
-  if (!database) {
-    throw new Error("DATABASE_URL must include a database name");
-  }
-
   return {
     host: connectionUrl.hostname,
     port: connectionUrl.port ? Number(connectionUrl.port) : 3306,
     user: decodeURIComponent(connectionUrl.username),
     password: decodeURIComponent(connectionUrl.password),
-    database,
+    ...(database ? { database } : {}),
     ...(enableTls ? { ssl: { minVersion: "TLSv1.2" as const } } : {}),
   };
 }
