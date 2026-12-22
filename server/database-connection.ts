@@ -27,7 +27,7 @@ export function getDatabaseConnectionOptions(
     connectionUrl.port = String(numericPort);
   }
 
-  const database = decodeURIComponent(connectionUrl.pathname.replace(/^\\/+/, ""));
+  const database = decodeURIComponent(connectionUrl.pathname.replace(/^\/+/, ""));
   if (!database) {
     throw new Error("DATABASE_URL must include a database name");
   }
