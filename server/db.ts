@@ -3,6 +3,7 @@ import { and, avg, count, eq, desc, isNull, gt, or, not, inArray, like } from "d
 import { drizzle } from "drizzle-orm/mysql2";
 import { InsertMediaStatus, InsertReview, InsertUser, InsertUserData, MediaStatus, Review, authTokens, avatarBlobs, blocks, follows, followRequests, notifications, reports, reviewComments, reviewLikes, mediaStatuses, reviews, UserData, userData, users, conversations, chatMessages, InsertChatMessage } from "../drizzle/schema";
 import { ENV } from "./_core/env";
+import { getDatabaseConnectionOptions } from "./database-connection";
 import { randomBytes, createHash } from "node:crypto";
 import { storageDelete, storageKeyFromUrl } from "./storage";
 
@@ -36,7 +37,12 @@ export function resolveDatabaseUrl(
 export async function getDb() {
   if (!_db && ENV.databaseUrl) {
     try {
-      _db = drizzle(resolveDatabaseUrl(ENV.databaseUrl));
+      _db = drizzle(getDatabaseConnectionOptions(
+        ENV.databaseUrl,
+        ENV.databaseHostOverride,
+        ENV.databasePortOverride,
+        process.env.DATABASE_SSL === "true",
+      ));
     } catch (error) {
       console.warn("[Database] Failed to connect:", error);
       _db = null;
