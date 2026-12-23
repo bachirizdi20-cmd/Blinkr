@@ -10,7 +10,6 @@ import TrendingScreen from '../screens/TrendingScreen';
 import ChatsScreen from '../screens/ChatsScreen';
 import SearchScreen from '../screens/SearchScreen';
 import ProfileScreen from '../screens/ProfileScreen';
-import NotificationsScreen from '../screens/NotificationsScreen';
 import { trpc } from '../lib/trpc';
 import { useAuth } from '../hooks/use-auth';
 import { colors } from '../lib/theme';
@@ -94,10 +93,6 @@ function SearchStackScreen() {
   return <ContentStackNavigator initialRouteName="Search" HomeComponent={SearchScreen} />;
 }
 
-function NotificationsStackScreen() {
-  return <ContentStackNavigator initialRouteName="Notifications" HomeComponent={NotificationsScreen} />;
-}
-
 function ProfileStackScreen() {
   return <ContentStackNavigator initialRouteName="ProfileMain" HomeComponent={ProfileScreen} />;
 }
@@ -109,8 +104,6 @@ export default function RootTabNavigator() {
   const { user } = useAuth();
   const conversationsQuery = trpc.social.conversations.useQuery(undefined, { enabled: Boolean(user), retry: 1, refetchInterval: 5000 });
   const totalUnread = conversationsQuery.data?.reduce((total, conversation) => total + conversation.unreadCount, 0) ?? 0;
-  const notificationsQuery = trpc.social.notifications.useQuery(undefined, { enabled: Boolean(user), retry: false });
-  const unreadNotifications = notificationsQuery.data?.filter((item) => !item.readAt).length ?? 0;
 
   return (
     <Tab.Navigator
@@ -122,14 +115,14 @@ export default function RootTabNavigator() {
           borderTopWidth: StyleSheet.hairlineWidth,
           height: tabBarHeight,
           paddingBottom: bottomInset,
-          paddingTop: 2,
+          paddingTop: 0,
           elevation: 6,
         },
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textDim,
         tabBarShowLabel: false,
-        tabBarIconStyle: { marginTop: 0 },
-        tabBarItemStyle: { paddingVertical: 0 },
+        tabBarIconStyle: { marginTop: 0, marginBottom: 0 },
+        tabBarItemStyle: { paddingVertical: 0, justifyContent: 'center', alignItems: 'center' },
         tabBarHideOnKeyboard: true,
       }}
     >
@@ -162,14 +155,22 @@ export default function RootTabNavigator() {
         component={SearchStackScreen}
       />
       <Tab.Screen
-        name="Notifications"
+        name="Search"
         options={{
-          title: 'الإشعارات',
-          tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'notifications' : 'notifications-outline'} size={22} color={color} />,
-          tabBarBadge: unreadNotifications > 0 ? (unreadNotifications > 99 ? '99+' : unreadNotifications) : undefined,
-          tabBarBadgeStyle: { backgroundColor: colors.accent, color: colors.bg, fontSize: 10, minWidth: 16, height: 16, lineHeight: 16 },
+          title: 'بحث',
+          tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'search' : 'search-outline'} size={22} color={color} />,
         }}
-        component={NotificationsStackScreen}
+        component={SearchStackScreen}
+      />
+      <Tab.Screen
+        name="Chats"
+        options={{
+          title: 'المحادثات',
+          tabBarIcon: ({ color, focused }) => <MessagesTabIcon color={color} focused={focused} />,
+          tabBarBadge: totalUnread > 0 ? totalUnread : undefined,
+          tabBarBadgeStyle: { backgroundColor: colors.danger, color: '#fff', fontSize: 10, minWidth: 16, height: 16, lineHeight: 16 },
+        }}
+        component={ChatsStackScreen}
       />
       <Tab.Screen
         name="Profile"
