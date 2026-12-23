@@ -38,6 +38,8 @@ const { width: SCREEN_W } = Dimensions.get('window');
 export default function HomeScreen() {
   const navigation = useNavigation<Nav>();
   const { user } = useAuth();
+  const notificationsQuery = trpc.social.notifications.useQuery(undefined, { enabled: Boolean(user), retry: false });
+  const unreadNotifications = notificationsQuery.data?.filter((item) => !item.readAt).length ?? 0;
   const [refreshing, setRefreshing] = useState(false);
   const [trending, setTrending] = useState<NormalizedItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -94,8 +96,13 @@ export default function HomeScreen() {
             <Text style={styles.brand}>Blinkr</Text>
           </View>
           <View style={styles.headerActions}>
-            <Pressable style={styles.searchBtn} onPress={() => navigation.navigate('Search')} accessibilityRole="button" accessibilityLabel="البحث">
-              <Ionicons name="search" size={20} color={colors.text} />
+            <Pressable style={styles.notificationBtn} onPress={() => navigation.navigate('Notifications')} accessibilityRole="button" accessibilityLabel="الإشعارات">
+              <Ionicons name="notifications-outline" size={20} color={colors.text} />
+              {unreadNotifications > 0 ? (
+                <View style={styles.notificationBadge}>
+                  <Text style={styles.notificationBadgeText}>{unreadNotifications > 99 ? '99+' : unreadNotifications}</Text>
+                </View>
+              ) : null}
             </Pressable>
           </View>
         </View>
@@ -419,7 +426,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.md,
   },
   brand: { color: colors.text, fontSize: fontSizes.xxl, fontWeight: '800', letterSpacing: 0.3 },
-  searchBtn: {
+  notificationBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
@@ -428,7 +435,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: colors.border,
+    position: 'relative',
   },
+  notificationBadge: {
+    position: 'absolute',
+    top: -3,
+    right: -3,
+    minWidth: 17,
+    height: 17,
+    borderRadius: 9,
+    paddingHorizontal: 3,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: colors.bg,
+  },
+  notificationBadgeText: { color: colors.bg, fontSize: 9, lineHeight: 12, fontWeight: '800' },
   hero: {
     width: SCREEN_W - spacing.lg * 2,
     height: 224,
