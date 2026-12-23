@@ -77,21 +77,6 @@ function HomeTabIcon({ color, focused }: { color: string; focused: boolean }) {
   );
 }
 
-function ProfileFallbackIcon({ color }: { color: string }) {
-  return (
-    <Svg width={24} height={24} viewBox="0 0 64 64">
-      <Path
-        d="M32 7c-9 0-14 7-14 15 0 7 5 12 14 12s14-5 14-12C46 14 41 7 32 7Z"
-        fill={color}
-      />
-      <Path
-        d="M8 57c3-12 10-18 24-18s21 6 24 18c-15 5-33 5-48 0Z"
-        fill={color}
-      />
-    </Svg>
-  );
-}
-
 function HomeStackScreen() {
   return <ContentStackNavigator initialRouteName="HomeMain" HomeComponent={HomeScreen} />;
 }
@@ -183,7 +168,7 @@ export default function RootTabNavigator() {
       />
       <Tab.Screen
         name="Profile"
-        options={{ title: 'الملف الشخصي', tabBarIcon: ({ color }) => <ProfileFallbackIcon color={color} /> }}
+        options={{ title: 'الملف الشخصي', tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'person' : 'person-outline'} size={22} color={color} /> }}
         component={ProfileStackScreen}
       />
     </Tab.Navigator>
