@@ -10,6 +10,7 @@ import TrendingScreen from '../screens/TrendingScreen';
 import ChatsScreen from '../screens/ChatsScreen';
 import SearchScreen from '../screens/SearchScreen';
 import ProfileScreen from '../screens/ProfileScreen';
+import NotificationsScreen from '../screens/NotificationsScreen';
 import { trpc } from '../lib/trpc';
 import { useAuth } from '../hooks/use-auth';
 import { colors } from '../lib/theme';
@@ -91,6 +92,10 @@ function ChatsStackScreen() {
 
 function SearchStackScreen() {
   return <ContentStackNavigator initialRouteName="Search" HomeComponent={SearchScreen} />;
+}
+
+function NotificationsStackScreen() {
+  return <ContentStackNavigator initialRouteName="Notifications" HomeComponent={NotificationsScreen} />;
 }
 
 function ProfileStackScreen() {
