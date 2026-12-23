@@ -119,6 +119,8 @@ export default function RootTabNavigator() {
   const { user } = useAuth();
   const conversationsQuery = trpc.social.conversations.useQuery(undefined, { enabled: Boolean(user), retry: 1, refetchInterval: 5000 });
   const totalUnread = conversationsQuery.data?.reduce((total, conversation) => total + conversation.unreadCount, 0) ?? 0;
+  const notificationsQuery = trpc.social.notifications.useQuery(undefined, { enabled: Boolean(user), retry: false });
+  const unreadNotifications = notificationsQuery.data?.filter((item) => !item.readAt).length ?? 0;
 
   return (
     <Tab.Navigator
@@ -165,7 +167,7 @@ export default function RootTabNavigator() {
         name="Search"
         options={{
           title: 'بحث',
-          tabBarIcon: ({ color }) => <Svg width={24} height={24} viewBox="0 0 48 48" fill="none"><Path d="M19 9a10 10 0 1 0 0 20a10 10 0 0 0 0-20Z" stroke={color} strokeWidth={2.1} /><Path d="m26.5 26.5 9 9" stroke={color} strokeWidth={2.1} strokeLinecap="round" /></Svg>,
+          tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'search' : 'search-outline'} size={22} color={color} />,
         }}
         component={SearchStackScreen}
       />
@@ -173,7 +175,9 @@ export default function RootTabNavigator() {
         name="Notifications"
         options={{
           title: 'الإشعارات',
-          tabBarButton: () => null,
+          tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'notifications' : 'notifications-outline'} size={22} color={color} />,
+          tabBarBadge: unreadNotifications > 0 ? (unreadNotifications > 99 ? '99+' : unreadNotifications) : undefined,
+          tabBarBadgeStyle: { backgroundColor: colors.accent, color: colors.bg, fontSize: 10, minWidth: 16, height: 16, lineHeight: 16 },
         }}
         component={NotificationsStackScreen}
       />
