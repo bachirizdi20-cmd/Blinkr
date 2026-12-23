@@ -137,24 +137,6 @@ export default function RootTabNavigator() {
         component={TrendingStackScreen}
       />
       <Tab.Screen
-        name="Chats"
-        options={{
-          title: 'المحادثات',
-          tabBarIcon: ({ color, focused }) => <MessagesTabIcon color={color} focused={focused} />,
-          tabBarBadge: totalUnread > 0 ? totalUnread : undefined,
-          tabBarBadgeStyle: { backgroundColor: colors.danger, color: '#fff', fontSize: 10, minWidth: 16, height: 16, lineHeight: 16 },
-        }}
-        component={ChatsStackScreen}
-      />
-      <Tab.Screen
-        name="Search"
-        options={{
-          title: 'بحث',
-          tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'search' : 'search-outline'} size={22} color={color} />,
-        }}
-        component={SearchStackScreen}
-      />
-      <Tab.Screen
         name="Search"
         options={{
           title: 'بحث',
