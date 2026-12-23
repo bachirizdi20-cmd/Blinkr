@@ -2,6 +2,7 @@ import React from 'react';
 import { Platform, StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ContentStackNavigator from './ContentStack';
 import HomeScreen from '../screens/HomeScreen';
@@ -15,6 +16,28 @@ import { useAuth } from '../hooks/use-auth';
 import { colors } from '../lib/theme';
 
 const Tab = createBottomTabNavigator();
+
+function MessagesTabIcon({ color, focused }: { color: string; focused: boolean }) {
+  const stroke = color;
+  return (
+    <Svg width={24} height={24} viewBox="0 0 64 64" fill="none">
+      <Path
+        d="M9 18 Q9 11 17 11 H39 Q47 11 47 19 V32 Q47 39 39 39 H24 L12 49 V39 Q9 36 9 32Z"
+        fill={focused ? color : 'none'}
+        stroke={stroke}
+        strokeWidth={2.5}
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M24 45 H42 Q53 45 53 34 V26"
+        fill="none"
+        stroke={stroke}
+        strokeWidth={2.5}
+        strokeLinecap="round"
+      />
+    </Svg>
+  );
+}
 
 function HomeStackScreen() {
   return <ContentStackNavigator initialRouteName="HomeMain" HomeComponent={HomeScreen} />;
@@ -85,7 +108,7 @@ export default function RootTabNavigator() {
         name="Chats"
         options={{
           title: 'المحادثات',
-          tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'chatbubbles' : 'chatbubbles-outline'} size={22} color={color} />,
+          tabBarIcon: ({ color, focused }) => <MessagesTabIcon color={color} focused={focused} />,
           tabBarBadge: totalUnread > 0 ? totalUnread : undefined,
           tabBarBadgeStyle: { backgroundColor: colors.danger, color: '#fff', fontSize: 10, minWidth: 16, height: 16, lineHeight: 16 },
         }}
