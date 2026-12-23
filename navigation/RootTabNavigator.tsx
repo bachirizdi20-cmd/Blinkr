@@ -39,6 +39,45 @@ function MessagesTabIcon({ color, focused }: { color: string; focused: boolean }
   );
 }
 
+function HomeTabIcon({ color, focused }: { color: string; focused: boolean }) {
+  return (
+    <Svg width={24} height={24} viewBox="0 0 64 64">
+      {focused ? (
+        <>
+          <Path
+            d="M10 29 32 9 54 29 V49 Q54 55 48 55 H16 Q10 55 10 49Z"
+            fill={color}
+            stroke={color}
+            strokeWidth={3.2}
+            strokeLinejoin="round"
+          />
+          <Path
+            d="M26 55 V43 Q26 37 32 37 Q38 37 38 43 V55Z"
+            fill={colors.bg}
+          />
+        </>
+      ) : (
+        <>
+          <Path
+            d="M10 29 32 9 54 29 V49 Q54 55 48 55 H16 Q10 55 10 49Z"
+            fill="none"
+            stroke={color}
+            strokeWidth={3.2}
+            strokeLinejoin="round"
+          />
+          <Path
+            d="M26 55 V43 Q26 37 32 37 Q38 37 38 43 V55"
+            fill="none"
+            stroke={color}
+            strokeWidth={3.2}
+            strokeLinecap="round"
+          />
+        </>
+      )}
+    </Svg>
+  );
+}
+
 function HomeStackScreen() {
   return <ContentStackNavigator initialRouteName="HomeMain" HomeComponent={HomeScreen} />;
 }
@@ -96,7 +135,7 @@ export default function RootTabNavigator() {
     >
       <Tab.Screen
         name="Home"
-        options={{ title: 'الرئيسية', tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'home' : 'home-outline'} size={20} color={color} /> }}
+        options={{ title: 'الرئيسية', tabBarIcon: ({ color, focused }) => <HomeTabIcon color={color} focused={focused} /> }}
         component={HomeStackScreen}
       />
       <Tab.Screen
