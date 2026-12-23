@@ -38,8 +38,6 @@ const { width: SCREEN_W } = Dimensions.get('window');
 export default function HomeScreen() {
   const navigation = useNavigation<Nav>();
   const { user } = useAuth();
-  const notificationsQuery = trpc.social.notifications.useQuery(undefined, { enabled: Boolean(user), retry: false });
-  const unreadNotifications = notificationsQuery.data?.filter((item) => !item.readAt).length ?? 0;
   const [refreshing, setRefreshing] = useState(false);
   const [trending, setTrending] = useState<NormalizedItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -96,9 +94,8 @@ export default function HomeScreen() {
             <Text style={styles.brand}>Blinkr</Text>
           </View>
           <View style={styles.headerActions}>
-            <Pressable style={styles.notificationBtn} onPress={() => navigation.getParent()?.navigate('Notifications' as never)} accessibilityRole="button" accessibilityLabel="الإشعارات">
-              <Ionicons name="notifications-outline" size={22} color={colors.text} />
-              {unreadNotifications > 0 ? <View style={styles.notificationBadge}><Text style={styles.notificationBadgeText}>{unreadNotifications > 99 ? '99+' : unreadNotifications}</Text></View> : null}
+            <Pressable style={styles.searchBtn} onPress={() => navigation.navigate('Search')} accessibilityRole="button" accessibilityLabel="البحث">
+              <Ionicons name="search" size={20} color={colors.text} />
             </Pressable>
           </View>
         </View>
@@ -422,9 +419,16 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.md,
   },
   brand: { color: colors.text, fontSize: fontSizes.xxl, fontWeight: '800', letterSpacing: 0.3 },
-  notificationBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', position: 'relative' },
-  notificationBadge: { position: 'absolute', top: 2, right: 1, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 3, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
-  notificationBadgeText: { color: colors.bg, fontSize: 9, fontWeight: '800' },
+  searchBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
   hero: {
     width: SCREEN_W - spacing.lg * 2,
     height: 224,
