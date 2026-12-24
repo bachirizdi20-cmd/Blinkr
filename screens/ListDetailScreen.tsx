@@ -32,6 +32,9 @@ export default function ListDetailScreen() {
   const list = lib.lists.find((l) => l.id === route.params.listId);
 
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [editName, setEditName] = useState('');
+  const [editDescription, setEditDescription] = useState('');
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [results, setResults] = useState<MediaRef[]>([]);
@@ -87,10 +90,32 @@ export default function ListDetailScreen() {
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <View style={styles.headerRow}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.header} numberOfLines={1}>{list.name}</Text>
-          {!!list.description && <Text style={styles.desc} numberOfLines={2}>{list.description}</Text>}
-          <Text style={styles.count}>{list.items.length.toLocaleString('ar')} عنصر</Text>
+          {editing ? (
+            <View style={{ gap: spacing.xs }}>
+              <TextInput style={styles.input} value={editName} onChangeText={setEditName} placeholder="اسم القائمة" placeholderTextColor={colors.textFaint} maxLength={100} />
+              <TextInput style={styles.input} value={editDescription} onChangeText={setEditDescription} placeholder="الوصف (اختياري)" placeholderTextColor={colors.textFaint} maxLength={500} />
+              <View style={{ flexDirection: 'row-reverse', gap: spacing.sm }}>
+                <Pressable onPress={() => {
+                  const name = editName.trim();
+                  if (!name) { Alert.alert('اسم القائمة مطلوب'); return; }
+                  lib.renameList(list.id, name, editDescription.trim());
+                  void syncListMutation.mutateAsync({ listKey: list.id, name, description: editDescription.trim(), itemsJson: JSON.stringify(list.items), visibility: list.visibility ?? 'private' }).catch(() => {});
+                  setEditing(false);
+                }}><Text style={styles.retryText}>حفظ</Text></Pressable>
+                <Pressable onPress={() => setEditing(false)}><Text style={styles.searchMessage}>إلغاء</Text></Pressable>
+              </View>
+            </View>
+          ) : (
+            <>
+              <Text style={styles.header} numberOfLines={1}>{list.name}</Text>
+              {!!list.description && <Text style={styles.desc} numberOfLines={2}>{list.description}</Text>}
+              <Text style={styles.count}>{list.items.length.toLocaleString('ar')} عنصر</Text>
+            </>
+          )}
         </View>
+        <Pressable style={styles.iconBtn} onPress={() => { setEditName(list.name); setEditDescription(list.description); setEditing((value) => !value); }} accessibilityLabel="تعديل اسم القائمة ووصفها">
+          <Ionicons name={editing ? 'close' : 'create-outline'} size={18} color={colors.text} />
+        </Pressable>
         <Pressable
           style={styles.iconBtn}
           onPress={() => {
