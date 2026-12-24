@@ -77,6 +77,7 @@ function RemoteUserProfile({
   const profileQuery = trpc.social.profile.useQuery({ userId });
   const reviewsQuery = trpc.social.userReviews.useQuery({ userId }, { enabled: Boolean(profileQuery.data) });
   const publicLibraryQuery = trpc.social.userLibrary.useQuery({ userId }, { enabled: Boolean(profileQuery.data) });
+  const userListsQuery = trpc.social.userLists.useQuery({ userId }, { enabled: Boolean(profileQuery.data) });
   const mediaStatusesQuery = trpc.social.userMediaStatuses.useQuery({ userId }, { enabled: Boolean(profileQuery.data) });
   const followMutation = trpc.social.toggleFollow.useMutation({
     onSuccess: () => { void profileQuery.refetch(); },
@@ -214,7 +215,15 @@ function RemoteUserProfile({
 
         <ProfileSectionTabs activeTab={activeTab} onChange={handleProfileTabChange} />
 
-        {activeTab === 'reviews' ? (
+        {activeTab === 'lists' ? (
+          <PublicListsSection
+            lists={userListsQuery.data ?? []}
+            loading={userListsQuery.isLoading}
+            error={userListsQuery.isError}
+            onRetry={() => void userListsQuery.refetch()}
+            onOpen={onOpenMedia}
+          />
+        ) : activeTab === 'reviews' ? (
           <View>
             {reviewsQuery.isLoading ? (
               <ReviewsSkeleton />
@@ -277,6 +286,61 @@ type PublicUserLibrary = {
   diary: PublicMediaItem[];
 };
 
+function PublicListsSection({
+  lists,
+  loading,
+  error,
+  onRetry,
+  onOpen,
+}: {
+  lists: Array<{ id: number; listKey: string; name: string; description: string; itemsJson: string; visibility: 'public' | 'private'; likeCount: number; commentCount: number; savedByMe: boolean }>;
+  loading: boolean;
+  error: boolean;
+  onRetry: () => void;
+  onOpen: (item: CatalogItemLink) => void;
+}) {
+  if (loading) return <ReviewsSkeleton />;
+  if (error) return <View style={styles.inlineError}><Text style={styles.emptyText}>تعذر تحميل القوائم.</Text><Pressable onPress={onRetry}><Text style={styles.retryText}>إعادة المحاولة</Text></Pressable></View>;
+  if (!lists.length) return <View style={styles.emptyReviews}><Ionicons name="list-outline" size={26} color={colors.textFaint} /><Text style={styles.emptyTitle}>لا توجد قوائم منشورة بعد</Text><Text style={styles.emptyText}>ستظهر هنا القوائم العامة لهذا المستخدم.</Text></View>;
+  return (
+    <View style={styles.reviewsList}>
+      {lists.map((list) => {
+        let items: Array<{ mediaType: 'movie' | 'tv' | 'book'; mediaId: number; title: string; posterPath: string | null }> = [];
+        try {
+          const parsed: unknown = JSON.parse(list.itemsJson || '[]');
+          if (Array.isArray(parsed)) items = parsed.filter((item) => item && typeof item === 'object' && ['movie', 'tv', 'book'].includes((item as any).mediaType) && Number.isFinite(Number((item as any).mediaId)) && typeof (item as any).title === 'string').slice(0, 100) as typeof items;
+        } catch {}
+        return (
+          <View key={list.id} style={styles.reviewCard}>
+            <View style={styles.listPostHeader}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.listPostTitle}>{list.name}</Text>
+                {!!list.description && <Text style={styles.emptyText}>{list.description}</Text>}
+                <Text style={styles.reviewMeta}>{items.length.toLocaleString('ar')} عمل</Text>
+              </View>
+              <Ionicons name="albums-outline" size={22} color={colors.accent} />
+            </View>
+            <View style={styles.listPostItems}>
+              {items.slice(0, 6).map((item) => {
+                const poster = catalogPosterUrl(item.mediaType, item.posterPath, 'w200');
+                return (
+                  <Pressable key={item.mediaType + '-' + item.mediaId} onPress={() => onOpen({ mediaType: item.mediaType, mediaId: item.mediaId, title: item.title, posterPath: item.posterPath })}>
+                    {poster ? <Image source={{ uri: poster }} style={styles.listPostPoster} contentFit="cover" /> : <View style={[styles.listPostPoster, styles.posterFallback]}><Ionicons name="image-outline" size={18} color={colors.textFaint} /></View>}
+                  </Pressable>
+                );
+              })}
+            </View>
+            <View style={styles.reviewFooter}>
+              <Text style={styles.reviewMeta}>{list.likeCount.toLocaleString('ar')} إعجاب · {list.commentCount.toLocaleString('ar')} تعليق</Text>
+              <Ionicons name={list.savedByMe ? 'bookmark' : 'bookmark-outline'} size={16} color={list.savedByMe ? colors.accent : colors.textFaint} />
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 function PublicMediaSection({
   tab,
   library,
@@ -337,6 +401,10 @@ const styles = StyleSheet.create({
   secondaryButtonText: { color: colors.text },
   sectionTitle: { color: colors.text, fontSize: fontSizes.lg, lineHeight: 24, fontWeight: '800', textAlign: 'right' },
   publicMediaSection: { marginBottom: spacing.xl },
+  listPostHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  listPostTitle: { color: colors.text, fontSize: fontSizes.md, fontWeight: '900', textAlign: 'right' },
+  listPostItems: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.md },
+  listPostPoster: { width: 58, height: 82, borderRadius: radius.sm, backgroundColor: colors.surfaceHigh },
   reviewLoading: { minHeight: 100, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.md },
   inlineError: { alignItems: 'center', gap: spacing.sm, backgroundColor: colors.surface, borderRadius: radius.md, padding: spacing.lg },
   retryText: { color: colors.accent, fontSize: fontSizes.sm, fontWeight: '800' },
