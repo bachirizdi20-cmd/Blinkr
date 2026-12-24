@@ -14,6 +14,7 @@ import { searchMulti } from '../lib/tmdb';
 import { NormalizedItem } from '../types/tmdb';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
+import { trpc } from '../lib/trpc';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 type RouteT = RouteProp<ContentStackParamList, 'ListDetail'>;
@@ -27,6 +28,8 @@ export default function ListDetailScreen() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteT>();
   const lib = useLibrary();
+  const syncListMutation = trpc.social.syncList.useMutation();
+  const deleteListMutation = trpc.social.deleteList.useMutation();
   const list = lib.lists.find((l) => l.id === route.params.listId);
 
   const [adding, setAdding] = useState(false);
@@ -70,7 +73,7 @@ export default function ListDetailScreen() {
   const handleDeleteList = () => {
     Alert.alert('حذف القائمة', `هل تريد حذف «${list.name}»؟`, [
       { text: 'إلغاء', style: 'cancel' },
-      { text: 'حذف', style: 'destructive', onPress: () => { lib.deleteList(list.id); navigation.goBack(); } },
+      { text: 'حذف', style: 'destructive', onPress: () => { lib.deleteList(list.id); void deleteListMutation.mutateAsync({ listKey: list.id }).catch(() => {}); navigation.goBack(); } },
     ]);
   };
 
@@ -82,6 +85,17 @@ export default function ListDetailScreen() {
           {!!list.description && <Text style={styles.desc} numberOfLines={2}>{list.description}</Text>}
           <Text style={styles.count}>{list.items.length.toLocaleString('ar')} عنصر</Text>
         </View>
+        <Pressable
+          style={styles.iconBtn}
+          onPress={() => {
+            const visibility = list.visibility === 'private' ? 'public' : 'private';
+            lib.setListVisibility(list.id, visibility);
+            void syncListMutation.mutateAsync({ listKey: list.id, name: list.name, description: list.description, itemsJson: JSON.stringify(list.items), visibility }).catch(() => {});
+          }}
+          accessibilityLabel={list.visibility === 'private' ? 'جعل القائمة عامة' : 'جعل القائمة خاصة'}
+        >
+          <Ionicons name={list.visibility === 'private' ? 'lock-closed-outline' : 'globe-outline'} size={18} color={list.visibility === 'private' ? colors.accent : colors.textFaint} />
+        </Pressable>
         <Pressable style={styles.iconBtn} onPress={() => setAdding((v) => !v)}>
           <Ionicons name={adding ? 'close' : 'add'} size={20} color={colors.text} />
         </Pressable>
@@ -108,17 +122,22 @@ export default function ListDetailScreen() {
                   <Pressable
                     key={`${item.mediaType}-${item.id}`}
                     style={styles.resultRow}
-                    onPress={() =>
-                      lib.toggleItemInList(list.id, {
-                        mediaType: item.mediaType,
-                        mediaId: item.id,
-                        title: item.title,
-                        posterPath: item.posterPath,
-                        genreIds: item.genreIds,
-                        voteAverage: item.voteAverage,
-                        date: item.date,
-                      })
-                    }
+                    onPress={() => {
+                      const mediaRef = {
+                        mediaType: item.mediaType, mediaId: item.id, title: item.title,
+                        posterPath: item.posterPath, genreIds: item.genreIds,
+                        voteAverage: item.voteAverage, date: item.date,
+                      };
+                      const existsNow = list.items.some((entry) => entry.mediaType === item.mediaType && entry.mediaId === item.id);
+                      const nextItems = existsNow
+                        ? list.items.filter((entry) => !(entry.mediaType === item.mediaType && entry.mediaId === item.id))
+                        : [mediaRef, ...list.items];
+                      lib.toggleItemInList(list.id, mediaRef);
+                      void syncListMutation.mutateAsync({
+                        listKey: list.id, name: list.name, description: list.description,
+                        itemsJson: JSON.stringify(nextItems), visibility: list.visibility ?? 'public',
+                      }).catch(() => {});
+                    }}
                   >
                     <Text style={styles.resultTitle} numberOfLines={1}>{item.title}</Text>
                     <Ionicons name={included ? 'checkmark-circle' : 'add-circle-outline'} size={20} color={included ? colors.accent : colors.textFaint} />
