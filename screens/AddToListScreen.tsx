@@ -34,10 +34,10 @@ export default function AddToListScreen() {
   const handleCreate = () => {
     const name = newName.trim();
     if (!name) return;
-    const id = lib.createList(name, newDescription.trim());
+    const id = lib.createList(name, newDescription.trim(), 'private');
     const currentItem = { mediaType, mediaId, title, posterPath, genreIds };
     lib.toggleItemInList(id, currentItem);
-    void syncListMutation.mutateAsync({ listKey: id, name, description: newDescription.trim(), itemsJson: JSON.stringify([currentItem]), visibility: 'public' }).catch(() => {});
+    void syncListMutation.mutateAsync({ listKey: id, name, description: newDescription.trim(), itemsJson: JSON.stringify([currentItem]), visibility: 'private' }).catch(() => {});
     setNewName('');
     setNewDescription('');
     setCreating(false);
