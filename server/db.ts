@@ -1040,8 +1040,8 @@ async function canViewSocialList(viewerId: number, list: typeof socialLists.$inf
   if (list.visibility !== "public" || await isBlockedEitherWay(db, viewerId, list.ownerId)) return false;
   const ownerData = await db.select({ isPrivate: userData.isPrivate }).from(userData).where(eq(userData.userId, list.ownerId)).limit(1);
   if (ownerData[0]?.isPrivate) {
-    const follows = await db.select({ id: follows.id }).from(follows).where(and(eq(follows.followerId, viewerId), eq(follows.followingId, list.ownerId))).limit(1);
-    return Boolean(follows[0]);
+    const followRows = await db.select({ id: follows.id }).from(follows).where(and(eq(follows.followerId, viewerId), eq(follows.followingId, list.ownerId))).limit(1);
+    return Boolean(followRows[0]);
   }
   return true;
 }
