@@ -13,7 +13,7 @@ type Props = {
   completionLabel: string;
   listLabel: string;
   onReview: () => void;
-  onAddToList: () => void;
+  onAddToList?: () => void;
   onToggleList: () => void;
   onToggleCompleted: () => void;
   onToggleFavorite: () => void;
@@ -26,7 +26,7 @@ export default function DetailActionBar({
   return (
     <View style={styles.bar}>
       <Action icon="create-outline" label="تسجيل مراجعة" onPress={onReview} />
-      <Action icon="list-outline" label="إضافة لقائمة" onPress={onAddToList} />
+      {onAddToList ? <Action icon="list-outline" label="إضافة لقائمة" onPress={onAddToList} /> : null}
       <Action icon={inList ? 'bookmark' : 'bookmark-outline'} label={listLabel} active={inList} onPress={onToggleList} />
       <Action icon={completed ? 'checkmark-circle' : 'checkmark-circle-outline'} label={completionLabel} active={completed} onPress={onToggleCompleted} />
       {showFavorite && onToggleFavorite ? <Action icon={isFavorite ? 'heart' : 'heart-outline'} label="مفضل" active={isFavorite} onPress={onToggleFavorite} iconSize={29} /> : null}
