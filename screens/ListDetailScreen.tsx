@@ -156,7 +156,7 @@ export default function ListDetailScreen() {
                     style={styles.resultRow}
                     onPress={() => {
                       const mediaRef = {
-                        mediaType: item.mediaType, mediaId: item.id, title: item.title,
+                        mediaType: item.mediaType, mediaId: item.mediaId, title: item.title,
                         posterPath: item.posterPath, genreIds: item.genreIds,
                         voteAverage: item.voteAverage, date: item.date,
                       };
