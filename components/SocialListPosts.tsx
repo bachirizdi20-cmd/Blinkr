@@ -3,7 +3,8 @@ import { View, Text, Pressable, TextInput, StyleSheet, Share } from 'react-nativ
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { trpc } from '../lib/trpc';
-import { CatalogItemLink, catalogPosterUrl } from '../lib/catalog-navigation';
+import { catalogPosterUrl } from '../lib/catalog-navigation';
+import type { CatalogItemLink } from '../lib/catalog-navigation';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
 
 type ListItem = { mediaType: 'movie' | 'tv' | 'book'; mediaId: number; title: string; posterPath: string | null };
