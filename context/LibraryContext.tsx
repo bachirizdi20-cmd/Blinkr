@@ -286,7 +286,7 @@ export function LibraryProvider({ children, accountId }: { children: React.React
           ...l,
           items: exists
             ? l.items.filter((i) => !(i.mediaType === item.mediaType && i.mediaId === item.mediaId))
-            : [item, ...l.items],
+            : [...l.items, item],
         };
       })
     );
