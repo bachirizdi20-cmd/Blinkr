@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, Pressable, TextInput, StyleSheet } from 'react-native';
+import { View, Text, Pressable, TextInput, StyleSheet, Share } from 'react-native';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { trpc } from '../lib/trpc';
@@ -74,6 +74,9 @@ function ListPostCard({ row, onOpenMedia, onRefresh }: { row: ListPost; onOpenMe
         <Pressable style={styles.action} onPress={() => setCommentOpen((v) => !v)}>
           <Ionicons name="chatbubble-outline" size={18} color={colors.textDim} />
           <Text style={styles.count}>{row.commentCount.toLocaleString('ar')}</Text>
+        </Pressable>
+        <Pressable style={styles.action} onPress={() => { void Share.share({ message: `${row.list.name}${row.list.description ? '\\n' + row.list.description : ''}` }); }}>
+          <Ionicons name="share-social-outline" size={18} color={colors.textDim} />
         </Pressable>
         <Pressable style={styles.action} onPress={() => save.mutate({ listId: row.list.id })} disabled={save.isPending}>
           <Ionicons name={row.savedByMe ? 'bookmark' : 'bookmark-outline'} size={18} color={row.savedByMe ? colors.accent : colors.textDim} />
