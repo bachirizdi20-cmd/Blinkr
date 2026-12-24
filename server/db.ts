@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, avg, count, eq, desc, isNull, gt, or, not, inArray, like } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertMediaStatus, InsertReview, InsertUser, InsertUserData, MediaStatus, Review, authTokens, avatarBlobs, blocks, follows, followRequests, notifications, reports, reviewComments, reviewLikes, mediaStatuses, reviews, UserData, userData, users, conversations, chatMessages, InsertChatMessage } from "../drizzle/schema";
+import { InsertMediaStatus, InsertReview, InsertUser, InsertUserData, MediaStatus, Review, authTokens, avatarBlobs, blocks, follows, followRequests, notifications, reports, reviewComments, reviewLikes, mediaStatuses, reviews, UserData, userData, users, conversations, chatMessages, InsertChatMessage, socialLists, socialListLikes, socialListComments, socialListSaves } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 import { getDatabaseConnectionOptions } from "./database-connection";
 import { randomBytes, createHash } from "node:crypto";
@@ -1021,4 +1021,156 @@ export async function deleteConversation(userId: number, otherUserId: number) {
   await db.delete(chatMessages).where(eq(chatMessages.conversationId, conversation.id));
   await db.delete(conversations).where(eq(conversations.id, conversation.id));
   return { success: true } as const;
+}
+
+
+type SocialListInput = {
+  ownerId: number;
+  listKey: string;
+  name: string;
+  description: string;
+  itemsJson: string;
+  visibility: "public" | "private";
+};
+
+async function canViewSocialList(viewerId: number, list: typeof socialLists.$inferSelect) {
+  const db = await getDb();
+  if (!db) return false;
+  if (viewerId === list.ownerId) return true;
+  if (list.visibility !== "public" || await isBlockedEitherWay(db, viewerId, list.ownerId)) return false;
+  const ownerData = await db.select({ isPrivate: userData.isPrivate }).from(userData).where(eq(userData.userId, list.ownerId)).limit(1);
+  if (ownerData[0]?.isPrivate) {
+    const followRows = await db.select({ id: follows.id }).from(follows).where(and(eq(follows.followerId, viewerId), eq(follows.followingId, list.ownerId))).limit(1);
+    return Boolean(followRows[0]);
+  }
+  return true;
+}
+
+export async function upsertSocialList(input: SocialListInput) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const existing = await db.select().from(socialLists)
+    .where(and(eq(socialLists.ownerId, input.ownerId), eq(socialLists.listKey, input.listKey))).limit(1);
+  if (existing[0]) {
+    await db.update(socialLists).set({
+      name: input.name, description: input.description, itemsJson: input.itemsJson,
+      visibility: input.visibility, updatedAt: new Date(),
+    }).where(eq(socialLists.id, existing[0].id));
+    return { id: existing[0].id, listKey: input.listKey };
+  }
+  await db.insert(socialLists).values(input);
+  const rows = await db.select({ id: socialLists.id }).from(socialLists)
+    .where(and(eq(socialLists.ownerId, input.ownerId), eq(socialLists.listKey, input.listKey))).limit(1);
+  if (!rows[0]) throw new Error("Could not persist social list");
+  return { id: rows[0].id, listKey: input.listKey };
+}
+
+export async function deleteSocialList(userId: number, listKey: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const row = (await db.select().from(socialLists).where(and(eq(socialLists.ownerId, userId), eq(socialLists.listKey, listKey))).limit(1))[0];
+  if (!row) return { success: true } as const;
+  await db.delete(socialListLikes).where(eq(socialListLikes.listId, row.id));
+  await db.delete(socialListComments).where(eq(socialListComments.listId, row.id));
+  await db.delete(socialListSaves).where(eq(socialListSaves.listId, row.id));
+  await db.delete(socialLists).where(eq(socialLists.id, row.id));
+  return { success: true } as const;
+}
+
+export async function listSocialListsForUser(viewerId: number, targetUserId: number) {
+  const db = await getDb();
+  if (!db || await isBlockedEitherWay(db, viewerId, targetUserId)) return [];
+  const rows = await db.select().from(socialLists).where(eq(socialLists.ownerId, targetUserId)).orderBy(desc(socialLists.updatedAt)).limit(50);
+  const result = [];
+  for (const row of rows) {
+    if (!(await canViewSocialList(viewerId, row))) continue;
+    const [likes, comments, saves, myLike, mySave] = await Promise.all([
+      db.select({ id: socialListLikes.id }).from(socialListLikes).where(eq(socialListLikes.listId, row.id)),
+      db.select({ id: socialListComments.id }).from(socialListComments).where(eq(socialListComments.listId, row.id)),
+      db.select({ id: socialListSaves.id }).from(socialListSaves).where(eq(socialListSaves.listId, row.id)),
+      db.select({ id: socialListLikes.id }).from(socialListLikes).where(and(eq(socialListLikes.listId, row.id), eq(socialListLikes.userId, viewerId))).limit(1),
+      db.select({ id: socialListSaves.id }).from(socialListSaves).where(and(eq(socialListSaves.listId, row.id), eq(socialListSaves.userId, viewerId))).limit(1),
+    ]);
+    result.push({ ...row, likeCount: likes.length, commentCount: comments.length, saveCount: saves.length, likedByMe: Boolean(myLike[0]), savedByMe: Boolean(mySave[0]) });
+  }
+  return result;
+}
+
+export async function listSocialListsFeed(viewerId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  const followingIds = await listFollowingIds(viewerId);
+  if (!followingIds.length) return [];
+  const blocked = await db.select({ userId: blocks.userId, blockedUserId: blocks.blockedUserId }).from(blocks)
+    .where(or(eq(blocks.userId, viewerId), eq(blocks.blockedUserId, viewerId)));
+  const blockedIds = blocked.map((row) => row.userId === viewerId ? row.blockedUserId : row.userId);
+  const allowedIds = followingIds.filter((id) => !blockedIds.includes(id));
+  if (!allowedIds.length) return [];
+  const rows = await db.select({
+    list: socialLists, username: userData.username, displayName: users.name, avatarUrl: userData.avatarUrl,
+  }).from(socialLists).innerJoin(users, eq(users.id, socialLists.ownerId))
+    .leftJoin(userData, eq(userData.userId, socialLists.ownerId))
+    .where(and(inArray(socialLists.ownerId, allowedIds), eq(socialLists.visibility, "public")))
+    .orderBy(desc(socialLists.updatedAt)).limit(50);
+  const result = [];
+  for (const row of rows) {
+    const [likes, comments, saves, myLike, mySave] = await Promise.all([
+      db.select({ id: socialListLikes.id }).from(socialListLikes).where(eq(socialListLikes.listId, row.list.id)),
+      db.select({ id: socialListComments.id }).from(socialListComments).where(eq(socialListComments.listId, row.list.id)),
+      db.select({ id: socialListSaves.id }).from(socialListSaves).where(eq(socialListSaves.listId, row.list.id)),
+      db.select({ id: socialListLikes.id }).from(socialListLikes).where(and(eq(socialListLikes.listId, row.list.id), eq(socialListLikes.userId, viewerId))).limit(1),
+      db.select({ id: socialListSaves.id }).from(socialListSaves).where(and(eq(socialListSaves.listId, row.list.id), eq(socialListSaves.userId, viewerId))).limit(1),
+    ]);
+    result.push({ eventType: "list" as const, ...row, likeCount: likes.length, commentCount: comments.length, saveCount: saves.length, likedByMe: Boolean(myLike[0]), savedByMe: Boolean(mySave[0]) });
+  }
+  return result;
+}
+
+export async function toggleSocialListLike(userId: number, listId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const list = (await db.select().from(socialLists).where(eq(socialLists.id, listId)).limit(1))[0];
+  if (!list || !(await canViewSocialList(userId, list))) throw new Error("List unavailable");
+  const existing = await db.select().from(socialListLikes).where(and(eq(socialListLikes.listId, listId), eq(socialListLikes.userId, userId))).limit(1);
+  if (existing[0]) {
+    await db.delete(socialListLikes).where(eq(socialListLikes.id, existing[0].id));
+    return { liked: false } as const;
+  }
+  await db.insert(socialListLikes).values({ listId, userId });
+  return { liked: true } as const;
+}
+
+export async function addSocialListComment(userId: number, listId: number, text: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const list = (await db.select().from(socialLists).where(eq(socialLists.id, listId)).limit(1))[0];
+  if (!list || !(await canViewSocialList(userId, list))) throw new Error("List unavailable");
+  await db.insert(socialListComments).values({ listId, userId, text });
+  return { success: true } as const;
+}
+
+export async function listSocialListComments(viewerId: number, listId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  const list = (await db.select().from(socialLists).where(eq(socialLists.id, listId)).limit(1))[0];
+  if (!list || !(await canViewSocialList(viewerId, list))) return [];
+  return db.select({
+    comment: socialListComments, name: users.name, username: userData.username, avatarUrl: userData.avatarUrl,
+  }).from(socialListComments).innerJoin(users, eq(users.id, socialListComments.userId))
+    .leftJoin(userData, eq(userData.userId, socialListComments.userId))
+    .where(eq(socialListComments.listId, listId)).orderBy(desc(socialListComments.createdAt)).limit(100);
+}
+
+export async function toggleSocialListSave(userId: number, listId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const list = (await db.select().from(socialLists).where(eq(socialLists.id, listId)).limit(1))[0];
+  if (!list || !(await canViewSocialList(userId, list))) throw new Error("List unavailable");
+  const existing = await db.select().from(socialListSaves).where(and(eq(socialListSaves.listId, listId), eq(socialListSaves.userId, userId))).limit(1);
+  if (existing[0]) {
+    await db.delete(socialListSaves).where(eq(socialListSaves.id, existing[0].id));
+    return { saved: false } as const;
+  }
+  await db.insert(socialListSaves).values({ listId, userId });
+  return { saved: true } as const;
 }

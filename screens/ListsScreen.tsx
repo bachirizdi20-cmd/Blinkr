@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, Pressable, TextInput } from 'react-native';
 import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -11,12 +11,28 @@ import { useLibrary, UserList } from '../context/LibraryContext';
 import { catalogPosterUrl } from '../lib/catalog-navigation';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
+import { trpc } from '../lib/trpc';
 
 type Nav = NativeStackNavigationProp<ContentStackParamList>;
 
 export default function ListsScreen() {
   const navigation = useNavigation<Nav>();
   const lib = useLibrary();
+  const syncListMutation = trpc.social.syncList.useMutation();
+  const deleteListMutation = trpc.social.deleteList.useMutation();
+
+  useEffect(() => {
+    if (!lib.loaded) return;
+    lib.lists.forEach((item) => {
+      void syncListMutation.mutateAsync({
+        listKey: item.id,
+        name: item.name,
+        description: item.description,
+        itemsJson: JSON.stringify(item.items),
+        visibility: item.visibility ?? 'public',
+      }).catch(() => {});
+    });
+  }, [lib.loaded, lib.lists]);
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
   const [desc, setDesc] = useState('');
@@ -24,6 +40,7 @@ export default function ListsScreen() {
   const handleCreate = () => {
     if (!name.trim()) return;
     const id = lib.createList(name.trim(), desc.trim());
+    void syncListMutation.mutateAsync({ listKey: id, name: name.trim(), description: desc.trim(), itemsJson: '[]', visibility: 'public' }).catch(() => {});
     setName('');
     setDesc('');
     setCreating(false);
@@ -33,7 +50,7 @@ export default function ListsScreen() {
   const handleDelete = (item: UserList) => {
     Alert.alert('Delete list', `Delete "${item.name}"? This cannot be undone.`, [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => lib.deleteList(item.id) },
+      { text: 'Delete', style: 'destructive', onPress: () => { lib.deleteList(item.id); void deleteListMutation.mutateAsync({ listKey: item.id }).catch(() => {}); } },
     ]);
   };
 
@@ -97,6 +114,21 @@ export default function ListsScreen() {
                 {!!item.description && <Text style={styles.listDesc} numberOfLines={1}>{item.description}</Text>}
                 <Text style={styles.listCount}>{item.items.length} title{item.items.length !== 1 ? 's' : ''}</Text>
               </View>
+              <Pressable
+                onPress={() => {
+                  const visibility = item.visibility === 'private' ? 'public' : 'private';
+                  lib.setListVisibility(item.id, visibility);
+                  void syncListMutation.mutateAsync({
+                    listKey: item.id, name: item.name, description: item.description,
+                    itemsJson: JSON.stringify(item.items), visibility,
+                  }).catch(() => {});
+                }}
+                hitSlop={8}
+                style={{ padding: 6 }}
+                accessibilityLabel={item.visibility === 'private' ? 'جعل القائمة عامة' : 'جعل القائمة خاصة'}
+              >
+                <Ionicons name={item.visibility === 'private' ? 'lock-closed-outline' : 'globe-outline'} size={18} color={item.visibility === 'private' ? colors.accent : colors.textFaint} />
+              </Pressable>
               <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
             </Pressable>
           )}

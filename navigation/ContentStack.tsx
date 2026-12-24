@@ -81,7 +81,7 @@ export default function ContentStackNavigator({ initialRouteName, HomeComponent 
       <Stack.Screen
         name="AddToList"
         component={AddToListScreen}
-        options={{ headerShown: false, presentation: 'modal' }}
+        options={{ headerShown: false, presentation: 'transparentModal', animation: 'slide_from_bottom', contentStyle: { backgroundColor: 'transparent' } }}
       />
     </Stack.Navigator>
   );

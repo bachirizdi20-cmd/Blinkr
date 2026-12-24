@@ -31,6 +31,7 @@ export interface UserList {
   description: string;
   items: MediaRef[];
   createdAt: number;
+  visibility?: 'public' | 'private';
 }
 
 export interface UserProfile {
@@ -83,6 +84,7 @@ interface LibraryContextValue {
   createList: (name: string, description: string) => string;
   deleteList: (id: string) => void;
   renameList: (id: string, name: string, description: string) => void;
+  setListVisibility: (id: string, visibility: 'public' | 'private') => void;
   toggleItemInList: (listId: string, item: MediaRef) => void;
   isItemInList: (listId: string, mediaType: ReviewMediaType, mediaId: number) => boolean;
 
@@ -257,9 +259,9 @@ export function LibraryProvider({ children, accountId }: { children: React.React
     });
   }, []);
 
-  const createList = useCallback((name: string, description: string) => {
+  const createList = useCallback((name: string, description: string, visibility: 'public' | 'private' = 'public') => {
     const id = uid();
-    setLists((prev) => [{ id, name, description, items: [], createdAt: Date.now() }, ...prev]);
+    setLists((prev) => [{ id, name, description, visibility, items: [], createdAt: Date.now() }, ...prev]);
     return id;
   }, []);
 
@@ -271,6 +273,10 @@ export function LibraryProvider({ children, accountId }: { children: React.React
     setLists((prev) => prev.map((l) => (l.id === id ? { ...l, name, description } : l)));
   }, []);
 
+  const setListVisibility = useCallback((id: string, visibility: 'public' | 'private') => {
+    setLists((prev) => prev.map((l) => (l.id === id ? { ...l, visibility } : l)));
+  }, []);
+
   const toggleItemInList = useCallback((listId: string, item: MediaRef) => {
     setLists((prev) =>
       prev.map((l) => {
@@ -280,7 +286,7 @@ export function LibraryProvider({ children, accountId }: { children: React.React
           ...l,
           items: exists
             ? l.items.filter((i) => !(i.mediaType === item.mediaType && i.mediaId === item.mediaId))
-            : [item, ...l.items],
+            : [...l.items, item],
         };
       })
     );
@@ -357,6 +363,7 @@ export function LibraryProvider({ children, accountId }: { children: React.React
     createList,
     deleteList,
     renameList,
+    setListVisibility,
     toggleItemInList,
     isItemInList,
     updateProfile,

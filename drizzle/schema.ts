@@ -144,6 +144,47 @@ export const reports = mysqlTable("reports", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
+export const socialLists = mysqlTable("social_lists", {
+  id: int("id").autoincrement().primaryKey(),
+  ownerId: int("ownerId").notNull(),
+  listKey: varchar("listKey", { length: 100 }).notNull(),
+  name: varchar("name", { length: 100 }).notNull(),
+  description: varchar("description", { length: 500 }).notNull().default(""),
+  itemsJson: longtext("itemsJson").notNull(),
+  visibility: mysqlEnum("visibility", ["public", "private"]).notNull().default("public"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  ownerListIdx: uniqueIndex("social_lists_owner_list_idx").on(table.ownerId, table.listKey),
+  ownerUpdatedIdx: index("social_lists_owner_updated_idx").on(table.ownerId, table.updatedAt),
+}));
+
+export const socialListLikes = mysqlTable("social_list_likes", {
+  id: int("id").autoincrement().primaryKey(),
+  listId: int("listId").notNull(),
+  userId: int("userId").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => ({
+  listUserIdx: uniqueIndex("social_list_likes_list_user_idx").on(table.listId, table.userId),
+}));
+
+export const socialListComments = mysqlTable("social_list_comments", {
+  id: int("id").autoincrement().primaryKey(),
+  listId: int("listId").notNull(),
+  userId: int("userId").notNull(),
+  text: text("text").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const socialListSaves = mysqlTable("social_list_saves", {
+  id: int("id").autoincrement().primaryKey(),
+  listId: int("listId").notNull(),
+  userId: int("userId").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => ({
+  listUserIdx: uniqueIndex("social_list_saves_list_user_idx").on(table.listId, table.userId),
+}));
+
 export const reviews = mysqlTable("reviews", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("userId").notNull(),

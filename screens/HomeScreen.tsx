@@ -10,6 +10,7 @@ import {
   TextInput,
 } from 'react-native';
 import CompleteImage from '../components/CompleteImage';
+import SocialListPosts from '../components/SocialListPosts';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -136,6 +137,7 @@ export default function HomeScreen() {
           </Pressable>
         ) : null}
 
+        <SocialListPosts onOpenMedia={(item) => openCatalogItem(navigation, item)} enabled={Boolean(user)} />
         <SocialReviewFeed onOpenDetail={(review) => openCatalogItem(navigation, review)} enabled={Boolean(user)} />
         {error ? <ApiErrorState message={error} onRetry={load} /> : null}
 

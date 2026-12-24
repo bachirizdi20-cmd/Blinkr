@@ -101,6 +101,18 @@ export default function DetailScreen() {
     [detail, mediaType, id]
   );
 
+  const openAddToList = () => {
+    if (!mediaRef) return;
+    navigation.navigate('AddToList', {
+      mediaType,
+      mediaId: id,
+      title: mediaRef.title,
+      posterPath: mediaRef.posterPath,
+      genreIds: mediaRef.genreIds,
+    });
+  };
+  const listCount = lib.lists.filter((list) => lib.isItemInList(list.id, mediaType, id)).length;
+
   const favoriteSlots = Array.from({ length: 5 }, (_, index) => lib.profile.favorites?.[index] ?? null);
   const alreadyFavorite = Boolean(mediaRef && favoriteSlots.some((item) => item?.mediaType === mediaRef.mediaType && item.mediaId === mediaRef.mediaId));
   const hasFavoriteSlot = favoriteSlots.some((item) => item === null);
@@ -257,6 +269,14 @@ export default function DetailScreen() {
             onToggleFavorite={() => void handleToggleFavorite()}
           />
 
+          <Pressable style={styles.addToListButton} onPress={openAddToList}>
+            <Ionicons name="list-outline" size={19} color={colors.accent} />
+            <Text style={styles.addToListText}>إضافة إلى قائمة</Text>
+            <View style={styles.addToListSpacer} />
+            {listCount > 0 ? <Text style={styles.addToListCount}>{listCount.toLocaleString('ar')}</Text> : null}
+            <Ionicons name="chevron-back" size={17} color={colors.textFaint} />
+          </Pressable>
+
           {trailer && (
             <Pressable
               style={styles.trailerBtn}
@@ -395,6 +415,10 @@ export default function DetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  addToListButton: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md, marginBottom: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  addToListText: { color: colors.text, fontSize: fontSizes.sm, fontWeight: '800' },
+  addToListSpacer: { flex: 1 },
+  addToListCount: { color: colors.accent, fontSize: fontSizes.xs, fontWeight: '800' },
   container: { flex: 1, backgroundColor: colors.bg },
   stateScreen: { flex: 1, backgroundColor: colors.bg },
   stateTopBar: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },

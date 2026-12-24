@@ -49,6 +49,14 @@ export default function BookDetailScreen() {
   const rating = lib.getLatestRating('book', workId) ?? myReviewQuery.data?.rating ?? 0;
   const mediaRef = { mediaType: 'book' as const, mediaId: workId, title: book.title, posterPath: book.coverUrl, date: book.firstPublishYear ? String(book.firstPublishYear) : undefined };
   const statusBusy = setStatusMutation.isPending || removeStatusMutation.isPending || (Boolean(user) && statusQuery.isLoading);
+  const openAddToList = () => navigation.navigate('AddToList', {
+    mediaType: 'book',
+    mediaId: workId,
+    title: book.title,
+    posterPath: book.coverUrl,
+  });
+  const listCount = lib.lists.filter((list) => lib.isItemInList(list.id, 'book', workId)).length;
+
 
   const favoriteSlots = Array.from({ length: 5 }, (_, index) => lib.profile.favorites?.[index] ?? null);
   const alreadyFavorite = favoriteSlots.some((item) => item?.mediaType === mediaRef.mediaType && item.mediaId === mediaRef.mediaId);
@@ -175,6 +183,14 @@ export default function BookDetailScreen() {
           onToggleFavorite={() => void handleToggleFavorite()}
         />
 
+        <Pressable style={styles.addToListButton} onPress={openAddToList}>
+          <Ionicons name="list-outline" size={19} color={colors.accent} />
+          <Text style={styles.addToListText}>إضافة إلى قائمة</Text>
+          <View style={{ flex: 1 }} />
+          {listCount > 0 ? <Text style={styles.addToListCount}>{listCount.toLocaleString('ar')}</Text> : null}
+          <Ionicons name="chevron-back" size={17} color={colors.textFaint} />
+        </Pressable>
+
         <View style={styles.section}><Text style={styles.sectionTitle}>عن الكتاب</Text><Text style={styles.description}>{book.description || 'لا يتوفر وصف لهذا الكتاب بعد.'}</Text></View>
         {book.subjects.length ? <View style={styles.section}><Text style={styles.sectionTitle}>التصنيفات</Text><View style={styles.subjects}>{book.subjects.slice(0, 8).map((subject) => <View key={subject} style={styles.subject}><Text style={styles.subjectText}>{subject}</Text></View>)}</View></View> : null}
         <View style={styles.similarSection}>
@@ -190,6 +206,9 @@ export default function BookDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  addToListButton: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md, marginBottom: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  addToListText: { color: colors.text, fontSize: fontSizes.sm, fontWeight: '800' },
+  addToListCount: { color: colors.accent, fontSize: fontSizes.xs, fontWeight: '800' },
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: spacing.lg, paddingBottom: spacing.xl * 2 },
   hero: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
