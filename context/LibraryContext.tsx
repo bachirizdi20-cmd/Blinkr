@@ -81,7 +81,7 @@ interface LibraryContextValue {
   updateDiaryEntry: (id: string, patch: Partial<DiaryEntry>) => void;
   deleteDiaryEntry: (id: string) => void;
 
-  createList: (name: string, description: string) => string;
+  createList: (name: string, description: string, visibility?: 'public' | 'private') => string;
   deleteList: (id: string) => void;
   renameList: (id: string, name: string, description: string) => void;
   setListVisibility: (id: string, visibility: 'public' | 'private') => void;
