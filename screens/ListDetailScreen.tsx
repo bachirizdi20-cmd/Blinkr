@@ -131,7 +131,7 @@ export default function ListDetailScreen() {
                       const existsNow = list.items.some((entry) => entry.mediaType === item.mediaType && entry.mediaId === item.id);
                       const nextItems = existsNow
                         ? list.items.filter((entry) => !(entry.mediaType === item.mediaType && entry.mediaId === item.id))
-                        : [mediaRef, ...list.items];
+                        : [...list.items, mediaRef];
                       lib.toggleItemInList(list.id, mediaRef);
                       void syncListMutation.mutateAsync({
                         listKey: list.id, name: list.name, description: list.description,
