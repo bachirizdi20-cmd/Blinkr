@@ -155,9 +155,7 @@ export default function ListsScreen() {
             <Pressable style={[styles.visibilityChoice, visibility === 'private' && styles.visibilityActive]} onPress={() => setVisibility('private')}><Ionicons name="lock-closed-outline" size={15} color={visibility === 'private' ? colors.accent : colors.textDim} /><Text style={styles.visibilityText}>خاصة</Text></Pressable>
           </View>
           <View style={styles.searchBox}>
-            <Ionicons name="search" size={17} color={colors.textFaint} />
             <TextInput style={styles.searchInput} placeholder="بحث" placeholderTextColor={colors.textFaint} value={query} onChangeText={setQuery} autoCorrect={false} returnKeyType="search" />
-            {query ? <Pressable onPress={() => setQuery('')}><Ionicons name="close-circle" size={17} color={colors.textFaint} /></Pressable> : null}
           </View>
           <View style={styles.selectionLine}>
             <Text style={styles.selectionCount}>{selected.length.toLocaleString('ar')} / 3</Text>
