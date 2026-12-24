@@ -304,7 +304,26 @@ export const appRouter = router({
       description: z.string().max(500).default(""),
       itemsJson: z.string().max(500_000),
       visibility: z.enum(["public", "private"]),
-    })).mutation(({ ctx, input }) => db.upsertSocialList({ ownerId: ctx.user.id, ...input })),
+    })).mutation(({ ctx, input }) => {
+      let items: unknown;
+      try { items = JSON.parse(input.itemsJson); } catch { throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid list items" }); }
+      if (!Array.isArray(items) || items.length > 100) throw new TRPCError({ code: "BAD_REQUEST", message: "A list must contain at most 100 items" });
+      const unique = new Set<string>();
+      for (const item of items) {
+        if (!item || typeof item !== "object") throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid list item" });
+        const record = item as Record<string, unknown>;
+        if (!["movie", "tv", "book", "comic"].includes(String(record.mediaType)) || !Number.isSafeInteger(record.mediaId) || Number(record.mediaId) <= 0 || typeof record.title !== "string" || !record.title.trim()) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid list item" });
+        }
+        const key = String(record.mediaType) + ":" + String(record.mediaId);
+        if (unique.has(key)) throw new TRPCError({ code: "BAD_REQUEST", message: "Duplicate list items are not allowed" });
+        unique.add(key);
+      }
+      if (input.visibility === "public" && items.length < 3) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Add at least three items before publishing a list" });
+      }
+      return db.upsertSocialList({ ownerId: ctx.user.id, ...input });
+    }),
     deleteList: protectedProcedure.input(z.object({ listKey: z.string().trim().min(1).max(100) })).mutation(({ ctx, input }) => db.deleteSocialList(ctx.user.id, input.listKey)),
     toggleListLike: protectedProcedure.input(z.object({ listId: z.number().int().positive() })).mutation(({ ctx, input }) => db.toggleSocialListLike(ctx.user.id, input.listId)),
     listComments: protectedProcedure.input(z.object({ listId: z.number().int().positive() })).query(({ ctx, input }) => db.listSocialListComments(ctx.user.id, input.listId)),

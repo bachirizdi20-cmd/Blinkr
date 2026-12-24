@@ -8,10 +8,9 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import PosterCard from '../components/PosterCard';
 import EmptyState from '../components/EmptyState';
 import { ContentStackParamList } from '../navigation/types';
-import { useLibrary } from '../context/LibraryContext';
+import { useLibrary, MediaRef } from '../context/LibraryContext';
 import { openCatalogItem } from '../lib/catalog-navigation';
 import { searchMulti } from '../lib/tmdb';
-import { NormalizedItem } from '../types/tmdb';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
 import { PlatformAlert as Alert } from '../lib/platform-alert';
 import { trpc } from '../lib/trpc';
@@ -33,12 +32,16 @@ export default function ListDetailScreen() {
   const list = lib.lists.find((l) => l.id === route.params.listId);
 
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [editName, setEditName] = useState('');
+  const [editDescription, setEditDescription] = useState('');
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [results, setResults] = useState<NormalizedItem[]>([]);
+  const [results, setResults] = useState<MediaRef[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState(false);
   const [retryNumber, setRetryNumber] = useState(0);
+  const booksQuery = trpc.books.search.useQuery({ query: debouncedQuery, page: 1, limit: 12 }, { enabled: debouncedQuery.length >= 2, retry: 1 });
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedQuery(query.trim()), 350);
@@ -56,11 +59,17 @@ export default function ListDetailScreen() {
     setSearching(true);
     setSearchError(false);
     void searchMulti(debouncedQuery, 1)
-      .then((data) => { if (active) setResults(data.results); })
+      .then((data) => { if (active) setResults(data.results.map((item) => ({ mediaType: item.mediaType, mediaId: item.id, title: item.title, posterPath: item.posterPath, genreIds: item.genreIds, date: item.date, voteAverage: item.voteAverage }))); })
       .catch(() => { if (active) { setResults([]); setSearchError(true); } })
       .finally(() => { if (active) setSearching(false); });
     return () => { active = false; };
   }, [debouncedQuery, retryNumber]);
+
+  useEffect(() => {
+    if (debouncedQuery.length < 2 || !booksQuery.data) return;
+    const books: MediaRef[] = booksQuery.data.results.filter((book) => Boolean(book.coverUrl)).map((book) => ({ mediaType: 'book', mediaId: book.workId, title: book.title, posterPath: book.coverUrl, date: book.firstPublishDate ?? (book.firstPublishYear ? String(book.firstPublishYear) : undefined) }));
+    setResults((current) => [...current.filter((item) => item.mediaType !== 'book'), ...books]);
+  }, [booksQuery.data, debouncedQuery]);
 
   if (!list) {
     return (
@@ -81,14 +90,37 @@ export default function ListDetailScreen() {
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <View style={styles.headerRow}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.header} numberOfLines={1}>{list.name}</Text>
-          {!!list.description && <Text style={styles.desc} numberOfLines={2}>{list.description}</Text>}
-          <Text style={styles.count}>{list.items.length.toLocaleString('ar')} عنصر</Text>
+          {editing ? (
+            <View style={{ gap: spacing.xs }}>
+              <TextInput style={styles.input} value={editName} onChangeText={setEditName} placeholder="اسم القائمة" placeholderTextColor={colors.textFaint} maxLength={100} />
+              <TextInput style={styles.input} value={editDescription} onChangeText={setEditDescription} placeholder="الوصف (اختياري)" placeholderTextColor={colors.textFaint} maxLength={500} />
+              <View style={{ flexDirection: 'row-reverse', gap: spacing.sm }}>
+                <Pressable onPress={() => {
+                  const name = editName.trim();
+                  if (!name) { Alert.alert('اسم القائمة مطلوب'); return; }
+                  lib.renameList(list.id, name, editDescription.trim());
+                  void syncListMutation.mutateAsync({ listKey: list.id, name, description: editDescription.trim(), itemsJson: JSON.stringify(list.items), visibility: list.visibility ?? 'public' }).catch(() => {});
+                  setEditing(false);
+                }}><Text style={styles.retryText}>حفظ</Text></Pressable>
+                <Pressable onPress={() => setEditing(false)}><Text style={styles.searchMessage}>إلغاء</Text></Pressable>
+              </View>
+            </View>
+          ) : (
+            <>
+              <Text style={styles.header} numberOfLines={1}>{list.name}</Text>
+              {!!list.description && <Text style={styles.desc} numberOfLines={2}>{list.description}</Text>}
+              <Text style={styles.count}>{list.items.length.toLocaleString('ar')} عنصر</Text>
+            </>
+          )}
         </View>
+        <Pressable style={styles.iconBtn} onPress={() => { setEditName(list.name); setEditDescription(list.description); setEditing((value) => !value); }} accessibilityLabel="تعديل اسم القائمة ووصفها">
+          <Ionicons name={editing ? 'close' : 'create-outline'} size={18} color={colors.text} />
+        </Pressable>
         <Pressable
           style={styles.iconBtn}
           onPress={() => {
             const visibility = list.visibility === 'private' ? 'public' : 'private';
+            if (visibility === 'public' && list.items.length < 3) { Alert.alert('القائمة غير جاهزة للنشر', 'أضف ثلاثة أعمال على الأقل قبل جعل القائمة عامة.'); return; }
             lib.setListVisibility(list.id, visibility);
             void syncListMutation.mutateAsync({ listKey: list.id, name: list.name, description: list.description, itemsJson: JSON.stringify(list.items), visibility }).catch(() => {});
           }}
@@ -116,26 +148,28 @@ export default function ListDetailScreen() {
           />
           {query.trim().length > 0 && (
             <View style={styles.resultsBox}>
-              {query.trim().length < 2 ? <Text style={styles.searchMessage}>اكتب حرفين على الأقل لبدء البحث.</Text> : searchError ? <View style={styles.searchMessageRow}><Text style={styles.searchError}>تعذر البحث الآن. تحقق من الاتصال وحاول مجددًا.</Text><Pressable onPress={() => setRetryNumber((value) => value + 1)}><Text style={styles.retryText}>إعادة المحاولة</Text></Pressable></View> : searching || query.trim() !== debouncedQuery ? <View style={styles.searchMessageRow}><Skeleton width="72%" height={12} /></View> : results.length === 0 ? <Text style={styles.searchMessage}>لا توجد نتائج. جرّب كلمات أخرى.</Text> : results.slice(0, 6).map((item) => {
-                const included = lib.isItemInList(list.id, item.mediaType, item.id);
+              {query.trim().length < 2 ? <Text style={styles.searchMessage}>اكتب حرفين على الأقل لبدء البحث.</Text> : searchError && booksQuery.isError ? <View style={styles.searchMessageRow}><Text style={styles.searchError}>تعذر البحث الآن. تحقق من الاتصال وحاول مجددًا.</Text><Pressable onPress={() => setRetryNumber((value) => value + 1)}><Text style={styles.retryText}>إعادة المحاولة</Text></Pressable></View> : searching || booksQuery.isLoading || query.trim() !== debouncedQuery ? <View style={styles.searchMessageRow}><Skeleton width="72%" height={12} /></View> : results.length === 0 ? <Text style={styles.searchMessage}>لا توجد نتائج. جرّب كلمات أخرى.</Text> : results.slice(0, 18).map((item) => {
+                const included = lib.isItemInList(list.id, item.mediaType, item.mediaId);
                 return (
                   <Pressable
-                    key={`${item.mediaType}-${item.id}`}
+                    key={`${item.mediaType}-${item.mediaId}`}
                     style={styles.resultRow}
                     onPress={() => {
                       const mediaRef = {
-                        mediaType: item.mediaType, mediaId: item.id, title: item.title,
+                        mediaType: item.mediaType, mediaId: item.mediaId, title: item.title,
                         posterPath: item.posterPath, genreIds: item.genreIds,
                         voteAverage: item.voteAverage, date: item.date,
                       };
-                      const existsNow = list.items.some((entry) => entry.mediaType === item.mediaType && entry.mediaId === item.id);
+                      const existsNow = list.items.some((entry) => entry.mediaType === item.mediaType && entry.mediaId === item.mediaId);
                       const nextItems = existsNow
-                        ? list.items.filter((entry) => !(entry.mediaType === item.mediaType && entry.mediaId === item.id))
+                        ? list.items.filter((entry) => !(entry.mediaType === item.mediaType && entry.mediaId === item.mediaId))
                         : [...list.items, mediaRef];
+                      const nextVisibility = nextItems.length < 3 ? 'private' : (list.visibility ?? 'public');
                       lib.toggleItemInList(list.id, mediaRef);
+                      if (nextVisibility !== (list.visibility ?? 'public')) lib.setListVisibility(list.id, nextVisibility);
                       void syncListMutation.mutateAsync({
                         listKey: list.id, name: list.name, description: list.description,
-                        itemsJson: JSON.stringify(nextItems), visibility: list.visibility ?? 'public',
+                        itemsJson: JSON.stringify(nextItems), visibility: nextVisibility,
                       }).catch(() => {});
                     }}
                   >

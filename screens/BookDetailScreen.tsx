@@ -185,7 +185,7 @@ export default function BookDetailScreen() {
 
         <Pressable style={styles.addToListButton} onPress={openAddToList}>
           <Ionicons name="list-outline" size={19} color={colors.accent} />
-          <Text style={styles.addToListText}>إضافة إلى قائمة</Text>
+          <Text style={styles.addToListText}>إضافة إلى القائمة</Text>
           <View style={{ flex: 1 }} />
           {listCount > 0 ? <Text style={styles.addToListCount}>{listCount.toLocaleString('ar')}</Text> : null}
           <Ionicons name="chevron-back" size={17} color={colors.textFaint} />

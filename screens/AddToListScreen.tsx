@@ -34,10 +34,10 @@ export default function AddToListScreen() {
   const handleCreate = () => {
     const name = newName.trim();
     if (!name) return;
-    const id = lib.createList(name, newDescription.trim());
+    const id = lib.createList(name, newDescription.trim(), 'private');
     const currentItem = { mediaType, mediaId, title, posterPath, genreIds };
     lib.toggleItemInList(id, currentItem);
-    void syncListMutation.mutateAsync({ listKey: id, name, description: newDescription.trim(), itemsJson: JSON.stringify([currentItem]), visibility: 'public' }).catch(() => {});
+    void syncListMutation.mutateAsync({ listKey: id, name, description: newDescription.trim(), itemsJson: JSON.stringify([currentItem]), visibility: 'private' }).catch(() => {});
     setNewName('');
     setNewDescription('');
     setCreating(false);
@@ -51,14 +51,16 @@ export default function AddToListScreen() {
     const nextItems = exists
       ? list.items.filter((entry) => !(entry.mediaType === mediaType && entry.mediaId === mediaId))
       : [...list.items, currentItem];
+    const nextVisibility = nextItems.length < 3 ? 'private' : (list.visibility ?? 'public');
     lib.toggleItemInList(listId, currentItem);
+    if (nextVisibility !== (list.visibility ?? 'private')) lib.setListVisibility(listId, nextVisibility);
     if (user) {
       void syncListMutation.mutateAsync({
         listKey: list.id,
         name: list.name,
         description: list.description,
         itemsJson: JSON.stringify(nextItems),
-        visibility: list.visibility ?? 'public',
+        visibility: nextVisibility,
       }).catch(() => {});
     }
   };
@@ -71,7 +73,7 @@ export default function AddToListScreen() {
           <View style={styles.handle} />
           <View style={styles.header}>
             <View style={styles.headerCopy}>
-              <Text style={styles.headerTitle}>إضافة إلى قائمة</Text>
+              <Text style={styles.headerTitle}>إضافة إلى القائمة</Text>
               <Text style={styles.headerSubtitle} numberOfLines={1}>{title}</Text>
             </View>
             <Pressable onPress={() => navigation.goBack()} style={styles.closeButton} hitSlop={8}>

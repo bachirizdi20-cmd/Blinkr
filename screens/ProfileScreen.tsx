@@ -245,6 +245,32 @@ export default function ProfileScreen() {
               <ProfileMediaGrid items={completedItems} onOpen={(item) => openCatalogItem(navigation, item)} emptyIcon="checkmark-circle-outline" emptyTitle="لا يوجد سجل مكتمل بعد" emptyMessage="سجّل فيلمًا أو مسلسلًا أو كتابًا بعد مشاهدته أو قراءته." />
             </View>
           ) : null}
+
+          {activeTab === 'lists' ? (
+            <View style={styles.profileContentSection}>
+              <Pressable style={styles.listCreateAction} onPress={() => navigation.navigate('Lists')}>
+                <Ionicons name="add" size={20} color={colors.bg} />
+                <Text style={styles.listCreateActionText}>إنشاء قائمة</Text>
+              </Pressable>
+              {lib.lists.length === 0 ? (
+                <EmptyState icon="list-outline" title="لا توجد قوائم بعد" message="أنشئ قائمة واجمع فيها الكتب والأفلام والمسلسلات." />
+              ) : lib.lists.map((item) => {
+                const first = item.items[0];
+                const poster = first ? catalogPosterUrl(first.mediaType, first.posterPath, 'w200') : null;
+                return (
+                  <Pressable key={item.id} style={styles.profileListRow} onPress={() => navigation.navigate('ListDetail', { listId: item.id })}>
+                    {poster ? <CompleteImage source={{ uri: poster }} style={styles.profileListCover} contentFit="cover" /> : <View style={[styles.profileListCover, styles.profileListCoverEmpty]}><Ionicons name="albums-outline" size={20} color={colors.textFaint} /></View>}
+                    <View style={{ flex: 1, alignItems: 'flex-end' }}>
+                      <Text style={styles.profileListName} numberOfLines={1}>{item.name}</Text>
+                      {!!item.description ? <Text style={styles.profileListDescription} numberOfLines={1}>{item.description}</Text> : null}
+                      <Text style={styles.profileListMeta}>{item.items.length.toLocaleString('ar')} عمل · {item.visibility === 'private' ? 'خاصة' : 'عامة'}{item.items.length < 3 ? ' · مسودة' : ''}</Text>
+                    </View>
+                    <Ionicons name="chevron-back" size={17} color={colors.textFaint} />
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
         </View>
 
         {(accountQuery.isError || librarySyncError || (!emailVerified && Boolean(accountQuery.data) && Boolean(user.email))) ? (
@@ -312,6 +338,14 @@ const styles = StyleSheet.create({
   skeletonTitle: { color: colors.textDim, fontSize: fontSizes.md, fontWeight: '800', marginBottom: spacing.md },
   tabBody: { paddingBottom: spacing.sm },
   profileContentSection: { paddingHorizontal: spacing.lg, marginBottom: spacing.xl },
+  listCreateAction: { minHeight: 44, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: colors.accent, borderRadius: radius.md, marginBottom: spacing.md },
+  listCreateActionText: { color: colors.bg, fontSize: fontSizes.sm, fontWeight: '900' },
+  profileListRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.md, padding: spacing.md, marginBottom: spacing.sm, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
+  profileListCover: { width: 44, height: 62, borderRadius: radius.sm, backgroundColor: colors.surfaceHigh },
+  profileListCoverEmpty: { alignItems: 'center', justifyContent: 'center' },
+  profileListName: { color: colors.text, fontSize: fontSizes.sm, fontWeight: '800', textAlign: 'right' },
+  profileListDescription: { color: colors.textDim, fontSize: fontSizes.xs, textAlign: 'right', marginTop: 2 },
+  profileListMeta: { color: colors.textFaint, fontSize: 10, marginTop: 3 },
   accountNotice: { marginHorizontal: spacing.lg, marginTop: spacing.sm, marginBottom: spacing.md, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, gap: spacing.xs },
   syncErrorText: { color: colors.danger, fontSize: fontSizes.xs, marginTop: spacing.sm, textAlign: 'right' },
   verifyButton: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.md, alignSelf: 'flex-start' as const },
