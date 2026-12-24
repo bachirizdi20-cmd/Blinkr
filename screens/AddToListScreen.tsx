@@ -1,4 +1,6 @@
 import React, { useMemo, useState } from 'react';
+import { useAuth } from '../hooks/use-auth';
+import { trpc } from '../lib/trpc';
 import { View, Text, StyleSheet, FlatList, Pressable, TextInput, KeyboardAvoidingView, Platform } from 'react-native';
 import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,6 +19,8 @@ export default function AddToListScreen() {
   const route = useRoute<RouteT>();
   const { mediaType, mediaId, title, posterPath, genreIds } = route.params;
   const lib = useLibrary();
+  const { user } = useAuth();
+  const syncListMutation = trpc.social.syncList.useMutation();
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState('');
   const [newDescription, setNewDescription] = useState('');
@@ -31,14 +35,32 @@ export default function AddToListScreen() {
     const name = newName.trim();
     if (!name) return;
     const id = lib.createList(name, newDescription.trim());
-    lib.toggleItemInList(id, { mediaType, mediaId, title, posterPath, genreIds });
+    const currentItem = { mediaType, mediaId, title, posterPath, genreIds };
+    lib.toggleItemInList(id, currentItem);
+    void syncListMutation.mutateAsync({ listKey: id, name, description: newDescription.trim(), itemsJson: JSON.stringify([currentItem]), visibility: 'public' }).catch(() => {});
     setNewName('');
     setNewDescription('');
     setCreating(false);
   };
 
   const handleToggle = (listId: string) => {
-    lib.toggleItemInList(listId, { mediaType, mediaId, title, posterPath, genreIds });
+    const currentItem = { mediaType, mediaId, title, posterPath, genreIds };
+    const list = lib.lists.find((entry) => entry.id === listId);
+    if (!list) return;
+    const exists = list.items.some((entry) => entry.mediaType === mediaType && entry.mediaId === mediaId);
+    const nextItems = exists
+      ? list.items.filter((entry) => !(entry.mediaType === mediaType && entry.mediaId === mediaId))
+      : [...list.items, currentItem];
+    lib.toggleItemInList(listId, currentItem);
+    if (user) {
+      void syncListMutation.mutateAsync({
+        listKey: list.id,
+        name: list.name,
+        description: list.description,
+        itemsJson: JSON.stringify(nextItems),
+        visibility: 'public',
+      }).catch(() => {});
+    }
   };
 
   return (
