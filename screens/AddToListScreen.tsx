@@ -51,7 +51,7 @@ export default function AddToListScreen() {
     const nextItems = exists
       ? list.items.filter((entry) => !(entry.mediaType === mediaType && entry.mediaId === mediaId))
       : [...list.items, currentItem];
-    const nextVisibility = nextItems.length < 3 ? 'private' : (list.visibility ?? 'private');
+    const nextVisibility = nextItems.length < 3 ? 'private' : (list.visibility ?? 'public');
     lib.toggleItemInList(listId, currentItem);
     if (nextVisibility !== (list.visibility ?? 'private')) lib.setListVisibility(listId, nextVisibility);
     if (user) {
