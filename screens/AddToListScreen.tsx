@@ -51,14 +51,16 @@ export default function AddToListScreen() {
     const nextItems = exists
       ? list.items.filter((entry) => !(entry.mediaType === mediaType && entry.mediaId === mediaId))
       : [...list.items, currentItem];
+    const nextVisibility = nextItems.length < 3 ? 'private' : (list.visibility ?? 'private');
     lib.toggleItemInList(listId, currentItem);
+    if (nextVisibility !== (list.visibility ?? 'private')) lib.setListVisibility(listId, nextVisibility);
     if (user) {
       void syncListMutation.mutateAsync({
         listKey: list.id,
         name: list.name,
         description: list.description,
         itemsJson: JSON.stringify(nextItems),
-        visibility: list.visibility ?? 'public',
+        visibility: nextVisibility,
       }).catch(() => {});
     }
   };
