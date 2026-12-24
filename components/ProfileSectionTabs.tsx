@@ -3,7 +3,7 @@ import { LayoutAnimation, Platform, Pressable, ScrollView, StyleSheet, UIManager
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, spacing } from '../lib/theme';
 
-export type ProfileSectionTab = 'reviews' | 'saved' | 'completed';
+export type ProfileSectionTab = 'reviews' | 'saved' | 'completed' | 'lists';
 
 if (Platform.OS === 'android') UIManager.setLayoutAnimationEnabledExperimental?.(true);
 
@@ -15,6 +15,7 @@ const TABS: Array<{ key: ProfileSectionTab; icon: React.ComponentProps<typeof Io
   { key: 'reviews', icon: 'create-outline', activeIcon: 'create-outline', label: 'المراجعات' },
   { key: 'saved', icon: 'bookmark-outline', activeIcon: 'bookmark', label: 'المحفوظات' },
   { key: 'completed', icon: 'checkmark-circle-outline', activeIcon: 'checkmark-circle', label: 'المكتمل' },
+  { key: 'lists', icon: 'list-outline', activeIcon: 'list', label: 'القوائم' },
 ];
 
 export function ProfileSectionTabs({ activeTab, onChange }: { activeTab: ProfileSectionTab; onChange: (tab: ProfileSectionTab) => void }) {
