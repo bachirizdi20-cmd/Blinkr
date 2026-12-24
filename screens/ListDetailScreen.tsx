@@ -59,7 +59,7 @@ export default function ListDetailScreen() {
     setSearching(true);
     setSearchError(false);
     void searchMulti(debouncedQuery, 1)
-      .then((data) => { if (active) setResults(data.results.map((item) => ({ mediaType: item.mediaType, mediaId: item.mediaId, title: item.title, posterPath: item.posterPath, genreIds: item.genreIds, date: item.date, voteAverage: item.voteAverage }))); })
+      .then((data) => { if (active) setResults(data.results.map((item) => ({ mediaType: item.mediaType, mediaId: item.id, title: item.title, posterPath: item.posterPath, genreIds: item.genreIds, date: item.date, voteAverage: item.voteAverage }))); })
       .catch(() => { if (active) { setResults([]); setSearchError(true); } })
       .finally(() => { if (active) setSearching(false); });
     return () => { active = false; };
