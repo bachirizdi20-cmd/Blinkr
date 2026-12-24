@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, Pressable, TextInput } from 'react-native';
 import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -20,6 +20,19 @@ export default function ListsScreen() {
   const lib = useLibrary();
   const syncListMutation = trpc.social.syncList.useMutation();
   const deleteListMutation = trpc.social.deleteList.useMutation();
+
+  useEffect(() => {
+    if (!lib.loaded) return;
+    lib.lists.forEach((item) => {
+      void syncListMutation.mutateAsync({
+        listKey: item.id,
+        name: item.name,
+        description: item.description,
+        itemsJson: JSON.stringify(item.items),
+        visibility: item.visibility ?? 'public',
+      }).catch(() => {});
+    });
+  }, [lib.loaded, lib.lists]);
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
   const [desc, setDesc] = useState('');
