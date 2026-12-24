@@ -99,7 +99,7 @@ export default function ListDetailScreen() {
                   const name = editName.trim();
                   if (!name) { Alert.alert('اسم القائمة مطلوب'); return; }
                   lib.renameList(list.id, name, editDescription.trim());
-                  void syncListMutation.mutateAsync({ listKey: list.id, name, description: editDescription.trim(), itemsJson: JSON.stringify(list.items), visibility: list.visibility ?? 'private' }).catch(() => {});
+                  void syncListMutation.mutateAsync({ listKey: list.id, name, description: editDescription.trim(), itemsJson: JSON.stringify(list.items), visibility: list.visibility ?? 'public' }).catch(() => {});
                   setEditing(false);
                 }}><Text style={styles.retryText}>حفظ</Text></Pressable>
                 <Pressable onPress={() => setEditing(false)}><Text style={styles.searchMessage}>إلغاء</Text></Pressable>
@@ -148,7 +148,7 @@ export default function ListDetailScreen() {
           />
           {query.trim().length > 0 && (
             <View style={styles.resultsBox}>
-              {query.trim().length < 2 ? <Text style={styles.searchMessage}>اكتب حرفين على الأقل لبدء البحث.</Text> : searchError ? <View style={styles.searchMessageRow}><Text style={styles.searchError}>تعذر البحث الآن. تحقق من الاتصال وحاول مجددًا.</Text><Pressable onPress={() => setRetryNumber((value) => value + 1)}><Text style={styles.retryText}>إعادة المحاولة</Text></Pressable></View> : searching || booksQuery.isLoading || query.trim() !== debouncedQuery ? <View style={styles.searchMessageRow}><Skeleton width="72%" height={12} /></View> : results.length === 0 ? <Text style={styles.searchMessage}>لا توجد نتائج. جرّب كلمات أخرى.</Text> : results.slice(0, 18).map((item) => {
+              {query.trim().length < 2 ? <Text style={styles.searchMessage}>اكتب حرفين على الأقل لبدء البحث.</Text> : searchError && booksQuery.isError ? <View style={styles.searchMessageRow}><Text style={styles.searchError}>تعذر البحث الآن. تحقق من الاتصال وحاول مجددًا.</Text><Pressable onPress={() => setRetryNumber((value) => value + 1)}><Text style={styles.retryText}>إعادة المحاولة</Text></Pressable></View> : searching || booksQuery.isLoading || query.trim() !== debouncedQuery ? <View style={styles.searchMessageRow}><Skeleton width="72%" height={12} /></View> : results.length === 0 ? <Text style={styles.searchMessage}>لا توجد نتائج. جرّب كلمات أخرى.</Text> : results.slice(0, 18).map((item) => {
                 const included = lib.isItemInList(list.id, item.mediaType, item.mediaId);
                 return (
                   <Pressable
@@ -164,9 +164,9 @@ export default function ListDetailScreen() {
                       const nextItems = existsNow
                         ? list.items.filter((entry) => !(entry.mediaType === item.mediaType && entry.mediaId === item.mediaId))
                         : [...list.items, mediaRef];
-                      const nextVisibility = nextItems.length < 3 ? 'private' : (list.visibility ?? 'private');
+                      const nextVisibility = nextItems.length < 3 ? 'private' : (list.visibility ?? 'public');
                       lib.toggleItemInList(list.id, mediaRef);
-                      if (nextVisibility !== (list.visibility ?? 'private')) lib.setListVisibility(list.id, nextVisibility);
+                      if (nextVisibility !== (list.visibility ?? 'public')) lib.setListVisibility(list.id, nextVisibility);
                       void syncListMutation.mutateAsync({
                         listKey: list.id, name: list.name, description: list.description,
                         itemsJson: JSON.stringify(nextItems), visibility: nextVisibility,
