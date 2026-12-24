@@ -7,6 +7,9 @@ import EmptyState from '../components/EmptyState';
 import { ContentStackParamList } from '../navigation/types';
 import { useLibrary } from '../context/LibraryContext';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
+import { useAuth } from '../hooks/use-auth';
+import { trpc } from '../lib/trpc';
+import { MediaRef, UserList } from '../context/LibraryContext';
 
 type RouteT = RouteProp<ContentStackParamList, 'AddToList'>;
 
@@ -15,6 +18,23 @@ export default function AddToListScreen() {
   const route = useRoute<RouteT>();
   const { mediaType, mediaId, title, posterPath, genreIds } = route.params;
   const lib = useLibrary();
+  const { user } = useAuth();
+  const accountQuery = trpc.account.me.useQuery(undefined, { enabled: Boolean(user), retry: false });
+  const syncMutation = trpc.account.sync.useMutation();
+
+  const persistLists = async (nextLists: UserList[]) => {
+    if (!user) return;
+    try {
+      const account = accountQuery.data ?? (await accountQuery.refetch()).data;
+      if (!account?.data) return;
+      const libraryJson = JSON.stringify({ watchlist: lib.watchlist, likes: lib.likes, diary: lib.diary, lists: nextLists, profile: lib.profile, episodeWatched: lib.episodeWatched });
+      await syncMutation.mutateAsync({ libraryJson, socialJson: account.data.socialJson ?? '{}' });
+    } catch {
+      // Keep the list change locally; the account can be synchronized again later.
+    }
+  };
+
+  const mediaItem: MediaRef = { mediaType, mediaId, title, posterPath, genreIds };
 
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState('');
@@ -22,7 +42,8 @@ export default function AddToListScreen() {
   const handleCreate = () => {
     if (!newName.trim()) return;
     const id = lib.createList(newName.trim(), '');
-    lib.toggleItemInList(id, { mediaType, mediaId, title, posterPath, genreIds });
+    lib.toggleItemInList(id, mediaItem);
+    void persistLists([{ id, name: newName.trim(), description: '', items: [mediaItem], createdAt: Date.now() }, ...lib.lists]);
     setNewName('');
     setCreating(false);
   };
@@ -72,7 +93,17 @@ export default function AddToListScreen() {
           return (
             <Pressable
               style={styles.listRow}
-              onPress={() => lib.toggleItemInList(item.id, { mediaType, mediaId, title, posterPath, genreIds })}
+              onPress={() => {
+                const exists = lib.isItemInList(item.id, mediaType, mediaId);
+                const nextLists = lib.lists.map((list) => list.id !== item.id ? list : {
+                  ...list,
+                  items: exists
+                    ? list.items.filter((entry) => !(entry.mediaType === mediaType && entry.mediaId === mediaId))
+                    : [...list.items, mediaItem],
+                });
+                lib.toggleItemInList(item.id, mediaItem);
+                void persistLists(nextLists);
+              }}
             >
               <View style={{ flex: 1 }}>
                 <Text style={styles.listName}>{item.name}</Text>
