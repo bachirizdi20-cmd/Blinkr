@@ -168,6 +168,7 @@ export default function BookDetailScreen() {
           completionLabel="تمت قراءته"
           listLabel="أود قراءته"
           onReview={openReview}
+          onAddToList={() => navigation.navigate('AddToList', { mediaType: 'book', mediaId: workId, title: book.title, posterPath: book.coverUrl })}
           onToggleList={() => void handleWatchlistToggle()}
           onToggleCompleted={() => void handleReadToggle()}
           isFavorite={alreadyFavorite}
