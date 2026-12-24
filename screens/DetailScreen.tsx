@@ -250,6 +250,7 @@ export default function DetailScreen() {
             completionLabel="تمت مشاهدته"
             listLabel="أود مشاهدته"
             onReview={() => navigation.navigate('ReviewModal', { mediaType, mediaId: id, title: detail.title, posterPath: detail.posterPath, genreIds: detail.genreIds })}
+            onAddToList={() => navigation.navigate('AddToList', { mediaType, mediaId: id, title: detail.title, posterPath: detail.posterPath, genreIds: detail.genreIds })}
             onToggleList={handleToggleWatchlist}
             onToggleCompleted={handleToggleWatched}
             isFavorite={alreadyFavorite}
