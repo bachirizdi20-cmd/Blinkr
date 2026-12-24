@@ -58,7 +58,7 @@ export default function AddToListScreen() {
         name: list.name,
         description: list.description,
         itemsJson: JSON.stringify(nextItems),
-        visibility: 'public',
+        visibility: list.visibility ?? 'public',
       }).catch(() => {});
     }
   };
