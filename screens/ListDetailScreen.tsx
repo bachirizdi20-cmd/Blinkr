@@ -56,7 +56,7 @@ export default function ListDetailScreen() {
     setSearching(true);
     setSearchError(false);
     void searchMulti(debouncedQuery, 1)
-      .then((data) => { if (active) setResults(data.results.map((item) => ({ mediaType: item.mediaType, mediaId: item.mediaId, title: item.title, posterPath: item.posterPath, genreIds: item.genreIds, date: item.date, voteAverage: item.voteAverage }))); })
+      .then((data) => { if (active) setResults(data.results.map((item) => ({ mediaType: item.mediaType, mediaId: item.id, title: item.title, posterPath: item.posterPath, genreIds: item.genreIds, date: item.date, voteAverage: item.voteAverage }))); })
       .catch(() => { if (active) { setResults([]); setSearchError(true); } })
       .finally(() => { if (active) setSearching(false); });
     return () => { active = false; };
@@ -95,6 +95,7 @@ export default function ListDetailScreen() {
           style={styles.iconBtn}
           onPress={() => {
             const visibility = list.visibility === 'private' ? 'public' : 'private';
+            if (visibility === 'public' && list.items.length < 3) { Alert.alert('القائمة غير جاهزة للنشر', 'أضف ثلاثة أعمال على الأقل قبل جعل القائمة عامة.'); return; }
             lib.setListVisibility(list.id, visibility);
             void syncListMutation.mutateAsync({ listKey: list.id, name: list.name, description: list.description, itemsJson: JSON.stringify(list.items), visibility }).catch(() => {});
           }}
@@ -138,10 +139,12 @@ export default function ListDetailScreen() {
                       const nextItems = existsNow
                         ? list.items.filter((entry) => !(entry.mediaType === item.mediaType && entry.mediaId === item.mediaId))
                         : [...list.items, mediaRef];
+                      const nextVisibility = nextItems.length < 3 ? 'private' : (list.visibility ?? 'private');
                       lib.toggleItemInList(list.id, mediaRef);
+                      if (nextVisibility !== (list.visibility ?? 'private')) lib.setListVisibility(list.id, nextVisibility);
                       void syncListMutation.mutateAsync({
                         listKey: list.id, name: list.name, description: list.description,
-                        itemsJson: JSON.stringify(nextItems), visibility: list.visibility ?? 'public',
+                        itemsJson: JSON.stringify(nextItems), visibility: nextVisibility,
                       }).catch(() => {});
                     }}
                   >
