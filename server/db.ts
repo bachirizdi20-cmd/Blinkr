@@ -1058,10 +1058,11 @@ export async function upsertSocialList(input: SocialListInput) {
     }).where(eq(socialLists.id, existing[0].id));
     return { id: existing[0].id, listKey: input.listKey };
   }
-  const inserted = await db.insert(socialLists).values(input);
+  await db.insert(socialLists).values(input);
   const rows = await db.select({ id: socialLists.id }).from(socialLists)
     .where(and(eq(socialLists.ownerId, input.ownerId), eq(socialLists.listKey, input.listKey))).limit(1);
-  return { id: rows[0]?.id ?? Number(inserted[0].insertId), listKey: input.listKey };
+  if (!rows[0]) throw new Error("Could not persist social list");
+  return { id: rows[0].id, listKey: input.listKey };
 }
 
 export async function deleteSocialList(userId: number, listKey: string) {
