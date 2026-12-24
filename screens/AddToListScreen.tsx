@@ -71,7 +71,7 @@ export default function AddToListScreen() {
           <View style={styles.handle} />
           <View style={styles.header}>
             <View style={styles.headerCopy}>
-              <Text style={styles.headerTitle}>إضافة إلى قائمة</Text>
+              <Text style={styles.headerTitle}>إضافة إلى القائمة</Text>
               <Text style={styles.headerSubtitle} numberOfLines={1}>{title}</Text>
             </View>
             <Pressable onPress={() => navigation.goBack()} style={styles.closeButton} hitSlop={8}>
