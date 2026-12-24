@@ -137,7 +137,7 @@ export default function AddToListScreen() {
 const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.58)' },
   keyboard: { width: '100%', justifyContent: 'flex-end' },
-  sheet: { maxHeight: '82%', minHeight: '48%', backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: spacing.sm, borderWidth: 1, borderBottomWidth: 0, borderColor: colors.border, overflow: 'hidden' },
+  sheet: { flex: 1, maxHeight: '82%', minHeight: '48%', backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: spacing.sm, borderWidth: 1, borderBottomWidth: 0, borderColor: colors.border, overflow: 'hidden' },
   handle: { alignSelf: 'center', width: 42, height: 4, borderRadius: 4, backgroundColor: colors.textFaint, opacity: 0.55, marginBottom: spacing.sm },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
   headerCopy: { flex: 1, gap: 3, alignItems: 'flex-start' },
