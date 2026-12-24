@@ -59,7 +59,7 @@ export default function ListDetailScreen() {
     setSearching(true);
     setSearchError(false);
     void searchMulti(debouncedQuery, 1)
-      .then((data) => { if (active) setResults(data.results.map((item) => ({ mediaType: item.mediaType, mediaId: item.id, title: item.title, posterPath: item.posterPath, genreIds: item.genreIds, date: item.date, voteAverage: item.voteAverage }))); })
+      .then((data) => { if (active) setResults(data.results.map((item) => ({ mediaType: item.mediaType, mediaId: item.mediaId, title: item.title, posterPath: item.posterPath, genreIds: item.genreIds, date: item.date, voteAverage: item.voteAverage }))); })
       .catch(() => { if (active) { setResults([]); setSearchError(true); } })
       .finally(() => { if (active) setSearching(false); });
     return () => { active = false; };
@@ -148,7 +148,7 @@ export default function ListDetailScreen() {
           />
           {query.trim().length > 0 && (
             <View style={styles.resultsBox}>
-              {query.trim().length < 2 ? <Text style={styles.searchMessage}>اكتب حرفين على الأقل لبدء البحث.</Text> : searchError ? <View style={styles.searchMessageRow}><Text style={styles.searchError}>تعذر البحث الآن. تحقق من الاتصال وحاول مجددًا.</Text><Pressable onPress={() => setRetryNumber((value) => value + 1)}><Text style={styles.retryText}>إعادة المحاولة</Text></Pressable></View> : searching || query.trim() !== debouncedQuery ? <View style={styles.searchMessageRow}><Skeleton width="72%" height={12} /></View> : results.length === 0 ? <Text style={styles.searchMessage}>لا توجد نتائج. جرّب كلمات أخرى.</Text> : results.slice(0, 18).map((item) => {
+              {query.trim().length < 2 ? <Text style={styles.searchMessage}>اكتب حرفين على الأقل لبدء البحث.</Text> : searchError ? <View style={styles.searchMessageRow}><Text style={styles.searchError}>تعذر البحث الآن. تحقق من الاتصال وحاول مجددًا.</Text><Pressable onPress={() => setRetryNumber((value) => value + 1)}><Text style={styles.retryText}>إعادة المحاولة</Text></Pressable></View> : searching || booksQuery.isLoading || query.trim() !== debouncedQuery ? <View style={styles.searchMessageRow}><Skeleton width="72%" height={12} /></View> : results.length === 0 ? <Text style={styles.searchMessage}>لا توجد نتائج. جرّب كلمات أخرى.</Text> : results.slice(0, 18).map((item) => {
                 const included = lib.isItemInList(list.id, item.mediaType, item.mediaId);
                 return (
                   <Pressable
