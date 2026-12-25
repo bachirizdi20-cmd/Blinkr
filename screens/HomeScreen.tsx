@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -42,6 +42,8 @@ export default function HomeScreen() {
   const notificationsQuery = trpc.social.notifications.useQuery(undefined, { enabled: Boolean(user), retry: false });
   const unreadNotifications = notificationsQuery.data?.filter((item) => !item.readAt).length ?? 0;
   const [refreshing, setRefreshing] = useState(false);
+  const [feedScrollY, setFeedScrollY] = useState(0);
+  const [feedViewportHeight, setFeedViewportHeight] = useState(0);
   const [trending, setTrending] = useState<NormalizedItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -90,6 +92,9 @@ export default function HomeScreen() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView
         showsVerticalScrollIndicator={false}
+        onScroll={(event) => setFeedScrollY(event.nativeEvent.contentOffset.y)}
+        onLayout={(event) => setFeedViewportHeight(event.nativeEvent.layout.height)}
+        scrollEventThrottle={100}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
       >
         <View style={styles.header}>
@@ -138,7 +143,7 @@ export default function HomeScreen() {
         ) : null}
 
         <SocialListPosts onOpenMedia={(item) => openCatalogItem(navigation, item)} enabled={Boolean(user)} />
-        <SocialReviewFeed onOpenDetail={(review) => openCatalogItem(navigation, review)} enabled={Boolean(user)} />
+        <SocialReviewFeed onOpenDetail={(review) => openCatalogItem(navigation, review)} enabled={Boolean(user)} scrollY={feedScrollY} viewportHeight={feedViewportHeight} />
         {error ? <ApiErrorState message={error} onRetry={load} /> : null}
 
         <View style={{ height: spacing.xxl }} />
@@ -159,6 +164,7 @@ type FeedReviewRow = {
   likedByMe: boolean;
   listAddCount: number;
   createdAt: string | Date;
+  latestFollowedCommentId: number;
 };
 type FeedStatusRow = {
   eventType: 'status';
@@ -177,13 +183,15 @@ type FeedStatusRow = {
 };
 type FeedRow = FeedReviewRow | FeedStatusRow;
 
-function SocialReviewFeed({ onOpenDetail, enabled }: { onOpenDetail: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void; enabled: boolean }) {
+function SocialReviewFeed({ onOpenDetail, enabled, scrollY, viewportHeight }: { onOpenDetail: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void; enabled: boolean; scrollY: number; viewportHeight: number }) {
   const feedQuery = trpc.social.feed.useQuery(undefined, { enabled });
   const rows = (feedQuery.data ?? []) as FeedRow[];
+  const [sectionTop, setSectionTop] = useState(0);
+  const [listTop, setListTop] = useState(0);
   if (feedQuery.isError) return null;
 
   return (
-    <View style={styles.socialSection}>
+    <View style={styles.socialSection} onLayout={(event) => setSectionTop(event.nativeEvent.layout.y)}>
       {feedQuery.isLoading ? (
         <View style={{ paddingHorizontal: spacing.lg, gap: spacing.md, paddingVertical: spacing.sm }}>
           {[0, 1, 2].map((item) => <View key={item} style={{ width: '100%', padding: spacing.md, gap: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
@@ -198,7 +206,7 @@ function SocialReviewFeed({ onOpenDetail, enabled }: { onOpenDetail: (review: { 
           <Text style={styles.socialEmptyText}>تابع أشخاصًا آخرين لتظهر آراؤهم هنا.</Text>
         </View>
       ) : (
-        <View style={styles.reviewsList}>
+        <View style={styles.reviewsList} onLayout={(event) => setListTop(event.nativeEvent.layout.y)}>
           {rows.map((row, index) => row.eventType === 'review' ? (
             <FeedReviewCard
               key={`review-${row.review.id}`}
@@ -206,6 +214,9 @@ function SocialReviewFeed({ onOpenDetail, enabled }: { onOpenDetail: (review: { 
               index={index}
               onOpenDetail={onOpenDetail}
               onChanged={() => feedQuery.refetch()}
+              absoluteTop={sectionTop + listTop}
+              scrollY={scrollY}
+              viewportHeight={viewportHeight}
             />
           ) : (
             <FeedStatusCard
@@ -226,16 +237,36 @@ function FeedReviewCard({
   index,
   onOpenDetail,
   onChanged,
+  absoluteTop,
+  scrollY,
+  viewportHeight,
 }: {
   row: FeedReviewRow;
   index: number;
   onOpenDetail: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void;
   onChanged: () => void;
+  absoluteTop: number;
+  scrollY: number;
+  viewportHeight: number;
 }) {
   const navigation = useNavigation<Nav>();
   const lib = useLibrary();
   const { user } = useAuth();
   const { review, username, displayName, avatarUrl, likeCount, commentCount, likedByMe, listAddCount } = row;
+  const [cardLayout, setCardLayout] = useState({ y: 0, height: 0 });
+  const lastMarkedCommentId = useRef(-1);
+  const markSeenMutation = trpc.social.markFeedReviewSeen.useMutation({ onSuccess: onChanged });
+  useEffect(() => {
+    if (!cardLayout.height || viewportHeight <= 0) return;
+    const cardTop = absoluteTop + cardLayout.y;
+    const visibleHeight = Math.max(0, Math.min(cardTop + cardLayout.height, scrollY + viewportHeight) - Math.max(cardTop, scrollY));
+    const isVisible = visibleHeight / cardLayout.height >= 0.2;
+    const latestCommentId = row.latestFollowedCommentId ?? 0;
+    if (isVisible && latestCommentId > lastMarkedCommentId.current) {
+      lastMarkedCommentId.current = latestCommentId;
+      markSeenMutation.mutate({ reviewId: review.id });
+    }
+  }, [absoluteTop, cardLayout, markSeenMutation, review.id, row.latestFollowedCommentId, scrollY, viewportHeight]);
   const mediaRef = { mediaType: review.mediaType, mediaId: review.mediaId, title: review.title, posterPath: review.posterPath };
   const statusQuery = trpc.library.getStatus.useQuery({ mediaType: review.mediaType, mediaId: review.mediaId }, { enabled: !!user, retry: false });
   const setStatusMutation = trpc.library.setStatus.useMutation({ onSuccess: onChanged });
@@ -272,6 +303,7 @@ function FeedReviewCard({
 
   return (
     <Animated.View
+      onLayout={(event) => setCardLayout({ y: event.nativeEvent.layout.y, height: event.nativeEvent.layout.height })}
       style={styles.socialCard}
       entering={index >= 3 ? FadeInDown.duration(240).withInitialValues({ opacity: 0, transform: [{ translateY: 14 }] }) : undefined}
       exiting={index >= 3 ? FadeOutUp.duration(180) : undefined}
