@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, avg, count, eq, desc, isNull, gt, or, not, inArray, like } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertMediaStatus, InsertReview, InsertUser, InsertUserData, MediaStatus, Review, authTokens, avatarBlobs, blocks, follows, followRequests, notifications, reports, reviewComments, reviewLikes, mediaStatuses, reviews, UserData, userData, users, conversations, chatMessages, InsertChatMessage, socialLists, socialListLikes, socialListComments, socialListSaves } from "../drizzle/schema";
+import { InsertMediaStatus, InsertReview, InsertUser, InsertUserData, MediaStatus, Review, authTokens, avatarBlobs, blocks, follows, followRequests, notifications, reports, reviewComments, reviewLikes, mediaStatuses, reviews, UserData, userData, users, conversations, chatMessages, InsertChatMessage, socialLists, socialListLikes, socialListComments, socialListSaves, reviewFeedViews } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 import { getDatabaseConnectionOptions } from "./database-connection";
 import { randomBytes, createHash } from "node:crypto";
@@ -605,33 +605,50 @@ export async function listSocialFeed(userId: number) {
   ]);
 
   const reviewIds = reviewRows.map((row) => row.review.id);
-  const [likeRows, commentRows, myLikeRows] = reviewIds.length ? await Promise.all([
+  const [likeRows, commentRows, myLikeRows, viewRows] = reviewIds.length ? await Promise.all([
     db.select({ reviewId: reviewLikes.reviewId }).from(reviewLikes).where(inArray(reviewLikes.reviewId, reviewIds)),
-    db.select({ reviewId: reviewComments.reviewId }).from(reviewComments).where(inArray(reviewComments.reviewId, reviewIds)),
+    db.select({ reviewId: reviewComments.reviewId, userId: reviewComments.userId, id: reviewComments.id, createdAt: reviewComments.createdAt }).from(reviewComments).where(inArray(reviewComments.reviewId, reviewIds)),
     db.select({ reviewId: reviewLikes.reviewId }).from(reviewLikes).where(and(inArray(reviewLikes.reviewId, reviewIds), eq(reviewLikes.userId, userId))),
-  ]) : [[], [], []];
+    db.select({ reviewId: reviewFeedViews.reviewId, lastSeenCommentId: reviewFeedViews.lastSeenCommentId, lastSeenAt: reviewFeedViews.lastSeenAt }).from(reviewFeedViews).where(and(eq(reviewFeedViews.userId, userId), inArray(reviewFeedViews.reviewId, reviewIds))),
+  ]) : [[], [], [], []];
 
   const likeCounts = new Map<number, number>();
   for (const row of likeRows) likeCounts.set(row.reviewId, (likeCounts.get(row.reviewId) ?? 0) + 1);
   const commentCounts = new Map<number, number>();
   for (const row of commentRows) commentCounts.set(row.reviewId, (commentCounts.get(row.reviewId) ?? 0) + 1);
   const likedByMe = new Set(myLikeRows.map((row) => row.reviewId));
+  const latestFollowedComment = new Map<number, { id: number; createdAt: Date }>();
+  for (const comment of commentRows) {
+    if (!allowedIds.includes(comment.userId)) continue;
+    const current = latestFollowedComment.get(comment.reviewId);
+    if (!current || comment.id > current.id) latestFollowedComment.set(comment.reviewId, { id: comment.id, createdAt: comment.createdAt });
+  }
+  const viewsByReview = new Map(viewRows.map((view) => [view.reviewId, view]));
 
-  const reviewEvents = reviewRows.map((row) => ({
-    eventType: "review" as const,
-    id: row.review.id,
-    createdAt: row.review.updatedAt,
-    ...row,
-    likeCount: likeCounts.get(row.review.id) ?? 0,
-    commentCount: commentCounts.get(row.review.id) ?? 0,
-    likedByMe: likedByMe.has(row.review.id),
-    listAddCount: statusRows.filter((statusRow) =>
-      statusRow.status.status === "watchlist" &&
-      statusRow.status.mediaType === row.review.mediaType &&
-      statusRow.status.mediaId === row.review.mediaId &&
-      (statusRow.status.mediaSource ?? null) === (row.review.mediaSource ?? null)
-    ).length,
-  }));
+  const reviewEvents = reviewRows.flatMap((row) => {
+    const latestComment = latestFollowedComment.get(row.review.id);
+    const view = viewsByReview.get(row.review.id);
+    const hasNewComment = Boolean(latestComment && latestComment.id > (view?.lastSeenCommentId ?? 0));
+    const reviewWasUpdated = Boolean(view && new Date(row.review.updatedAt).getTime() > new Date(view.lastSeenAt).getTime());
+    if (view && !hasNewComment && !reviewWasUpdated) return [];
+    const activityAt = latestComment && latestComment.createdAt > row.review.updatedAt ? latestComment.createdAt : row.review.updatedAt;
+    return [{
+      eventType: "review" as const,
+      id: row.review.id,
+      createdAt: activityAt,
+      latestFollowedCommentId: latestComment?.id ?? 0,
+      ...row,
+      likeCount: likeCounts.get(row.review.id) ?? 0,
+      commentCount: commentCounts.get(row.review.id) ?? 0,
+      likedByMe: likedByMe.has(row.review.id),
+      listAddCount: statusRows.filter((statusRow) =>
+        statusRow.status.status === "watchlist" &&
+        statusRow.status.mediaType === row.review.mediaType &&
+        statusRow.status.mediaId === row.review.mediaId &&
+        (statusRow.status.mediaSource ?? null) === (row.review.mediaSource ?? null)
+      ).length,
+    }];
+  });
 
   const statusEvents = statusRows.map((row) => ({
     eventType: "status" as const,
@@ -652,6 +669,21 @@ export async function listSocialFeed(userId: number) {
   return [...reviewEvents, ...statusEvents]
     .sort((left, right) => new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime())
     .slice(0, 50);
+}
+
+export async function markSocialFeedReviewSeen(userId: number, reviewId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const review = (await db.select({ id: reviews.id, userId: reviews.userId }).from(reviews).where(eq(reviews.id, reviewId)).limit(1))[0];
+  if (!review) throw new Error("Review not found");
+  const followingIds = await listFollowingIds(userId);
+  if (!followingIds.includes(review.userId) || await isBlockedEitherWay(db, userId, review.userId)) throw new Error("Review unavailable");
+  const latest = await db.select({ id: reviewComments.id }).from(reviewComments)
+    .where(and(eq(reviewComments.reviewId, reviewId), inArray(reviewComments.userId, followingIds)))
+    .orderBy(desc(reviewComments.id)).limit(1);
+  await db.insert(reviewFeedViews).values({ userId, reviewId, lastSeenCommentId: latest[0]?.id ?? 0, lastSeenAt: new Date() })
+    .onDuplicateKeyUpdate({ set: { lastSeenCommentId: latest[0]?.id ?? 0, lastSeenAt: new Date() } });
+  return { success: true } as const;
 }
 
 export async function toggleReviewLike(userId: number, reviewId: number) {
@@ -925,6 +957,7 @@ export async function deleteUserAccount(userId: number) {
     await db.delete(conversations).where(inArray(conversations.id, conversationIds));
   }
 
+  await db.delete(reviewFeedViews).where(eq(reviewFeedViews.userId, userId));
   await db.delete(reviewLikes).where(eq(reviewLikes.userId, userId));
   await db.delete(reviewComments).where(eq(reviewComments.userId, userId));
   await db.delete(notifications).where(or(eq(notifications.userId, userId), eq(notifications.actorId, userId)));
