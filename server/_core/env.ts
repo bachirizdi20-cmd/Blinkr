@@ -5,6 +5,8 @@ const configuredCorsOrigins = (process.env.CORS_ALLOWED_ORIGINS ?? "")
 
 export const ENV = {
   appId: process.env.VITE_APP_ID ?? "",
+  supabaseUrl: process.env.SUPABASE_URL ?? "https://cwedxlfrhzsgfgkywlxx.supabase.co",
+  supabasePublishableKey: process.env.SUPABASE_PUBLISHABLE_KEY ?? "sb_publishable_hh_ZB_pLfI9mj611p1LNVQ_oAsO_4gu",
   cookieSecret: process.env.JWT_SECRET ?? "",
   databaseUrl: process.env.DATABASE_URL ?? "",
   oAuthServerUrl: process.env.OAUTH_SERVER_URL ?? "",
