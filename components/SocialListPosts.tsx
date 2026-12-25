@@ -8,7 +8,7 @@ import type { CatalogItemLink } from '../lib/catalog-navigation';
 import { colors, fontSizes, radius, spacing } from '../lib/theme';
 
 type ListItem = { mediaType: 'movie' | 'tv' | 'book'; mediaId: number; title: string; posterPath: string | null };
-type ListPost = {
+export type ListPost = {
   eventType: 'list';
   list: { id: number; name: string; description: string; itemsJson: string; updatedAt: string | Date };
   username: string | null;
@@ -31,7 +31,7 @@ export default function SocialListPosts({ enabled, onOpenMedia }: { enabled: boo
   );
 }
 
-function ListPostCard({ row, onOpenMedia, onRefresh }: { row: ListPost; onOpenMedia: (item: CatalogItemLink) => void; onRefresh: () => void }) {
+export function ListPostCard({ row, onOpenMedia, onRefresh }: { row: ListPost; onOpenMedia: (item: CatalogItemLink) => void; onRefresh: () => void }) {
   const [commentOpen, setCommentOpen] = useState(false);
   const [comment, setComment] = useState('');
   const like = trpc.social.toggleListLike.useMutation({ onSuccess: onRefresh });
