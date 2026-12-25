@@ -296,6 +296,7 @@ export const appRouter = router({
     respondToFollowRequest: protectedProcedure.input(z.object({ requesterId: z.number().int().positive(), accept: z.boolean() })).mutation(({ ctx, input }) => db.respondToFollowRequest(ctx.user.id, input.requesterId, input.accept)),
     cancelFollowRequest: protectedProcedure.input(z.object({ targetId: z.number().int().positive() })).mutation(({ ctx, input }) => db.cancelFollowRequest(ctx.user.id, input.targetId)),
     feed: protectedProcedure.query(({ ctx }) => db.listSocialFeed(ctx.user.id)),
+    markFeedReviewSeen: protectedProcedure.input(z.object({ reviewId: z.number().int().positive() })).mutation(({ ctx, input }) => db.markSocialFeedReviewSeen(ctx.user.id, input.reviewId)),
     listFeed: protectedProcedure.query(({ ctx }) => db.listSocialListsFeed(ctx.user.id)),
     userLists: protectedProcedure.input(z.object({ userId: z.number().int().positive() })).query(({ ctx, input }) => db.listSocialListsForUser(ctx.user.id, input.userId)),
     syncList: protectedProcedure.input(z.object({
