@@ -4,7 +4,8 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import Svg, { Path } from "react-native-svg";
 import { AuthTextInput, type AuthTextInputHandle } from "@/components/AuthTextInput";
 import * as WebBrowser from "expo-web-browser";
-import { createUserWithEmailAndPassword, getRedirectResult, GoogleAuthProvider, reload, sendEmailVerification, sendPasswordResetEmail, signInWithCredential, signInWithEmailAndPassword, signInWithPopup, signInWithRedirect, updateProfile, type User } from "firebase/auth";
+import { getRedirectResult, GoogleAuthProvider, signInWithCredential, signInWithPopup, signInWithRedirect, type User } from "firebase/auth";
+import { signInWithPassword as signInWithSupabase, signUpWithPassword as signUpWithSupabase } from "@/lib/supabaseAuth";
 import { trpc } from "@/lib/trpc";
 import * as Auth from "@/lib/_core/auth";
 import { firebaseAuth } from "@/lib/firebaseAuth";
@@ -129,7 +130,10 @@ export function AuthPanel({ onAuthenticated }: Props) {
   }, [onAuthenticated]);
 
   const firebaseSession = trpc.auth.firebaseSession.useMutation();
-  const busy = isSubmitting || firebaseSession.isPending;
+  const supabaseSession = trpc.auth.supabaseSession.useMutation();
+  const legacyLogin = trpc.auth.login.useMutation();
+  const legacyForgotPassword = trpc.auth.forgotPassword.useMutation();
+  const busy = isSubmitting || firebaseSession.isPending || supabaseSession.isPending || legacyLogin.isPending || legacyForgotPassword.isPending;
 
   React.useEffect(() => {
     if (Platform.OS === "web") return;
@@ -302,49 +306,43 @@ export function AuthPanel({ onAuthenticated }: Props) {
     setIsSubmitting(true);
     try {
       if (mode === "forgot") {
-        await sendPasswordResetEmail(firebaseAuth, normalizedEmail);
-        setNotice("إذا كان البريد مرتبطًا بحساب، فسيصلك رابط إعادة تعيين كلمة المرور من Firebase.");
+        await legacyForgotPassword.mutateAsync({ email: normalizedEmail });
+        setNotice("إذا كان البريد مرتبطًا بحساب Blinkr قديم، فستصلك تعليمات الاستعادة. استعادة حسابات Supabase الجديدة تحتاج إكمال إعداد رابط الاستعادة.");
         return;
       }
 
       if (mode === "register") {
-        const credential = await createUserWithEmailAndPassword(firebaseAuth, normalizedEmail, password);
-        if (name.trim()) await updateProfile(credential.user, { displayName: name.trim() });
-        try {
-          await sendEmailVerification(credential.user);
-          setNotice("تم إنشاء حسابك بنجاح. أرسلنا رابط التحقق إلى بريدك؛ افتحه ثم سجّل الدخول. افحص أيضًا مجلد الرسائل غير المرغوب فيها.");
-        } catch (verificationError) {
-          const verificationCode = typeof verificationError === "object" && verificationError !== null && "code" in verificationError
-            ? String(verificationError.code)
-            : "unknown";
-          console.warn("[Auth] Account created but verification email failed", { code: verificationCode });
-          setNotice("تم إنشاء حسابك بنجاح، لكن تعذر إرسال رسالة التحقق الآن. سجّل الدخول لاحقًا لإعادة إرسالها، أو حاول بعد التأكد من اتصال الإنترنت.");
+        const signup = await signUpWithSupabase(normalizedEmail, password, name.trim());
+        if (signup.accessToken) {
+          const result = await supabaseSession.mutateAsync({ accessToken: signup.accessToken });
+          await complete(result);
+          return;
         }
+        setNotice("تم إنشاء الحساب. أرسلنا رابط تأكيد البريد؛ افتحه ثم ارجع إلى Blinkr وسجّل الدخول.");
         return;
       }
 
-      const credential = await signInWithEmailAndPassword(firebaseAuth, normalizedEmail, password);
-      await reload(credential.user);
-      if (!credential.user.emailVerified) {
+      try {
+        const supabase = await signInWithSupabase(normalizedEmail, password);
+        const result = await supabaseSession.mutateAsync({ accessToken: supabase.accessToken });
+        await complete(result);
+        return;
+      } catch (supabaseError) {
+        // A successful legacy login proves password ownership before we create
+        // a matching Supabase identity and ask the user to confirm the email.
+        const legacy = await legacyLogin.mutateAsync({ email: normalizedEmail, password });
         try {
-          await sendEmailVerification(credential.user);
-          setNotice("يجب تأكيد بريدك قبل المتابعة. أرسلنا رابط تحقق جديدًا؛ افتحه ثم سجّل الدخول مجددًا.");
-        } catch (verificationError) {
-          const verificationCode = typeof verificationError === "object" && verificationError !== null && "code" in verificationError
-            ? String(verificationError.code)
-            : "unknown";
-          console.warn("[Auth] Verification email resend failed", { code: verificationCode });
-          setNotice("حسابك موجود، لكن بريدك لم يُؤكَّد بعد وتعذر إرسال رسالة جديدة. تحقق من اتصال الإنترنت ثم حاول مجددًا.");
+          await signUpWithSupabase(normalizedEmail, password, legacy.user.name || name.trim() || normalizedEmail.split("@")[0]);
+        } catch (migrationError) {
+          console.warn("[Auth] Supabase migration enrollment deferred", {
+            code: typeof migrationError === "object" && migrationError !== null && "code" in migrationError
+              ? String(migrationError.code)
+              : "unknown",
+          });
         }
+        await complete(legacy);
         return;
       }
-
-      const idToken = await credential.user.getIdToken();
-      const result = await firebaseSession.mutateAsync({
-        idToken,
-        name: credential.user.displayName || (isRegister ? name.trim() : undefined),
-      });
-      await complete(result);
     } catch (submitError) {
       setError(friendlyAuthError(submitError));
     } finally {
