@@ -208,7 +208,7 @@ function SocialReviewFeed({ onOpenDetail, enabled, scrollY, viewportHeight }: { 
       ) : rows.length === 0 ? (
         <View style={styles.socialEmpty}>
           <Ionicons name="chatbubble-ellipses-outline" size={24} color={colors.textFaint} />
-          <Text style={styles.socialEmptyTitle}>لا توجد مراجعات جديدة بعد</Text>
+          <Text style={styles.socialEmptyTitle}>لا توجد منشورات جديدة بعد</Text>
           <Text style={styles.socialEmptyText}>تابع أشخاصًا آخرين لتظهر آراؤهم هنا.</Text>
         </View>
       ) : (
