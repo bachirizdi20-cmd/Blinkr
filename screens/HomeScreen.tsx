@@ -217,7 +217,7 @@ function SocialReviewFeed({ onOpenDetail, enabled, scrollY, viewportHeight }: { 
             <ListPostCard
               key={`list-${row.list.id}`}
               row={row}
-              onOpenMedia={(item) => openCatalogItem(navigation, item)}
+              onOpenMedia={(item) => onOpenDetail({ mediaType: item.mediaType, mediaId: item.mediaId, title: item.title, posterPath: item.posterPath })}
               onRefresh={() => void listFeedQuery.refetch()}
             />
           ) : row.eventType === 'review' ? (
