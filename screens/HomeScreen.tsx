@@ -10,7 +10,7 @@ import {
   TextInput,
 } from 'react-native';
 import CompleteImage from '../components/CompleteImage';
-import SocialListPosts from '../components/SocialListPosts';
+import { ListPostCard, type ListPost } from '../components/SocialListPosts';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -142,7 +142,6 @@ export default function HomeScreen() {
           </Pressable>
         ) : null}
 
-        <SocialListPosts onOpenMedia={(item) => openCatalogItem(navigation, item)} enabled={Boolean(user)} />
         <SocialReviewFeed onOpenDetail={(review) => openCatalogItem(navigation, review)} enabled={Boolean(user)} scrollY={feedScrollY} viewportHeight={feedViewportHeight} />
         {error ? <ApiErrorState message={error} onRetry={load} /> : null}
 
@@ -185,14 +184,21 @@ type FeedRow = FeedReviewRow | FeedStatusRow;
 
 function SocialReviewFeed({ onOpenDetail, enabled, scrollY, viewportHeight }: { onOpenDetail: (review: { mediaType: ReviewMediaType; mediaId: number; title: string; posterPath: string | null }) => void; enabled: boolean; scrollY: number; viewportHeight: number }) {
   const feedQuery = trpc.social.feed.useQuery(undefined, { enabled });
-  const rows = (feedQuery.data ?? []) as FeedRow[];
+  const listFeedQuery = trpc.social.listFeed.useQuery(undefined, { enabled });
+  const reviewRows = (feedQuery.data ?? []) as FeedRow[];
+  const listRows = (listFeedQuery.data ?? []) as ListPost[];
+  const rows = [...reviewRows, ...listRows].sort((left, right) => {
+    const leftDate = left.eventType === 'list' ? left.list.updatedAt : left.createdAt;
+    const rightDate = right.eventType === 'list' ? right.list.updatedAt : right.createdAt;
+    return new Date(rightDate).getTime() - new Date(leftDate).getTime();
+  });
   const [sectionTop, setSectionTop] = useState(0);
   const [listTop, setListTop] = useState(0);
-  if (feedQuery.isError) return null;
+  if (feedQuery.isError && listFeedQuery.isError) return null;
 
   return (
     <View style={styles.socialSection} onLayout={(event) => setSectionTop(event.nativeEvent.layout.y)}>
-      {feedQuery.isLoading ? (
+      {feedQuery.isLoading || listFeedQuery.isLoading ? (
         <View style={{ paddingHorizontal: spacing.lg, gap: spacing.md, paddingVertical: spacing.sm }}>
           {[0, 1, 2].map((item) => <View key={item} style={{ width: '100%', padding: spacing.md, gap: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}><Skeleton width={36} height={36} radiusValue={18} /><View style={{ flex: 1, gap: 5 }}><Skeleton width="48%" height={10} /><Skeleton width="30%" height={8} /></View></View>
@@ -207,7 +213,14 @@ function SocialReviewFeed({ onOpenDetail, enabled, scrollY, viewportHeight }: { 
         </View>
       ) : (
         <View style={styles.reviewsList} onLayout={(event) => setListTop(event.nativeEvent.layout.y)}>
-          {rows.map((row, index) => row.eventType === 'review' ? (
+          {rows.map((row, index) => row.eventType === 'list' ? (
+            <ListPostCard
+              key={`list-${row.list.id}`}
+              row={row}
+              onOpenMedia={(item) => openCatalogItem(navigation, item)}
+              onRefresh={() => void listFeedQuery.refetch()}
+            />
+          ) : row.eventType === 'review' ? (
             <FeedReviewCard
               key={`review-${row.review.id}`}
               row={row}
