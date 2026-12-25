@@ -328,6 +328,14 @@ export function AuthPanel({ onAuthenticated }: Props) {
         await complete(result);
         return;
       } catch (supabaseError) {
+        const supabaseCode = typeof supabaseError === "object" && supabaseError !== null && "code" in supabaseError
+          ? String(supabaseError.code)
+          : "";
+        const supabaseMessage = supabaseError instanceof Error ? supabaseError.message.toLowerCase() : "";
+        const isCredentialFailure = ["invalid_credentials", "invalid_grant", "user_not_found"].includes(supabaseCode)
+          || supabaseMessage.includes("invalid login credentials");
+        if (!isCredentialFailure) throw supabaseError;
+
         // A successful legacy login proves password ownership before we create
         // a matching Supabase identity and ask the user to confirm the email.
         const legacy = await legacyLogin.mutateAsync({ email: normalizedEmail, password });
