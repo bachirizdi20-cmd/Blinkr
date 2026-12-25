@@ -40,3 +40,7 @@ export async function signUpWithPassword(email: string, password: string, name: 
   const result = await authRequest("signup", { email, password, data: { full_name: name } });
   return { accessToken: result.access_token };
 }
+
+export async function resendSignupConfirmation(email: string): Promise<void> {
+  await authRequest("resend", { type: "signup", email });
+}
