@@ -114,6 +114,18 @@ export const reviewComments = mysqlTable("review_comments", {
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
+
+export const reviewFeedViews = mysqlTable("review_feed_views", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  reviewId: int("reviewId").notNull(),
+  lastSeenCommentId: int("lastSeenCommentId").notNull().default(0),
+  lastSeenAt: timestamp("lastSeenAt").defaultNow().notNull(),
+}, (table) => ({
+  userReviewIdx: uniqueIndex("review_feed_views_user_review_idx").on(table.userId, table.reviewId),
+  userSeenIdx: index("review_feed_views_user_seen_idx").on(table.userId, table.lastSeenAt),
+}));
+
 export const notifications = mysqlTable("notifications", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("userId").notNull(),
