@@ -5,7 +5,7 @@ import Svg, { Path } from "react-native-svg";
 import { AuthTextInput, type AuthTextInputHandle } from "@/components/AuthTextInput";
 import * as WebBrowser from "expo-web-browser";
 import { getRedirectResult, GoogleAuthProvider, signInWithCredential, signInWithPopup, signInWithRedirect, type User } from "firebase/auth";
-import { signInWithPassword as signInWithSupabase, signUpWithPassword as signUpWithSupabase } from "@/lib/supabaseAuth";
+import { resendSignupConfirmation, signInWithPassword as signInWithSupabase, signUpWithPassword as signUpWithSupabase } from "@/lib/supabaseAuth";
 import { trpc } from "@/lib/trpc";
 import * as Auth from "@/lib/_core/auth";
 import { firebaseAuth } from "@/lib/firebaseAuth";
@@ -332,7 +332,7 @@ export function AuthPanel({ onAuthenticated }: Props) {
           ? String(supabaseError.code)
           : "";
         const supabaseMessage = supabaseError instanceof Error ? supabaseError.message.toLowerCase() : "";
-        const isCredentialFailure = ["invalid_credentials", "invalid_grant", "user_not_found"].includes(supabaseCode)
+        const isCredentialFailure = ["invalid_credentials", "invalid_grant", "user_not_found", "email_not_confirmed"].includes(supabaseCode)
           || supabaseMessage.includes("invalid login credentials");
         if (!isCredentialFailure) throw supabaseError;
 
@@ -340,7 +340,11 @@ export function AuthPanel({ onAuthenticated }: Props) {
         // a matching Supabase identity and ask the user to confirm the email.
         const legacy = await legacyLogin.mutateAsync({ email: normalizedEmail, password });
         try {
-          await signUpWithSupabase(normalizedEmail, password, legacy.user.name || name.trim() || normalizedEmail.split("@")[0]);
+          if (supabaseCode === "email_not_confirmed") {
+            await resendSignupConfirmation(normalizedEmail);
+          } else {
+            await signUpWithSupabase(normalizedEmail, password, legacy.user.name || name.trim() || normalizedEmail.split("@")[0]);
+          }
         } catch (migrationError) {
           console.warn("[Auth] Supabase migration enrollment deferred", {
             code: typeof migrationError === "object" && migrationError !== null && "code" in migrationError
