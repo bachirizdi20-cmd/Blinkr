@@ -247,6 +247,43 @@ export async function createEmailUser(input: {
   return getUserByOpenId(openId);
 }
 
+export async function syncSupabaseUser(input: { id: string; email: string; name?: string | null }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const email = input.email.trim().toLowerCase();
+  const displayName = input.name?.trim().slice(0, 80) || email.split("@")[0] || "Blinkr user";
+  const now = new Date();
+  const matches = await db.select().from(users).where(eq(users.email, email)).limit(2);
+  if (matches.length > 1) {
+    throw new Error("Multiple Blinkr accounts use this email; manual account review is required");
+  }
+
+  const existingUser = matches[0];
+  if (existingUser) {
+    // Supabase token verification requires a confirmed email. Preserve the
+    // existing openId, password hash, and all numeric user relations.
+    await db.update(users).set({
+      name: existingUser.name || displayName,
+      loginMethod: "supabase",
+      emailVerifiedAt: existingUser.emailVerifiedAt ?? now,
+      lastSignedIn: now,
+    }).where(eq(users.id, existingUser.id));
+    return getUserById(existingUser.id);
+  }
+
+  const openId = `supabase_${input.id.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48)}`;
+  await db.insert(users).values({
+    openId,
+    email,
+    name: displayName,
+    loginMethod: "supabase",
+    emailVerifiedAt: now,
+    lastSignedIn: now,
+  });
+  return getUserByOpenId(openId);
+}
+
 export async function syncFirebaseUser(input: { uid: string; email: string; name?: string | null }) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");

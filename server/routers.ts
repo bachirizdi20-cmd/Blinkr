@@ -14,6 +14,7 @@ import { assertLoginAllowed, clearLoginFailures, recordLoginFailure } from "./ra
 import { createAuthToken, consumeAuthToken, markEmailVerified, updateUserPassword } from "./db";
 import { sendAuthEmail } from "./email";
 import { verifyFirebaseIdToken } from "./_core/firebase-auth";
+import { verifySupabaseAccessToken } from "./_core/supabase-auth";
 import { HardcoverError, getHardcoverAuthorBooks, getHardcoverBook, getHardcoverSimilarBooks, getHardcoverTrendingBooks, searchHardcoverBooks } from "./hardcover";
 import { ComicVineError, getComicVineComic, getSimilarComicVine, getTrendingComicVine, searchComicVine } from "./comic-vine";
 
@@ -139,6 +140,22 @@ export const appRouter = router({
         const cookieOptions = getSessionCookieOptions(ctx.req);
         ctx.res.cookie(COOKIE_NAME, sessionToken, { ...cookieOptions, maxAge: 365 * 24 * 60 * 60 * 1000 });
         return { sessionToken, user: toPublicUser({ ...user, lastSignedIn: new Date() }) };
+      }),
+    supabaseSession: publicProcedure
+      .input(z.object({ accessToken: z.string().min(20).max(10_000) }))
+      .mutation(async ({ ctx, input }) => {
+        const identity = await verifySupabaseAccessToken(input.accessToken);
+        const user = await db.syncSupabaseUser({
+          id: identity.id,
+          email: identity.email,
+          name: identity.name,
+        });
+        if (!user) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Could not synchronize the Blinkr account" });
+
+        const sessionToken = await sdk.createSessionToken(user.openId, { name: user.name ?? identity.email });
+        const cookieOptions = getSessionCookieOptions(ctx.req);
+        ctx.res.cookie(COOKIE_NAME, sessionToken, { ...cookieOptions, maxAge: 365 * 24 * 60 * 60 * 1000 });
+        return { sessionToken, user: toPublicUser(user) };
       }),
     firebaseSession: publicProcedure
       .input(z.object({ idToken: z.string().min(100).max(10_000), name: z.string().trim().min(1).max(80).optional() }))
