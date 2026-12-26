@@ -4,8 +4,10 @@ import * as Auth from "@/lib/_core/auth";
 import * as Linking from "expo-linking";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Text } from "react-native";
+import { ActivityIndicator, Platform, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { trpc } from "@/lib/trpc";
+import { getSupabaseAccessTokenFromUrl } from "@/lib/supabaseAuth";
 
 export default function OAuthCallback() {
   const router = useRouter();
@@ -17,10 +19,37 @@ export default function OAuthCallback() {
     user?: string;
   }>();
   const [status, setStatus] = useState<"processing" | "success" | "error">("processing");
+  const { mutateAsync: createSupabaseSession } = trpc.auth.supabaseSession.useMutation();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
     const handleCallback = async () => {
+      // Supabase returns the OAuth access token in the URL fragment for the
+      // browser and Android deep-link flows. Exchange it for Blinkr's own
+      // backend session before entering the app.
+      try {
+        const callbackUrl = Platform.OS === "web" && typeof window !== "undefined"
+          ? window.location.href
+          : await Linking.getInitialURL();
+        if (callbackUrl && (callbackUrl.includes("access_token=") || callbackUrl.includes("error="))) {
+          const accessToken = getSupabaseAccessTokenFromUrl(callbackUrl);
+          const result = await createSupabaseSession({ accessToken });
+          await Auth.setSessionToken(result.sessionToken);
+          await Auth.setUserInfo({
+            ...result.user,
+            lastSignedIn: new Date(result.user.lastSignedIn),
+          });
+          setStatus("success");
+          router.replace("/(tabs)");
+          return;
+        }
+      } catch (supabaseError) {
+        console.error("[Supabase OAuth] Callback failed", supabaseError instanceof Error ? supabaseError.message : "unknown");
+        setStatus("error");
+        setErrorMessage(supabaseError instanceof Error ? supabaseError.message : "تعذر إكمال تسجيل الدخول عبر Google.");
+        return;
+      }
+
       console.log("[OAuth] Callback handler triggered");
       console.log("[OAuth] Params received:", {
         code: params.code,
@@ -232,7 +261,7 @@ export default function OAuthCallback() {
     };
 
     handleCallback();
-  }, [params.code, params.state, params.error, params.sessionToken, params.user, router]);
+  }, [params.code, params.state, params.error, params.sessionToken, params.user, router, createSupabaseSession]);
 
   return (
     <SafeAreaView className="flex-1" edges={["top", "bottom", "left", "right"]}>
