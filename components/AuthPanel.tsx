@@ -4,13 +4,11 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import Svg, { Path } from "react-native-svg";
 import { AuthTextInput, type AuthTextInputHandle } from "@/components/AuthTextInput";
 import * as WebBrowser from "expo-web-browser";
-import { getRedirectResult, GoogleAuthProvider, signInWithCredential, signInWithPopup, signInWithRedirect, type User } from "firebase/auth";
+import * as Linking from "expo-linking";
 import { resendSignupConfirmation, signInWithPassword as signInWithSupabase, signUpWithPassword as signUpWithSupabase } from "@/lib/supabaseAuth";
 import { trpc } from "@/lib/trpc";
 import * as Auth from "@/lib/_core/auth";
-import { firebaseAuth } from "@/lib/firebaseAuth";
-import { configureGoogleNative, googleStatusCodes, signInWithGoogleNative } from "@/lib/googleNative";
-import { googleOAuthClientIds } from "@/lib/firebaseApp";
+import { createGoogleOAuthUrl, getSupabaseAccessTokenFromUrl } from "@/lib/supabaseAuth";
 import { colors, fontSizes, radius, spacing } from "@/lib/theme";
 
 type Props = { onAuthenticated: () => Promise<void> | void };
@@ -18,70 +16,23 @@ type AuthMode = "login" | "register" | "forgot";
 type FieldName = "name" | "email" | "password" | "confirmPassword";
 type FieldErrors = Partial<Record<FieldName, string>>;
 
-type GoogleFailureStage = "native" | "firebase" | "popup" | "redirect" | "session";
-
-let googleRedirectResultPromise: ReturnType<typeof getRedirectResult> | null = null;
-
 WebBrowser.maybeCompleteAuthSession();
 
-function readGoogleRedirectResult() {
-  if (!googleRedirectResultPromise) googleRedirectResultPromise = getRedirectResult(firebaseAuth);
-  return googleRedirectResultPromise;
-}
-
-function friendlyAuthError(error: unknown, stage?: GoogleFailureStage) {
-  const details = typeof error === "object" && error !== null ? error as {
-    code?: unknown;
-    data?: { code?: unknown };
-    shape?: { data?: { code?: unknown } };
-  } : {};
+function friendlyAuthError(error: unknown) {
+  const details = typeof error === "object" && error !== null ? error as { code?: unknown; message?: unknown; data?: { code?: unknown }; shape?: { data?: { code?: unknown } } } : {};
   const code = typeof details.code === "string" ? details.code : "";
   const rawTrpcCode = details.data?.code ?? details.shape?.data?.code;
   const trpcCode = typeof rawTrpcCode === "string" || typeof rawTrpcCode === "number" ? String(rawTrpcCode) : "";
   const message = error instanceof Error ? error.message : String(error);
   const normalized = `${code} ${trpcCode} ${message}`.toLowerCase();
-  if (code === "auth/operation-not-allowed") return "طريقة تسجيل الدخول هذه غير مفعّلة في Firebase. فعّل المزوّد المطلوب من Authentication ثم Sign-in method.";
-  if (code === "auth/unauthorized-domain") return "نطاق التطبيق غير مسموح في Firebase. أضف bachirizdi20-cmd.github.io إلى Authentication ثم Settings ثم Authorized domains.";
-  if (code === "auth/invalid-api-key") return "إعداد Firebase غير صالح. راجع إعدادات تطبيق الويب في مشروع Firebase.";
-  if (code === "auth/email-already-in-use") return "هذا البريد لديه حساب بالفعل. اختر تسجيل الدخول؛ إذا لم يكن موثقًا سنعيد إرسال رابط التحقق.";
-  if (code === "auth/account-exists-with-different-credential") return "هذا البريد مرتبط بطريقة دخول أخرى. استخدم طريقة الدخول الأصلية أولًا؛ لا تنشئ حسابًا جديدًا كي لا تفصل بياناتك.";
-  if ((stage === "popup" || stage === "redirect") && code === "auth/invalid-credential") return "تعذر التحقق من حساب Google. اختر الحساب مجددًا وحاول مرة أخرى.";
-  if (code === "auth/web-storage-unsupported" || code === "auth/operation-not-supported-in-this-environment") return "هذا المتصفح لا يسمح بإكمال تسجيل Google بهذه الطريقة. افتح Blinkr في Chrome أو Safari العادي.";
-  if (code === "auth/popup-blocked") return "منع المتصفح نافذة Google. استخدم خيار التسجيل بصفحة كاملة أدناه أو افتح Blinkr في Chrome.";
-  if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return "أُغلقت نافذة Google قبل إعادة نتيجة تسجيل الدخول. جرّب خيار التسجيل بصفحة كاملة أدناه.";
-  if (stage === "native" && code === googleStatusCodes.DEVELOPER_ERROR) return "إعداد Google Android غير متطابق. تأكد من package name وبصمة SHA-1 ثم أعد تنزيل google-services.json.";
-  if (stage === "native" && code === googleStatusCodes.PLAY_SERVICES_NOT_AVAILABLE) return "خدمات Google Play غير متاحة أو قديمة على هذا الجهاز.";
-  if (stage === "native" && code === googleStatusCodes.SIGN_IN_CANCELLED) return "أُغلقت نافذة اختيار حساب Google قبل إكمال تسجيل الدخول.";
-  if (stage === "native") return `تعذر الحصول على بيانات اعتماد Google من Android. رمز الخطأ: ${code || "غير متاح"}.`;
-  if (stage === "firebase" && code.startsWith("auth/")) return `اختير حساب Google، لكن Firebase لم يقبله. رمز الخطأ: ${code}`;
-  if (stage === "session" && code === "auth/invalid-credential") return "تم اختيار حساب Google، لكن Firebase رفض بيانات الاعتماد. حدّث التطبيق وحاول اختيار الحساب مرة أخرى.";
-  if (code === "auth/invalid-email") return "صيغة البريد الإلكتروني غير صحيحة.";
-  if (code === "auth/weak-password") return "كلمة المرور ضعيفة؛ اختر كلمة مرور أقوى من 8 أحرف.";
-  if (normalized.includes("too many") || normalized.includes("too-many-requests")) return "محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.";
-  if (normalized.includes("verify") || normalized.includes("verified")) return "تحقق من بريدك الإلكتروني أولًا، ثم سجّل الدخول مجددًا.";
-  if (normalized.includes("network") || normalized.includes("fetch") || normalized.includes("timeout") || normalized.includes("connect")) {
-    if (stage === "session") return "تم اختيار حساب Google، لكن تعذر الاتصال بخادم Blinkr لإكمال الدخول. أعد تحميل الصفحة ثم حاول مجددًا. (G-NET)";
-    return "تعذّر الاتصال الآن. تحقق من الإنترنت وحاول مرة أخرى.";
-  }
-  if (stage === "session" && (trpcCode === "PRECONDITION_FAILED" || normalized.includes("firebase authentication is not configured"))) {
-    return "تم اختيار الحساب، لكن إعداد تسجيل Google في خادم Blinkr غير مكتمل. (G-CONFIG)";
-  }
-  if (stage === "session" && (trpcCode === "UNAUTHORIZED" || trpcCode === "-32001" || normalized.includes("firebase sign-in is invalid"))) {
-    return "تم اختيار الحساب، لكن تعذر التحقق من جلسة Firebase. تأكد من اختيار حساب Google الصحيح ثم أعد المحاولة. (G-VERIFY)";
-  }
-  if (stage === "session" && (trpcCode === "INTERNAL_SERVER_ERROR" || trpcCode === "-32603")) {
-    return "تم التحقق من Google، لكن خادم Blinkr تعذر عليه إنشاء جلستك. أعد المحاولة بعد قليل. (G-SERVER)";
-  }
-  if (stage === "redirect") return "تعذر إكمال تسجيل Google بعد الرجوع إلى Blinkr. افتح الموقع في Chrome أو Safari العادي ثم حاول مرة أخرى.";
-  if (normalized.includes("already") || normalized.includes("exists") || normalized.includes("conflict")) {
-    return "هذا البريد مسجّل بالفعل. سجّل الدخول بدلًا من ذلك.";
-  }
-  if (normalized.includes("invalid") || normalized.includes("incorrect") || normalized.includes("password") || normalized.includes("credential") || normalized.includes("unauthorized")) {
-    return "البريد أو كلمة المرور غير صحيحين. إذا كان هذا حساب Blinkr قديمًا، اختر إنشاء حساب بالبريد نفسه وأكّد البريد لربط بياناتك القديمة.";
-  }
-  if (stage === "session") return "تم اختيار حساب Google، لكن تعذر إكمال جلسة Blinkr. أعد تحميل الصفحة ثم حاول مرة أخرى. (G-SESSION)";
-  if (stage === "popup" && code.startsWith("auth/")) return `تعذر إكمال تسجيل Google. رمز الخطأ: ${code}`;
-  return "تعذّر إكمال العملية. حاول مرة أخرى بعد قليل.";
+  if (normalized.includes("provider is not enabled") || normalized.includes("unsupported provider")) return "تسجيل Google غير مفعّل بعد في إعدادات Supabase. أكمل إعداد Google ثم حاول مجددًا.";
+  if (normalized.includes("redirect") && (normalized.includes("allow") || normalized.includes("not permitted"))) return "عنوان العودة إلى Blinkr غير مضاف إلى قائمة الروابط المسموح بها في Supabase.";
+  if (normalized.includes("cancel")) return "أُلغيت عملية تسجيل الدخول قبل اكتمالها.";
+  if (normalized.includes("network") || normalized.includes("fetch") || normalized.includes("timeout") || normalized.includes("connect")) return "تعذّر الاتصال الآن. تحقق من الإنترنت وحاول مرة أخرى.";
+  if (normalized.includes("email") && normalized.includes("verified")) return "تحقق من بريدك الإلكتروني أولًا، ثم سجّل الدخول مجددًا.";
+  if (trpcCode === "UNAUTHORIZED" || normalized.includes("invalid login credentials")) return "تعذر التحقق من حساب Google. اختر الحساب مجددًا وحاول مرة أخرى.";
+  if (normalized.includes("invalid") || normalized.includes("unauthorized")) return "تعذر إكمال تسجيل Google. تحقق من إعدادات Google في Supabase ثم حاول مجددًا.";
+  return "تعذّر إكمال تسجيل Google. حاول مرة أخرى بعد قليل.";
 }
 
 function GoogleGMark({ size = 20 }: { size?: number }) {
@@ -115,7 +66,6 @@ export function AuthPanel({ onAuthenticated }: Props) {
   const [fieldErrors, setFieldErrors] = React.useState<FieldErrors>({});
   const [error, setError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
-  const [showGoogleRedirectFallback, setShowGoogleRedirectFallback] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [isGoogleSubmitting, setIsGoogleSubmitting] = React.useState(false);
   const nameRef = React.useRef<AuthTextInputHandle>(null);
@@ -129,143 +79,38 @@ export function AuthPanel({ onAuthenticated }: Props) {
     await onAuthenticated();
   }, [onAuthenticated]);
 
-  const firebaseSession = trpc.auth.firebaseSession.useMutation();
   const supabaseSession = trpc.auth.supabaseSession.useMutation();
   const legacyLogin = trpc.auth.login.useMutation();
   const legacyForgotPassword = trpc.auth.forgotPassword.useMutation();
-  const busy = isSubmitting || firebaseSession.isPending || supabaseSession.isPending || legacyLogin.isPending || legacyForgotPassword.isPending;
-
-  React.useEffect(() => {
-    if (Platform.OS === "web") return;
-    configureGoogleNative(googleOAuthClientIds.web);
-  }, []);
-
-  const completeFederatedSignIn = React.useCallback(async (user: User) => {
-    const idToken = await user.getIdToken();
-    const result = await firebaseSession.mutateAsync({
-      idToken,
-      name: user.displayName || undefined,
-    });
-    await complete(result);
-  }, [complete, firebaseSession]);
-
-  React.useEffect(() => {
-    if (Platform.OS !== "web") return;
-    let active = true;
-    void readGoogleRedirectResult().then(async (result) => {
-      if (!active || !result?.user) return;
-      setIsSubmitting(true);
-      setIsGoogleSubmitting(true);
-      setShowGoogleRedirectFallback(false);
-      try {
-        await completeFederatedSignIn(result.user);
-      } catch (redirectError) {
-        console.warn("[Auth] Google redirect completion failed", {
-          code: typeof redirectError === "object" && redirectError !== null && "code" in redirectError ? String(redirectError.code) : "unknown",
-        });
-        if (active) setError(friendlyAuthError(redirectError, "session"));
-      } finally {
-        if (active) {
-          setIsSubmitting(false);
-          setIsGoogleSubmitting(false);
-        }
-      }
-    }).catch((redirectError) => {
-      if (!active) return;
-      const code = typeof redirectError === "object" && redirectError !== null && "code" in redirectError ? String(redirectError.code) : "unknown";
-      console.warn("[Auth] Google redirect result failed", { code });
-      setError(friendlyAuthError(redirectError, "redirect"));
-    });
-    return () => { active = false; };
-  }, [completeFederatedSignIn]);
+  const busy = isSubmitting || supabaseSession.isPending || legacyLogin.isPending || legacyForgotPassword.isPending;
 
   const handleGoogleSignIn = async () => {
     clearFeedback();
-    setShowGoogleRedirectFallback(false);
-    if (Platform.OS !== "web") {
-      setIsSubmitting(true);
-      setIsGoogleSubmitting(true);
-      let nativeStage: GoogleFailureStage = "native";
-      try {
-        const idToken = await signInWithGoogleNative();
-        if (!idToken) {
-          setError("أُغلقت نافذة اختيار حساب Google قبل إكمال تسجيل الدخول.");
-          return;
-        }
-        nativeStage = "firebase";
-        const credential = GoogleAuthProvider.credential(idToken);
-        const result = await signInWithCredential(firebaseAuth, credential);
-        nativeStage = "session";
-        await completeFederatedSignIn(result.user);
-      } catch (nativeGoogleError) {
-        const code = typeof nativeGoogleError === "object" && nativeGoogleError !== null && "code" in nativeGoogleError
-          ? String(nativeGoogleError.code)
-          : "unknown";
-        console.warn("[Auth] Native Google sign-in failed", { stage: nativeStage, code });
-        setError(friendlyAuthError(nativeGoogleError, nativeStage));
-      } finally {
-        setIsSubmitting(false);
-        setIsGoogleSubmitting(false);
-      }
-      return;
-    }
-
     setIsSubmitting(true);
     setIsGoogleSubmitting(true);
-    let stage: GoogleFailureStage = "popup";
-    const previousFirebaseUser = firebaseAuth.currentUser;
-    const previousFirebaseSignInTime = previousFirebaseUser?.metadata.lastSignInTime ?? null;
     try {
-      firebaseAuth.languageCode = "ar";
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: "select_account" });
-      // GitHub Pages and Firebase authDomain are cross-site; popup avoids redirect storage workarounds.
-      const result = await signInWithPopup(firebaseAuth, provider);
-      stage = "session";
-      await completeFederatedSignIn(result.user);
-    } catch (signInError) {
-      const code = typeof signInError === "object" && signInError !== null && "code" in signInError && typeof signInError.code === "string"
-        ? signInError.code
-        : "unknown";
-      console.warn("[Auth] Google sign-in failed", { stage, code });
-      const recoveredUser = firebaseAuth.currentUser;
-      const recoveredAfterPopup = code === "auth/popup-closed-by-user"
-        && recoveredUser
-        && recoveredUser.providerData.some((providerInfo) => providerInfo.providerId === "google.com")
-        && (recoveredUser.uid !== previousFirebaseUser?.uid || recoveredUser.metadata.lastSignInTime !== previousFirebaseSignInTime);
-      if (recoveredAfterPopup && recoveredUser) {
-        stage = "session";
-        try {
-          await completeFederatedSignIn(recoveredUser);
-          return;
-        } catch (sessionError) {
-          const sessionCode = typeof sessionError === "object" && sessionError !== null && "code" in sessionError ? String(sessionError.code) : "unknown";
-          console.warn("[Auth] Recovered Google sign-in session failed", { code: sessionCode });
-          setError(friendlyAuthError(sessionError, "session"));
-          return;
-        }
+      const redirectTo = Platform.OS === "web"
+        ? `${window.location.origin}${window.location.pathname.startsWith("/Blinkr") ? "/Blinkr" : ""}/oauth/callback`
+        : Linking.createURL("oauth/callback");
+      const authUrl = createGoogleOAuthUrl(redirectTo);
+      if (Platform.OS === "web") {
+        window.location.assign(authUrl);
+        return;
       }
-      setShowGoogleRedirectFallback(code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request" || code === "auth/popup-blocked");
-      setError(friendlyAuthError(signInError, stage));
+      const authResult = await WebBrowser.openAuthSessionAsync(authUrl, redirectTo);
+      if (authResult.type !== "success" || !("url" in authResult) || !authResult.url) {
+        setError("أُلغيت عملية تسجيل الدخول قبل اكتمالها.");
+        return;
+      }
+      const accessToken = getSupabaseAccessTokenFromUrl(authResult.url);
+      const result = await supabaseSession.mutateAsync({ accessToken });
+      await complete(result);
+    } catch (googleError) {
+      console.warn("[Auth] Supabase Google sign-in failed", {
+        message: googleError instanceof Error ? googleError.message : "unknown",
+      });
+      setError(friendlyAuthError(googleError));
     } finally {
-      setIsSubmitting(false);
-      setIsGoogleSubmitting(false);
-    }
-  };
-
-  const handleGoogleRedirectSignIn = async () => {
-    clearFeedback();
-    setIsSubmitting(true);
-    setIsGoogleSubmitting(true);
-    try {
-      firebaseAuth.languageCode = "ar";
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: "select_account" });
-      await signInWithRedirect(firebaseAuth, provider);
-    } catch (redirectError) {
-      const code = typeof redirectError === "object" && redirectError !== null && "code" in redirectError ? String(redirectError.code) : "unknown";
-      console.warn("[Auth] Google redirect start failed", { code });
-      setError(friendlyAuthError(redirectError, "redirect"));
       setIsSubmitting(false);
       setIsGoogleSubmitting(false);
     }
@@ -275,7 +120,6 @@ export function AuthPanel({ onAuthenticated }: Props) {
     setFieldErrors({});
     setError(null);
     setNotice(null);
-    setShowGoogleRedirectFallback(false);
   };
 
   const changeMode = (nextMode: AuthMode) => {
@@ -502,18 +346,6 @@ export function AuthPanel({ onAuthenticated }: Props) {
       </> : null}
 
       {error ? <View style={styles.errorBox} accessibilityRole="alert"><Ionicons name="warning-outline" size={19} color={colors.danger} /><Text style={styles.errorText}>{error}</Text></View> : null}
-      {showGoogleRedirectFallback && Platform.OS === "web" ? (
-        <Pressable
-          onPress={handleGoogleRedirectSignIn}
-          disabled={busy}
-          style={({ pressed }) => [styles.googleRedirectFallback, pressed && styles.pressed, busy && styles.disabled]}
-          accessibilityRole="button"
-          accessibilityLabel="تسجيل Google بفتح صفحة كاملة"
-        >
-          <Ionicons name="open-outline" size={18} color={colors.accent} />
-          <Text style={styles.googleRedirectFallbackText}>جرّب تسجيل Google بصفحة كاملة</Text>
-        </Pressable>
-      ) : null}
       {notice ? <View style={styles.noticeBox} accessibilityRole="alert"><Ionicons name="checkmark-circle-outline" size={19} color={colors.accent} /><Text style={styles.noticeText}>{notice}</Text></View> : null}
 
       <Pressable
