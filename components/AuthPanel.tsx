@@ -5,10 +5,9 @@ import Svg, { Path } from "react-native-svg";
 import { AuthTextInput, type AuthTextInputHandle } from "@/components/AuthTextInput";
 import * as WebBrowser from "expo-web-browser";
 import * as Linking from "expo-linking";
-import { resendSignupConfirmation, signInWithPassword as signInWithSupabase, signUpWithPassword as signUpWithSupabase } from "@/lib/supabaseAuth";
+import { createGoogleOAuthUrl, getSupabaseAccessTokenFromUrl, resendSignupConfirmation, signInWithPassword as signInWithSupabase, signUpWithPassword as signUpWithSupabase } from "@/lib/supabaseAuth";
 import { trpc } from "@/lib/trpc";
 import * as Auth from "@/lib/_core/auth";
-import { createGoogleOAuthUrl, getSupabaseAccessTokenFromUrl } from "@/lib/supabaseAuth";
 import { colors, fontSizes, radius, spacing } from "@/lib/theme";
 
 type Props = { onAuthenticated: () => Promise<void> | void };
@@ -91,7 +90,7 @@ export function AuthPanel({ onAuthenticated }: Props) {
     try {
       const redirectTo = Platform.OS === "web"
         ? `${window.location.origin}${window.location.pathname.startsWith("/Blinkr") ? "/Blinkr" : ""}/oauth/callback`
-        : Linking.createURL("oauth/callback");
+        : Linking.createURL("/oauth/callback");
       const authUrl = createGoogleOAuthUrl(redirectTo);
       if (Platform.OS === "web") {
         window.location.assign(authUrl);
