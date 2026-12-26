@@ -44,3 +44,33 @@ export async function signUpWithPassword(email: string, password: string, name: 
 export async function resendSignupConfirmation(email: string): Promise<void> {
   await authRequest("resend", { type: "signup", email });
 }
+
+
+/**
+ * Build the hosted Supabase OAuth URL. The same Web OAuth client works for
+ * browser sign-in and the Android browser/deep-link flow.
+ */
+export function createGoogleOAuthUrl(redirectTo: string): string {
+  const url = new URL(`${SUPABASE_URL}/auth/v1/authorize`);
+  url.searchParams.set("provider", "google");
+  url.searchParams.set("redirect_to", redirectTo);
+  url.searchParams.set("prompt", "select_account");
+  return url.toString();
+}
+
+/**
+ * Read the Supabase implicit-flow access token from the redirect URL without
+ * logging or persisting provider tokens in the URL or application logs.
+ */
+export function getSupabaseAccessTokenFromUrl(callbackUrl: string): string {
+  const url = new URL(callbackUrl);
+  const fragment = new URLSearchParams(url.hash.replace(/^#/, ""));
+  const accessToken = fragment.get("access_token") || url.searchParams.get("access_token");
+  const error = fragment.get("error_description") || fragment.get("error")
+    || url.searchParams.get("error_description") || url.searchParams.get("error");
+  if (error) throw new Error(error);
+  if (!accessToken || accessToken.length < 20) {
+    throw new Error("Supabase OAuth callback did not contain an access token");
+  }
+  return accessToken;
+}
