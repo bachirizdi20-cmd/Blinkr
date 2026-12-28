@@ -10,6 +10,11 @@ on:
       - app.config.ts
       - package.json
       - pnpm-lock.yaml
+      - components/AuthPanel.tsx
+      - lib/googleNative.ts
+      - lib/supabaseAuth.ts
+      - lib/firebaseApp.ts
+      - google-services.json
 
 permissions:
   contents: read
