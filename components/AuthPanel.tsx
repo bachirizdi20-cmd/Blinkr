@@ -30,7 +30,7 @@ function friendlyAuthError(error: unknown, stage?: GoogleFailureStage) {
   const normalized = `${code} ${trpcCode} ${message}`.toLowerCase();
   if (code === "auth/email-already-in-use") return "هذا البريد لديه حساب بالفعل. اختر تسجيل الدخول؛ إذا لم يكن موثقًا سنعيد إرسال رابط التحقق.";
   if (code === "auth/account-exists-with-different-credential") return "هذا البريد مرتبط بطريقة دخول أخرى. استخدم طريقة الدخول الأصلية أولًا؛ لا تنشئ حسابًا جديدًا كي لا تفصل بياناتك.";
-  if (stage === "native" && code === googleStatusCodes.DEVELOPER_ERROR) return "إعداد Google Android غير متطابق. تأكد من package name وبصمة SHA-1 ثم أعد تنزيل google-services.json.";
+  if (stage === "native" && (code === googleStatusCodes.DEVELOPER_ERROR || code === "GOOGLE_ANDROID_OAUTH_SHA1_MISMATCH")) return "اختيار الحساب نجح، لكن Google رفض توقيع نسخة Android. يلزم تسجيل بصمة SHA-1 الخاصة بملف APK في إعداد OAuth الخاص بتطبيق Android ثم بناء نسخة جديدة.";
   if (stage === "native" && code === googleStatusCodes.PLAY_SERVICES_NOT_AVAILABLE) return "خدمات Google Play غير متاحة أو قديمة على هذا الجهاز.";
   if (stage === "native" && code === googleStatusCodes.SIGN_IN_CANCELLED) return "أُغلقت نافذة اختيار حساب Google قبل إكمال تسجيل الدخول.";
   if (stage === "native") return `تعذر الحصول على بيانات اعتماد Google من Android. رمز الخطأ: ${code || "غير متاح"}.`;
@@ -208,8 +208,21 @@ export function AuthPanel({ onAuthenticated }: Props) {
 
       try {
         const supabase = await signInWithSupabase(normalizedEmail, password);
-        const result = await supabaseSession.mutateAsync({ accessToken: supabase.accessToken });
-        await complete(result);
+        try {
+          const result = await supabaseSession.mutateAsync({ accessToken: supabase.accessToken });
+          await complete(result);
+        } catch (sessionError) {
+          const sessionDetails = typeof sessionError === "object" && sessionError !== null ? sessionError as { data?: { code?: unknown }; shape?: { data?: { code?: unknown } } } : {};
+          const sessionCode = String(sessionDetails.data?.code ?? sessionDetails.shape?.data?.code ?? "");
+          console.warn("[Auth] Email sign-in token accepted but Blinkr session creation failed", { code: sessionCode || "unknown" });
+          if (sessionCode === "UNAUTHORIZED") {
+            setError("تم قبول البريد وكلمة المرور، لكن تعذر التحقق من الحساب في خادم Blinkr. تأكد من فتح رابط تأكيد البريد الأحدث ثم حاول مجددًا. (E-VERIFY)");
+          } else if (sessionCode === "INTERNAL_SERVER_ERROR" || sessionCode === "-32603") {
+            setError("تم تسجيل الدخول لدى Supabase، لكن تعذر ربط الحساب بقاعدة بيانات Blinkr. (E-SYNC)");
+          } else {
+            setError("تم قبول بيانات الدخول، لكن تعذر إنشاء جلسة Blinkr. تحقق من اتصال الإنترنت وحاول مجددًا. (E-SESSION)");
+          }
+        }
         return;
       } catch (supabaseError) {
         const supabaseCode = typeof supabaseError === "object" && supabaseError !== null && "code" in supabaseError
@@ -258,13 +271,15 @@ export function AuthPanel({ onAuthenticated }: Props) {
         <View style={styles.socialButtons}>
           <Pressable
             onPress={handleGoogleSignIn}
-            disabled={busy}
-            style={({ pressed }) => [styles.socialButton, pressed && styles.pressed, busy && styles.disabled]}
+            disabled={isGoogleSubmitting || isSubmitting}
+            style={({ pressed }) => [styles.socialButton, Platform.OS === "android" && styles.socialButtonAndroid, pressed && styles.pressed, (isGoogleSubmitting || isSubmitting) && styles.socialButtonBusy]}
             accessibilityRole="button"
             accessibilityLabel={isRegister ? "إنشاء حساب باستخدام Google" : "تسجيل الدخول باستخدام Google"}
           >
-            {isGoogleSubmitting ? <ActivityIndicator size="small" color="#4285F4" /> : <GoogleGMark />}
-            <Text style={styles.socialButtonText}>{isGoogleSubmitting ? "جارٍ إكمال تسجيل Google…" : "المتابعة باستخدام Google"}</Text>
+            {isGoogleSubmitting ? <ActivityIndicator size="small" color="#4285F4" /> : <GoogleGMark size={22} />}
+            <Text style={[styles.socialButtonText, Platform.OS === "android" && styles.socialButtonTextAndroid]}>
+              {isGoogleSubmitting ? "جارٍ إكمال تسجيل Google…" : "المتابعة باستخدام Google"}
+            </Text>
           </Pressable>
         </View>
         <View style={styles.socialDivider}>
@@ -428,8 +443,11 @@ const styles = {
   modeSwitch: { minHeight: 50, marginTop: spacing.sm, borderWidth: 1, borderColor: "rgba(51, 214, 166, 0.55)", borderRadius: radius.md, backgroundColor: "rgba(51, 214, 166, 0.08)" },
   switchText: { color: colors.accent, fontSize: fontSizes.sm, fontWeight: "700" as const, textAlign: "center" as const, writingDirection: "rtl" as const },
   socialButtons: { width: "100%" as const, marginTop: spacing.xs },
-  socialButton: { width: "100%" as const, alignSelf: "center" as const, flexDirection: "row-reverse" as const, alignItems: "center" as const, justifyContent: "center" as const, gap: 10, minHeight: 58, paddingHorizontal: spacing.lg, borderWidth: 1, borderColor: "#D2D7DE", borderRadius: radius.md, backgroundColor: "#FFFFFF" },
+  socialButton: { width: "100%" as const, alignSelf: "center" as const, flexDirection: "row-reverse" as const, alignItems: "center" as const, justifyContent: "center" as const, gap: 12, minHeight: 58, paddingHorizontal: spacing.lg, borderWidth: 1, borderColor: "#D2D7DE", borderRadius: radius.md, backgroundColor: "#FFFFFF" },
+  socialButtonAndroid: { minHeight: 60, backgroundColor: "#FFFFFF", borderColor: "#FFFFFF", borderWidth: 1.5, elevation: 3 },
   socialButtonText: { color: "#1F2933", fontSize: fontSizes.md, fontWeight: "800" as const, lineHeight: 22, textAlign: "center" as const, writingDirection: "rtl" as const },
+  socialButtonTextAndroid: { color: "#111827", fontSize: 15, fontWeight: "900" as const },
+  socialButtonBusy: { opacity: 0.9 },
   socialDivider: { flexDirection: "row" as const, alignItems: "center" as const, gap: spacing.sm, marginTop: spacing.lg, marginBottom: spacing.xs },
   socialDividerLine: { flex: 1, height: 1, backgroundColor: colors.borderLight },
   socialDividerText: { color: colors.textDim, fontSize: 12, writingDirection: "rtl" as const },
