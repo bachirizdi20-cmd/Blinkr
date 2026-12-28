@@ -58,7 +58,6 @@ function friendlyAuthError(error: unknown, stage?: GoogleFailureStage) {
     return "البريد أو كلمة المرور غير صحيحين. إذا كان هذا حساب Blinkr قديمًا، اختر إنشاء حساب بالبريد نفسه وأكّد البريد لربط بياناتك القديمة.";
   }
   if (stage === "session") return "تم اختيار حساب Google، لكن تعذر إكمال جلسة Blinkr. أعد تحميل الصفحة ثم حاول مرة أخرى. (G-SESSION)";
-  if (stage === "popup" && code.startsWith("auth/")) return `تعذر إكمال تسجيل Google. رمز الخطأ: ${code}`;
   return "تعذّر إكمال العملية. حاول مرة أخرى بعد قليل.";
 }
 
