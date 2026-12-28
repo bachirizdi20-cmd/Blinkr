@@ -44,3 +44,32 @@ export async function signUpWithPassword(email: string, password: string, name: 
 export async function resendSignupConfirmation(email: string): Promise<void> {
   await authRequest("resend", { type: "signup", email });
 }
+
+
+export async function signInWithGoogleIdToken(idToken: string): Promise<{ accessToken: string }> {
+  const result = await authRequest("token?grant_type=id_token", {
+    provider: "google",
+    id_token: idToken,
+  });
+  if (!result.access_token) throw new Error("Supabase did not return an access token");
+  return { accessToken: result.access_token };
+}
+
+export function getGoogleOAuthUrl(redirectTo: string): string {
+  const params = new URLSearchParams({
+    provider: "google",
+    redirect_to: redirectTo,
+    flow_type: "implicit",
+  });
+  return `${SUPABASE_URL}/auth/v1/authorize?${params.toString()}`;
+}
+
+export function consumeSupabaseOAuthAccessToken(): string | null {
+  if (typeof window === "undefined" || !window.location.hash) return null;
+  const hash = new URLSearchParams(window.location.hash.slice(1));
+  const accessToken = hash.get("access_token");
+  if (accessToken) {
+    window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+  }
+  return accessToken;
+}
