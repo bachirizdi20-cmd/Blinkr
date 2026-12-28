@@ -8,6 +8,7 @@ on:
     paths:
       - .github/workflows/build-android-apk.yml
       - app.config.ts
+      - app/_layout.tsx
       - package.json
       - pnpm-lock.yaml
       - components/AuthPanel.tsx
