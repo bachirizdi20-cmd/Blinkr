@@ -11,6 +11,7 @@ on:
       - package.json
       - pnpm-lock.yaml
       - components/AuthPanel.tsx
+      - navigation/RootTabNavigator.tsx
       - lib/googleNative.ts
       - lib/supabaseAuth.ts
       - lib/firebaseApp.ts
@@ -63,8 +64,14 @@ jobs:
       - name: Generate native Android project
         run: pnpm exec expo prebuild --platform android --no-install --non-interactive
 
+      - name: Type-check application
+        run: pnpm check
+
       - name: Build release APK
         run: cd android && ./gradlew :app:assembleRelease --no-daemon
+
+      - name: Print Android signing certificate fingerprints
+        run: cd android && ./gradlew :app:signingReport --no-daemon
 
       - name: Verify APK package and signature
         run: |
