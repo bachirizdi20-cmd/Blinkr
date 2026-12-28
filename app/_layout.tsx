@@ -25,6 +25,14 @@ function FirstLaunchGate() {
     return <ScreenSkeleton />;
   }
 
+  if (!user && Platform.OS === "android") {
+    return (
+      <LibraryProvider key="android-guest" accountId="android-guest">
+        <AuthenticatedTabs />
+      </LibraryProvider>
+    );
+  }
+
   if (!user) {
     return (
       <KeyboardAvoidingView
