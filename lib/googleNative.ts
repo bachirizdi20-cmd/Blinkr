@@ -31,7 +31,11 @@ export async function signInWithGoogleNative(): Promise<string | null> {
   if (isNoSavedCredentialFoundResponse(response)) {
     response = await GoogleOneTapSignIn.presentExplicitSignIn();
   }
-  if (isCancelledResponse(response)) return null;
+  if (isCancelledResponse(response)) {
+    const error = new Error("Google Android returned a cancelled result after account selection. The release APK signing SHA-1 is likely missing from the Android OAuth client.") as Error & { code?: string };
+    error.code = "GOOGLE_ANDROID_OAUTH_SHA1_MISMATCH";
+    throw error;
+  }
   if (!isSuccessResponse(response)) {
     throw new Error("Google did not return a successful sign-in response.");
   }
