@@ -1,5 +1,6 @@
 import React from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { Platform, StyleSheet, ScrollView, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Svg, { Path } from 'react-native-svg';
@@ -10,9 +11,10 @@ import TrendingScreen from '../screens/TrendingScreen';
 import ChatsScreen from '../screens/ChatsScreen';
 import SearchScreen from '../screens/SearchScreen';
 import ProfileScreen from '../screens/ProfileScreen';
+import { AuthPanel } from '../components/AuthPanel';
 import { trpc } from '../lib/trpc';
 import { useAuth } from '../hooks/use-auth';
-import { colors } from '../lib/theme';
+import { colors, spacing } from '../lib/theme';
 
 const Tab = createBottomTabNavigator();
 
@@ -93,8 +95,26 @@ function SearchStackScreen() {
   return <ContentStackNavigator initialRouteName="Search" HomeComponent={SearchScreen} />;
 }
 
+function AndroidTemporaryLoginScreen() {
+  const { refresh } = useAuth();
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
+      <ScrollView
+        contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.xl }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={{ width: '100%', maxWidth: 460, alignSelf: 'center', backgroundColor: colors.bgElevated, borderWidth: 1, borderColor: colors.border, borderRadius: 18, padding: spacing.lg }}>
+          <AuthPanel onAuthenticated={refresh} />
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
 function ProfileStackScreen() {
-  return <ContentStackNavigator initialRouteName="ProfileMain" HomeComponent={ProfileScreen} />;
+  const HomeComponent = Platform.OS === 'android' ? AndroidTemporaryLoginScreen : ProfileScreen;
+  return <ContentStackNavigator initialRouteName="ProfileMain" HomeComponent={HomeComponent} />;
 }
 
 export default function RootTabNavigator() {
