@@ -1,4 +1,5 @@
 name: Build Blinkr Android APK
+# Rebuild after correcting the Android authentication type-check issue
 
 on:
   workflow_dispatch:
