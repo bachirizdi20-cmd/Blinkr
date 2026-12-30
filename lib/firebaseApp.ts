@@ -12,8 +12,8 @@ export const firebaseConfig = {
 };
 
 export const googleOAuthClientIds = {
-  android: "358102487595-0bqcjimq81fismoseihmo4mnopbsun6b.apps.googleusercontent.com",
-  web: "358102487595-i20cpabbj9evlekrk5a4escoubs209go.apps.googleusercontent.com",
+  android: "1030563175922-et5l5d0kis8saholn0ta9eh0du390dnv.apps.googleusercontent.com",
+  web: "1030563175922-me3841kojhvmm5ab3co0ajj723ke91t6.apps.googleusercontent.com",
 };
 
 export const firebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
