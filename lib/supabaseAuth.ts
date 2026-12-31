@@ -7,25 +7,49 @@ type SupabaseAuthResponse = {
   message?: string;
   error_description?: string;
   error?: string;
+  error_code?: string;
   code?: string;
 };
 
+type SupabaseAuthError = Error & { code: string; status?: number };
+
+function makeSupabaseError(message: string, code: string, status?: number): SupabaseAuthError {
+  const error = new Error(message) as SupabaseAuthError;
+  error.name = "SupabaseAuthError";
+  error.code = code;
+  if (status !== undefined) error.status = status;
+  return error;
+}
+
 async function authRequest(path: string, body: Record<string, unknown>): Promise<SupabaseAuthResponse> {
-  const response = await fetch(`${SUPABASE_URL}/auth/v1/${path}`, {
-    method: "POST",
-    headers: {
-      apikey: SUPABASE_PUBLISHABLE_KEY,
-      "Content-Type": "application/json",
-      Accept: "application/json",
-    },
-    body: JSON.stringify(body),
-  });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15_000);
+  let response: Response;
+  try {
+    response = await fetch(`${SUPABASE_URL}/auth/v1/${path}`, {
+      method: "POST",
+      headers: {
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") {
+      throw makeSupabaseError("Supabase request timed out", "request_timeout");
+    }
+    throw makeSupabaseError("Could not connect to Supabase", "network_error");
+  } finally {
+    clearTimeout(timeout);
+  }
+
   const result = await response.json().catch(() => ({})) as SupabaseAuthResponse;
   if (!response.ok) {
     const message = result.msg || result.message || result.error_description || result.error || "Supabase authentication failed";
-    const error = new Error(message) as Error & { code?: string };
-    error.code = result.code || result.error || String(response.status);
-    throw error;
+    const code = result.error_code || result.code || result.error || `http_${response.status}`;
+    throw makeSupabaseError(message, code, response.status);
   }
   return result;
 }
