@@ -34,6 +34,18 @@ function friendlyAuthError(error: unknown, stage?: GoogleFailureStage) {
   if (stage === "native" && code === googleStatusCodes.PLAY_SERVICES_NOT_AVAILABLE) return "خدمات Google Play غير متاحة أو قديمة على هذا الجهاز.";
   if (stage === "native" && code === googleStatusCodes.SIGN_IN_CANCELLED) return "أُغلقت نافذة اختيار حساب Google قبل إكمال تسجيل الدخول.";
   if (stage === "native") return `تعذر الحصول على بيانات اعتماد Google من Android. رمز الخطأ: ${code || "غير متاح"}.`;
+  if (code === "email_not_confirmed" || code === "user_email_not_confirmed" || normalized.includes("email not confirmed")) return "لم يتم تأكيد البريد الإلكتروني بعد. افتح أحدث رسالة تأكيد من Supabase ثم حاول تسجيل الدخول.";
+  if (code === "invalid_credentials" || code === "invalid_grant" || code === "user_not_found") return "البريد الإلكتروني أو كلمة المرور غير صحيحين.";
+  if (code === "user_already_exists" || code === "email_exists") return "هذا البريد لديه حساب بالفعل. انتقل إلى تسجيل الدخول بدل إنشاء حساب جديد.";
+  if (code === "over_email_send_rate_limit" || code === "email_rate_limit_exceeded" || normalized.includes("rate limit")) return "تم إرسال رسائل كثيرة خلال وقت قصير. انتظر قليلًا قبل طلب رسالة أخرى.";
+  if (code === "weak_password" || code === "password_too_short") return "كلمة المرور لا تستوفي شروط Supabase. استخدم كلمة مرور أطول وأكثر أمانًا.";
+  if (code === "signup_disabled") return "إنشاء الحسابات متوقف حاليًا في إعدادات Supabase.";
+  if (code === "request_timeout") return "انتهت مهلة الاتصال بـ Supabase. تحقق من الإنترنت ثم حاول مجددًا.";
+  if (code === "network_error") return "تعذر الاتصال بخدمة Supabase. تحقق من الإنترنت وحاول مرة أخرى.";
+  if (code === "http_429" || trpcCode === "TOO_MANY_REQUESTS") return "هناك محاولات كثيرة الآن. انتظر قليلًا ثم حاول مجددًا.";
+  if (trpcCode === "PRECONDITION_FAILED") return "إعدادات Supabase على خادم Blinkr غير مكتملة. تحقق من متغيرات SUPABASE_URL وSUPABASE_PUBLISHABLE_KEY.";
+  if (trpcCode === "FORBIDDEN" || normalized.includes("email confirmation is required")) return "أكد بريدك الإلكتروني من رسالة Supabase ثم أعد تسجيل الدخول.";
+  if (trpcCode === "BAD_GATEWAY" || trpcCode === "TIMEOUT") return "تعذر على خادم Blinkr الوصول إلى Supabase الآن. حاول بعد قليل.";
   if (code === "auth/invalid-email") return "صيغة البريد الإلكتروني غير صحيحة.";
   if (code === "auth/weak-password") return "كلمة المرور ضعيفة؛ اختر كلمة مرور أقوى من 8 أحرف.";
   if (normalized.includes("too many") || normalized.includes("too-many-requests")) return "محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.";
@@ -214,12 +226,18 @@ export function AuthPanel({ onAuthenticated }: Props) {
           const sessionDetails = typeof sessionError === "object" && sessionError !== null ? sessionError as { data?: { code?: unknown }; shape?: { data?: { code?: unknown } } } : {};
           const sessionCode = String(sessionDetails.data?.code ?? sessionDetails.shape?.data?.code ?? "");
           console.warn("[Auth] Email sign-in token accepted but Blinkr session creation failed", { code: sessionCode || "unknown" });
-          if (sessionCode === "UNAUTHORIZED") {
-            setError("تم قبول البريد وكلمة المرور، لكن تعذر التحقق من الحساب في خادم Blinkr. تأكد من فتح رابط تأكيد البريد الأحدث ثم حاول مجددًا. (E-VERIFY)");
+          if (sessionCode === "FORBIDDEN") {
+            setError("لم يتم تأكيد البريد الإلكتروني في Supabase بعد. افتح أحدث رسالة تأكيد ثم أعد تسجيل الدخول. (E-VERIFY)");
+          } else if (sessionCode === "UNAUTHORIZED") {
+            setError("انتهت صلاحية جلسة Supabase أو تعذر التحقق منها. سجّل الدخول مجددًا. (E-TOKEN)");
+          } else if (sessionCode === "PRECONDITION_FAILED") {
+            setError("إعدادات Supabase على خادم Blinkr غير مكتملة. (E-CONFIG)");
+          } else if (sessionCode === "BAD_GATEWAY" || sessionCode === "TIMEOUT") {
+            setError("تعذر الاتصال بين خادم Blinkr وSupabase. حاول مجددًا بعد قليل. (E-SUPABASE-NET)");
           } else if (sessionCode === "INTERNAL_SERVER_ERROR" || sessionCode === "-32603") {
-            setError("تم تسجيل الدخول لدى Supabase، لكن تعذر ربط الحساب بقاعدة بيانات Blinkr. (E-SYNC)");
+            setError("تم تسجيل الدخول لدى Supabase، لكن تعذر حفظ جلسة حسابك في قاعدة بيانات Blinkr. (E-SYNC)");
           } else {
-            setError("تم قبول بيانات الدخول، لكن تعذر إنشاء جلسة Blinkr. تحقق من اتصال الإنترنت وحاول مجددًا. (E-SESSION)");
+            setError("تم قبول بيانات الدخول، لكن تعذر إنشاء جلسة Blinkr. حاول مجددًا. (E-SESSION)");
           }
         }
         return;
