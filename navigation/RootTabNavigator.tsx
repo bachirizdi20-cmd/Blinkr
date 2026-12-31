@@ -113,7 +113,10 @@ function AndroidTemporaryLoginScreen() {
 }
 
 function ProfileStackScreen() {
-  const HomeComponent = Platform.OS === 'android' ? AndroidTemporaryLoginScreen : ProfileScreen;
+  const { user } = useAuth();
+  // Android keeps the login form inside the Profile tab for guests only.
+  // Once authentication succeeds, switch to the real profile immediately.
+  const HomeComponent = Platform.OS === 'android' && !user ? AndroidTemporaryLoginScreen : ProfileScreen;
   return <ContentStackNavigator initialRouteName="ProfileMain" HomeComponent={HomeComponent} />;
 }
 
