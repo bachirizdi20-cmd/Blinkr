@@ -252,7 +252,24 @@ export function AuthPanel({ onAuthenticated }: Props) {
 
         // A successful legacy login proves password ownership before we create
         // a matching Supabase identity and ask the user to confirm the email.
-        const legacy = await legacyLogin.mutateAsync({ email: normalizedEmail, password });
+        let legacy: Awaited<ReturnType<typeof legacyLogin.mutateAsync>>;
+        try {
+          legacy = await legacyLogin.mutateAsync({ email: normalizedEmail, password });
+        } catch (legacyError) {
+          // New Supabase-only accounts do not exist in the legacy password table.
+          // Preserve the actual unconfirmed-email state instead of showing a
+          // misleading "wrong password" message from the legacy fallback.
+          if (supabaseCode === "email_not_confirmed") {
+            try {
+              await resendSignupConfirmation(normalizedEmail);
+              setNotice("حسابك موجود لكن البريد لم يُؤكَّد بعد. أرسلنا رابط تأكيد جديدًا؛ افتحه ثم سجّل الدخول.");
+            } catch (resendError) {
+              setError(friendlyAuthError(resendError, "supabase"));
+            }
+            return;
+          }
+          throw legacyError;
+        }
         try {
           if (supabaseCode === "email_not_confirmed") {
             await resendSignupConfirmation(normalizedEmail);
