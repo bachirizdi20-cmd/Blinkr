@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "358102487595-sspij9ujphvmfv2uakaesimkdgqhkcp8.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.blinkr.space",
+            "certificate_hash": "e44a0a7c6c22b23521655758db6b65184d097d9b"
+          }
+        },
+        {
           "client_id": "358102487595-i20cpabbj9evlekrk5a4escoubs209go.apps.googleusercontent.com",
           "client_type": 3
         }
