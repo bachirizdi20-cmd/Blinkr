@@ -3,7 +3,7 @@ import { ActivityIndicator, Platform, Pressable, Text, View } from "react-native
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Svg, { Path } from "react-native-svg";
 import { AuthTextInput, type AuthTextInputHandle } from "@/components/AuthTextInput";
-import { consumeSupabaseOAuthAccessToken, getGoogleOAuthUrl, resendSignupConfirmation, signInWithGoogleIdToken, signInWithPassword as signInWithSupabase, signUpWithPassword as signUpWithSupabase } from "@/lib/supabaseAuth";
+import { sendFirebasePasswordReset, signInWithGoogleIdToken as exchangeGoogleTokenWithFirebase, signInWithGoogleWeb, signInWithFirebasePassword, signUpWithFirebasePassword } from "@/lib/firebaseAuth";
 import { trpc } from "@/lib/trpc";
 import * as Auth from "@/lib/_core/auth";
 import { configureGoogleNative, googleStatusCodes, signInWithGoogleNative } from "@/lib/googleNative";
@@ -15,7 +15,7 @@ type AuthMode = "login" | "register" | "forgot";
 type FieldName = "name" | "email" | "password" | "confirmPassword";
 type FieldErrors = Partial<Record<FieldName, string>>;
 
-type GoogleFailureStage = "native" | "supabase" | "oauth" | "session";
+type GoogleFailureStage = "native" | "firebase" | "session";
 
 function friendlyAuthError(error: unknown, stage?: GoogleFailureStage) {
   const details = typeof error === "object" && error !== null ? error as {
@@ -34,18 +34,18 @@ function friendlyAuthError(error: unknown, stage?: GoogleFailureStage) {
   if (stage === "native" && code === googleStatusCodes.PLAY_SERVICES_NOT_AVAILABLE) return "خدمات Google Play غير متاحة أو قديمة على هذا الجهاز.";
   if (stage === "native" && code === googleStatusCodes.SIGN_IN_CANCELLED) return "أُغلقت نافذة اختيار حساب Google قبل إكمال تسجيل الدخول.";
   if (stage === "native") return `تعذر الحصول على بيانات اعتماد Google من Android. رمز الخطأ: ${code || "غير متاح"}.`;
-  if (code === "email_not_confirmed" || code === "user_email_not_confirmed" || normalized.includes("email not confirmed")) return "لم يتم تأكيد البريد الإلكتروني بعد. افتح أحدث رسالة تأكيد من Supabase ثم حاول تسجيل الدخول.";
-  if (code === "invalid_credentials" || code === "invalid_grant" || code === "user_not_found") return "البريد الإلكتروني أو كلمة المرور غير صحيحين.";
+  if (code === "auth/email-not-verified" || code === "auth/user-not-found" && stage === "firebase") return "لم يتم تأكيد البريد الإلكتروني في Firebase بعد. افتح رسالة التحقق ثم حاول تسجيل الدخول مجددًا.";
+  if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found") return "تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور، أو استخدم طريقة الدخول المرتبطة بحسابك.";
   if (code === "user_already_exists" || code === "email_exists") return "هذا البريد لديه حساب بالفعل. انتقل إلى تسجيل الدخول بدل إنشاء حساب جديد.";
   if (code === "over_email_send_rate_limit" || code === "email_rate_limit_exceeded" || normalized.includes("rate limit")) return "تم إرسال رسائل كثيرة خلال وقت قصير. انتظر قليلًا قبل طلب رسالة أخرى.";
-  if (code === "weak_password" || code === "password_too_short") return "كلمة المرور لا تستوفي شروط Supabase. استخدم كلمة مرور أطول وأكثر أمانًا.";
-  if (code === "signup_disabled") return "إنشاء الحسابات متوقف حاليًا في إعدادات Supabase.";
-  if (code === "request_timeout") return "انتهت مهلة الاتصال بـ Supabase. تحقق من الإنترنت ثم حاول مجددًا.";
-  if (code === "network_error") return "تعذر الاتصال بخدمة Supabase. تحقق من الإنترنت وحاول مرة أخرى.";
+  if (code === "auth/weak-password") return "كلمة المرور ضعيفة؛ اختر كلمة مرور أقوى من 8 أحرف.";
+
+
+
   if (code === "http_429" || trpcCode === "TOO_MANY_REQUESTS") return "هناك محاولات كثيرة الآن. انتظر قليلًا ثم حاول مجددًا.";
-  if (trpcCode === "PRECONDITION_FAILED") return "إعدادات Supabase على خادم Blinkr غير مكتملة. تحقق من متغيرات SUPABASE_URL وSUPABASE_PUBLISHABLE_KEY.";
-  if (trpcCode === "FORBIDDEN" || normalized.includes("email confirmation is required")) return "أكد بريدك الإلكتروني من رسالة Supabase ثم أعد تسجيل الدخول.";
-  if (trpcCode === "BAD_GATEWAY" || trpcCode === "TIMEOUT") return "تعذر على خادم Blinkr الوصول إلى Supabase الآن. حاول بعد قليل.";
+  if (trpcCode === "PRECONDITION_FAILED") return "إعداد Firebase على خادم Blinkr غير مكتمل. تحقق من إعداد FIREBASE_PROJECT_ID.";
+
+
   if (code === "auth/invalid-email") return "صيغة البريد الإلكتروني غير صحيحة.";
   if (code === "auth/weak-password") return "كلمة المرور ضعيفة؛ اختر كلمة مرور أقوى من 8 أحرف.";
   if (normalized.includes("too many") || normalized.includes("too-many-requests")) return "محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.";
@@ -117,54 +117,48 @@ export function AuthPanel({ onAuthenticated }: Props) {
     await onAuthenticated();
   }, [onAuthenticated]);
 
-  const supabaseSession = trpc.auth.supabaseSession.useMutation();
+  const firebaseSession = trpc.auth.firebaseSession.useMutation();
   const legacyLogin = trpc.auth.login.useMutation();
   const legacyForgotPassword = trpc.auth.forgotPassword.useMutation();
-  const busy = isSubmitting || supabaseSession.isPending || legacyLogin.isPending || legacyForgotPassword.isPending;
+  const busy = isSubmitting || firebaseSession.isPending || legacyLogin.isPending || legacyForgotPassword.isPending;
   React.useEffect(() => { if (Platform.OS !== "web") configureGoogleNative(googleOAuthClientIds.web); }, []);
-  const completeGoogleSignIn = React.useCallback(async (accessToken: string) => {
-    const result = await supabaseSession.mutateAsync({ accessToken });
+
+  const completeFirebaseSignIn = React.useCallback(async (idToken: string, displayName?: string | null) => {
+    const result = await firebaseSession.mutateAsync({
+      idToken,
+      ...(displayName ? { name: displayName } : {}),
+    });
     await complete(result);
-  }, [complete, supabaseSession]);
-  React.useEffect(() => {
-    if (Platform.OS !== "web") return;
-    const accessToken = consumeSupabaseOAuthAccessToken();
-    if (!accessToken) return;
-    let active = true;
-    setIsSubmitting(true); setIsGoogleSubmitting(true);
-    void completeGoogleSignIn(accessToken).catch((oauthError) => {
-      console.warn("[Auth] Supabase Google OAuth completion failed", { code: typeof oauthError === "object" && oauthError !== null && "code" in oauthError ? String(oauthError.code) : "unknown" });
-      if (active) setError(friendlyAuthError(oauthError, "session"));
-    }).finally(() => { if (active) { setIsSubmitting(false); setIsGoogleSubmitting(false); } });
-    return () => { active = false; };
-  }, [completeGoogleSignIn]);
+  }, [complete, firebaseSession]);
+
   const handleGoogleSignIn = async () => {
     clearFeedback();
-    if (Platform.OS !== "web") {
-      setIsSubmitting(true); setIsGoogleSubmitting(true);
-      let stage: GoogleFailureStage = "native";
-      try {
-        const idToken = await signInWithGoogleNative();
-        if (!idToken) { setError("أُغلقت نافذة اختيار حساب Google قبل إكمال تسجيل الدخول."); return; }
-        stage = "supabase";
-        const result = await signInWithGoogleIdToken(idToken);
-        stage = "session";
-        await completeGoogleSignIn(result.accessToken);
-      } catch (nativeGoogleError) {
-        const code = typeof nativeGoogleError === "object" && nativeGoogleError !== null && "code" in nativeGoogleError ? String(nativeGoogleError.code) : "unknown";
-        console.warn("[Auth] Native Google sign-in failed", { stage, code });
-        setError(friendlyAuthError(nativeGoogleError, stage));
-      } finally { setIsSubmitting(false); setIsGoogleSubmitting(false); }
-      return;
-    }
-    setIsSubmitting(true); setIsGoogleSubmitting(true);
+    setIsSubmitting(true);
+    setIsGoogleSubmitting(true);
+    let stage: GoogleFailureStage = Platform.OS === "web" ? "firebase" : "native";
     try {
-      const redirectTo = `${window.location.origin}${window.location.pathname}`;
-      window.location.assign(getGoogleOAuthUrl(redirectTo));
-    } catch (oauthError) {
-      console.warn("[Auth] Supabase Google OAuth start failed", { code: typeof oauthError === "object" && oauthError !== null && "code" in oauthError ? String(oauthError.code) : "unknown" });
-      setError(friendlyAuthError(oauthError, "oauth"));
-      setIsSubmitting(false); setIsGoogleSubmitting(false);
+      if (Platform.OS === "web") {
+        const result = await signInWithGoogleWeb();
+        stage = "session";
+        await completeFirebaseSignIn(result.idToken, result.user.displayName);
+      } else {
+        const googleIdToken = await signInWithGoogleNative();
+        if (!googleIdToken) {
+          setError("أُغلقت نافذة اختيار حساب Google قبل إكمال تسجيل الدخول.");
+          return;
+        }
+        stage = "firebase";
+        const result = await exchangeGoogleTokenWithFirebase(googleIdToken);
+        stage = "session";
+        await completeFirebaseSignIn(result.idToken, result.user.displayName);
+      }
+    } catch (googleError) {
+      const code = typeof googleError === "object" && googleError !== null && "code" in googleError ? String(googleError.code) : "unknown";
+      console.warn("[Auth] Firebase Google sign-in failed", { stage, code });
+      setError(friendlyAuthError(googleError, stage));
+    } finally {
+      setIsSubmitting(false);
+      setIsGoogleSubmitting(false);
     }
   };
   const clearFeedback = () => {
@@ -188,7 +182,7 @@ export function AuthPanel({ onAuthenticated }: Props) {
     const normalizedEmail = email.trim().toLowerCase();
     if (mode === "register" && name.trim().length < 2) errors.name = "اكتب اسمًا من حرفين على الأقل.";
     if (!normalizedEmail) errors.email = "البريد الإلكتروني مطلوب.";
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) errors.email = "اكتب بريدًا إلكترونيًا صحيحًا.";
+    else if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)) errors.email = "اكتب بريدًا إلكترونيًا صحيحًا.";
     if (mode !== "forgot" && password.length < 8) errors.password = "استخدم 8 أحرف على الأقل.";
     if (mode === "register" && password !== confirmPassword) errors.confirmPassword = "كلمتا المرور غير متطابقتين.";
 
@@ -201,90 +195,33 @@ export function AuthPanel({ onAuthenticated }: Props) {
     setIsSubmitting(true);
     try {
       if (mode === "forgot") {
-        await legacyForgotPassword.mutateAsync({ email: normalizedEmail });
-        setNotice("إذا كان البريد مرتبطًا بحساب Blinkr قديم، فستصلك تعليمات الاستعادة. استعادة حسابات Supabase الجديدة تحتاج إكمال إعداد رابط الاستعادة.");
+        await sendFirebasePasswordReset(normalizedEmail);
+        setNotice("إذا كان البريد مرتبطًا بحساب Firebase، فستصلك رسالة لإعادة تعيين كلمة المرور.");
         return;
       }
 
       if (mode === "register") {
-        const signup = await signUpWithSupabase(normalizedEmail, password, name.trim());
-        if (signup.accessToken) {
-          const result = await supabaseSession.mutateAsync({ accessToken: signup.accessToken });
-          await complete(result);
-          return;
-        }
-        setNotice("تم إنشاء الحساب. أرسلنا رابط تأكيد البريد؛ افتحه ثم ارجع إلى Blinkr وسجّل الدخول.");
+        await signUpWithFirebasePassword(normalizedEmail, password, name.trim());
+        setNotice("تم إنشاء حساب Firebase. أرسلنا رسالة تحقق إلى بريدك؛ افتحها ثم ارجع إلى Blinkr وسجّل الدخول.");
+        setMode("login");
+        setPassword("");
+        setConfirmPassword("");
         return;
       }
 
       try {
-        const supabase = await signInWithSupabase(normalizedEmail, password);
-        try {
-          const result = await supabaseSession.mutateAsync({ accessToken: supabase.accessToken });
-          await complete(result);
-        } catch (sessionError) {
-          const sessionDetails = typeof sessionError === "object" && sessionError !== null ? sessionError as { data?: { code?: unknown }; shape?: { data?: { code?: unknown } } } : {};
-          const sessionCode = String(sessionDetails.data?.code ?? sessionDetails.shape?.data?.code ?? "");
-          console.warn("[Auth] Email sign-in token accepted but Blinkr session creation failed", { code: sessionCode || "unknown" });
-          if (sessionCode === "FORBIDDEN") {
-            setError("لم يتم تأكيد البريد الإلكتروني في Supabase بعد. افتح أحدث رسالة تأكيد ثم أعد تسجيل الدخول. (E-VERIFY)");
-          } else if (sessionCode === "UNAUTHORIZED") {
-            setError("انتهت صلاحية جلسة Supabase أو تعذر التحقق منها. سجّل الدخول مجددًا. (E-TOKEN)");
-          } else if (sessionCode === "PRECONDITION_FAILED") {
-            setError("إعدادات Supabase على خادم Blinkr غير مكتملة. (E-CONFIG)");
-          } else if (sessionCode === "BAD_GATEWAY" || sessionCode === "TIMEOUT") {
-            setError("تعذر الاتصال بين خادم Blinkr وSupabase. حاول مجددًا بعد قليل. (E-SUPABASE-NET)");
-          } else if (sessionCode === "INTERNAL_SERVER_ERROR" || sessionCode === "-32603") {
-            setError("تم تسجيل الدخول لدى Supabase، لكن تعذر حفظ جلسة حسابك في قاعدة بيانات Blinkr. (E-SYNC)");
-          } else {
-            setError("تم قبول بيانات الدخول، لكن تعذر إنشاء جلسة Blinkr. حاول مجددًا. (E-SESSION)");
-          }
-        }
+        const result = await signInWithFirebasePassword(normalizedEmail, password);
+        await completeFirebaseSignIn(result.idToken, result.user.displayName);
         return;
-      } catch (supabaseError) {
-        const supabaseCode = typeof supabaseError === "object" && supabaseError !== null && "code" in supabaseError
-          ? String(supabaseError.code)
+      } catch (firebaseError) {
+        const firebaseCode = typeof firebaseError === "object" && firebaseError !== null && "code" in firebaseError
+          ? String(firebaseError.code)
           : "";
-        const supabaseMessage = supabaseError instanceof Error ? supabaseError.message.toLowerCase() : "";
-        const isCredentialFailure = ["invalid_credentials", "invalid_grant", "user_not_found", "email_not_confirmed"].includes(supabaseCode)
-          || supabaseMessage.includes("invalid login credentials");
-        if (!isCredentialFailure) throw supabaseError;
-
-        // A successful legacy login proves password ownership before we create
-        // a matching Supabase identity and ask the user to confirm the email.
-        let legacy: Awaited<ReturnType<typeof legacyLogin.mutateAsync>>;
-        try {
-          legacy = await legacyLogin.mutateAsync({ email: normalizedEmail, password });
-        } catch (legacyError) {
-          // New Supabase-only accounts do not exist in the legacy password table.
-          // Preserve the actual unconfirmed-email state instead of showing a
-          // misleading "wrong password" message from the legacy fallback.
-          if (supabaseCode === "email_not_confirmed") {
-            try {
-              await resendSignupConfirmation(normalizedEmail);
-              setNotice("حسابك موجود لكن البريد لم يُؤكَّد بعد. أرسلنا رابط تأكيد جديدًا؛ افتحه ثم سجّل الدخول.");
-            } catch (resendError) {
-              setError(friendlyAuthError(resendError, "supabase"));
-            }
-            return;
-          }
-          throw legacyError;
-        }
-        try {
-          if (supabaseCode === "email_not_confirmed") {
-            await resendSignupConfirmation(normalizedEmail);
-          } else {
-            await signUpWithSupabase(normalizedEmail, password, legacy.user.name || name.trim() || normalizedEmail.split("@")[0]);
-          }
-        } catch (migrationError) {
-          console.warn("[Auth] Supabase migration enrollment deferred", {
-            code: typeof migrationError === "object" && migrationError !== null && "code" in migrationError
-              ? String(migrationError.code)
-              : "unknown",
-          });
-        }
+        // Preserve access for existing Blinkr password accounts during migration.
+        // Only use the legacy password verifier if Firebase has no matching identity.
+        if (firebaseCode !== "auth/user-not-found") throw firebaseError;
+        const legacy = await legacyLogin.mutateAsync({ email: normalizedEmail, password });
         await complete(legacy);
-        return;
       }
     } catch (submitError) {
       setError(friendlyAuthError(submitError));
