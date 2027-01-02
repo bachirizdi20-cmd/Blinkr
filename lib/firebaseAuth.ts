@@ -11,7 +11,6 @@ import {
   updateProfile,
   type User,
 } from "firebase/auth";
-import { Platform } from "react-native";
 import { firebaseApp } from "./firebaseApp";
 
 export const firebaseAuth = getAuth(firebaseApp);
