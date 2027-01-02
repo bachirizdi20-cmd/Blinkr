@@ -66,6 +66,45 @@ jobs:
       - name: Generate native Android project
         run: pnpm exec expo prebuild --platform android --no-install --non-interactive
 
+      - name: Configure dedicated Blinkr release signing
+        env:
+          BLINKR_KEYSTORE_BASE64: ${{ secrets.BLINKR_KEYSTORE_BASE64 }}
+          BLINKR_KEYSTORE_PASSWORD: ${{ secrets.BLINKR_KEYSTORE_PASSWORD }}
+          BLINKR_KEY_PASSWORD: ${{ secrets.BLINKR_KEY_PASSWORD }}
+          BLINKR_KEY_ALIAS: ${{ secrets.BLINKR_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          test -n "$BLINKR_KEYSTORE_BASE64" || { echo "Missing BLINKR_KEYSTORE_BASE64 repository secret"; exit 1; }
+          test -n "$BLINKR_KEYSTORE_PASSWORD" || { echo "Missing BLINKR_KEYSTORE_PASSWORD repository secret"; exit 1; }
+          test -n "$BLINKR_KEY_PASSWORD" || { echo "Missing BLINKR_KEY_PASSWORD repository secret"; exit 1; }
+          test -n "$BLINKR_KEY_ALIAS" || { echo "Missing BLINKR_KEY_ALIAS repository secret"; exit 1; }
+          echo "$BLINKR_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/blinkr-release.jks"
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+          s += """
+          
+          // Dedicated, stable Blinkr release signing identity.
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file(System.getenv("RUNNER_TEMP") + "/blinkr-release.jks")
+                      storePassword System.getenv("BLINKR_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("BLINKR_KEY_ALIAS")
+                      keyPassword System.getenv("BLINKR_KEY_PASSWORD")
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                  }
+              }
+          }
+          """
+          p.write_text(s)
+          PY
+
       - name: Type-check application
         run: pnpm check
 
