@@ -310,7 +310,9 @@ export async function syncFirebaseUser(input: { uid: string; email: string; name
     await db.update(users).set({
       name: existingUser.name || displayName,
       loginMethod: "firebase",
-      passwordHash: null,
+      // Preserve any existing password hash while linking the verified Firebase
+      // identity to the same Blinkr account. Authentication migration must not
+      // silently disable the user's existing password sign-in.
       emailVerifiedAt: existingUser.emailVerifiedAt ?? now,
       lastSignedIn: now,
     }).where(eq(users.id, existingUser.id));
