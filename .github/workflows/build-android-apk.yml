@@ -80,9 +80,9 @@ jobs:
           test -n "$BLINKR_KEY_ALIAS" || { echo "Missing BLINKR_KEY_ALIAS repository secret"; exit 1; }
           # Keep signing secrets available to later build steps without committing them.
           {
-            printf 'BLINKR_KEYSTORE_PASSWORD=%s\\n' "$BLINKR_KEYSTORE_PASSWORD"
-            printf 'BLINKR_KEY_PASSWORD=%s\\n' "$BLINKR_KEY_PASSWORD"
-            printf 'BLINKR_KEY_ALIAS=%s\\n' "$BLINKR_KEY_ALIAS"
+            printf 'BLINKR_KEYSTORE_PASSWORD=%s\n' "$BLINKR_KEYSTORE_PASSWORD"
+            printf 'BLINKR_KEY_PASSWORD=%s\n' "$BLINKR_KEY_PASSWORD"
+            printf 'BLINKR_KEY_ALIAS=%s\n' "$BLINKR_KEY_ALIAS"
           } >> "$GITHUB_ENV"
           echo "$BLINKR_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/blinkr-release.jks"
           python3 - <<'PY'
